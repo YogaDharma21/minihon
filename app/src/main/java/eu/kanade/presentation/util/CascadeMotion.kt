@@ -30,9 +30,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.util.Collections
 
-const val CASCADE_DURATION_MILLIS: Int = 700
-const val CASCADE_STAGGER_MILLIS: Int = 70
-const val CASCADE_INITIAL_WAVE_COUNT: Int = 12
+const val CASCADE_DURATION_MILLIS: Int = 920
+const val CASCADE_STAGGER_MILLIS: Int = 0
 val CASCADE_EASING: Easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 val CASCADE_RISE_DP: Dp = 40.dp
 
@@ -218,22 +217,20 @@ fun resolveCascadeReveal(
     durationMillis: Long = CASCADE_DURATION_MILLIS.toLong(),
     staggerMillis: Long = CASCADE_STAGGER_MILLIS.toLong(),
 ): CascadeRevealPlan {
-    if (index in 0 until CASCADE_INITIAL_WAVE_COUNT) {
-        val timing = calculateCascadeTiming(
-            index = index,
-            startUptimeMillis = startUptimeMillis,
-            currentUptimeMillis = currentUptimeMillis,
-            durationMillis = durationMillis,
-            staggerMillis = staggerMillis,
+    val timing = calculateCascadeTiming(
+        index = index,
+        startUptimeMillis = startUptimeMillis,
+        currentUptimeMillis = currentUptimeMillis,
+        durationMillis = durationMillis,
+        staggerMillis = staggerMillis,
+    )
+    if (!timing.isCompleted) {
+        return CascadeRevealPlan(
+            isInitialCascade = true,
+            initialFraction = timing.initialFraction,
+            remainingDelayMillis = timing.remainingDelayMillis,
+            remainingDurationMillis = timing.remainingDurationMillis.toInt(),
         )
-        if (!timing.isCompleted) {
-            return CascadeRevealPlan(
-                isInitialCascade = true,
-                initialFraction = timing.initialFraction,
-                remainingDelayMillis = timing.remainingDelayMillis,
-                remainingDurationMillis = timing.remainingDurationMillis.toInt(),
-            )
-        }
     }
     return CascadeRevealPlan(
         isInitialCascade = false,
