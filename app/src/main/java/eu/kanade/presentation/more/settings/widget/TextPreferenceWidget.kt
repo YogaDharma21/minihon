@@ -51,21 +51,10 @@ fun TextPreferenceWidget(
         },
         icon = if (icon != null) {
             {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            tint = iconTint,
-                            modifier = Modifier.size(20.dp),
-                            contentDescription = null,
-                        )
-                    }
-                }
+                SettingsIconBadge(
+                    icon = icon,
+                    iconTint = iconTint,
+                )
             }
         } else {
             null
@@ -74,6 +63,29 @@ fun TextPreferenceWidget(
         widget = widget,
         enabled = enabled,
     )
+}
+
+@Composable
+internal fun SettingsIconBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    Surface(
+        modifier = modifier.size(36.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                tint = iconTint,
+                modifier = Modifier.size(20.dp),
+                contentDescription = null,
+            )
+        }
+    }
 }
 
 @PreviewLightDark

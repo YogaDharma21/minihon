@@ -1,28 +1,18 @@
 package eu.kanade.presentation.more.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
-import tachiyomi.presentation.core.theme.borderHairline
 import kotlin.time.Duration.Companion.seconds
 
 internal sealed interface PreferenceContainer {
@@ -147,26 +137,11 @@ private fun PreferenceCard(
     items: List<Preference.PreferenceItem<*, *>>,
     highlightKey: String?,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Column {
-            items.fastForEachIndexed { index, item ->
-                PreferenceItem(
-                    item = item,
-                    highlightKey = highlightKey,
-                )
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = Color(0x0AFFFFFF),
-                    )
-                }
-            }
-        }
+    MatteGroupedCard(items = items) { item ->
+        PreferenceItem(
+            item = item,
+            highlightKey = highlightKey,
+        )
     }
 }
 

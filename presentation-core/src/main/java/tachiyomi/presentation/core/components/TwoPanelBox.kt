@@ -7,13 +7,18 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun TwoPanelBox(
@@ -21,6 +26,7 @@ fun TwoPanelBox(
     endContent: @Composable BoxScope.() -> Unit,
     modifier: Modifier = Modifier,
     contentWindowInsets: WindowInsets = WindowInsets(0),
+    showDivider: Boolean = false,
 ) {
     val direction = LocalLayoutDirection.current
     val padding = contentWindowInsets.asPaddingValues()
@@ -42,5 +48,15 @@ fun TwoPanelBox(
                 .width(secondWidth + endPadding),
             content = endContent,
         )
+        if (showDivider) {
+            VerticalDivider(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = firstWidth + startPadding)
+                    .fillMaxHeight(),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
+        }
     }
 }

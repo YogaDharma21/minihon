@@ -199,6 +199,11 @@
     <string name="onboarding_guides_returning_user">Reinstalling %s?</string>
 
     <!-- Preferences -->
+      <!-- Sections -->
+    <string name="pref_section_core">Core</string>
+    <string name="pref_section_services_sources">Services &amp; Sources</string>
+    <string name="pref_section_system">System</string>
+    <string name="pref_section_resources">Resources</string>
       <!-- Subsections -->
     <string name="pref_category_general">General</string>
     <string name="pref_category_appearance">Appearance</string>

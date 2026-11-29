@@ -25,6 +25,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.SettingsDownloadScreen
 import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
 import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
+import eu.kanade.presentation.more.settings.screen.SettingsSearchScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
@@ -85,10 +86,11 @@ data object MoreTab : Tab {
             onClickAdvanced = { navigator.push(SettingsAdvancedScreen) },
             onClickSupport = { navigator.push(SupportUsScreen()) },
             onClickAbout = { navigator.push(AboutScreen) },
-            onNavigateUp = {
-                if (navigator.canPop) {
-                    navigator.pop()
-                }
+            onClickSearch = { navigator.push(SettingsSearchScreen()) },
+            onNavigateUp = if (navigator.canPop) {
+                { navigator.pop() }
+            } else {
+                null
             },
         )
     }
