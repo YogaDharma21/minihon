@@ -1,5 +1,6 @@
 package eu.kanade.presentation.manga.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -38,6 +40,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
@@ -47,6 +50,9 @@ fun ChapterHeader(
     missingChapterCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    unreadCount: Int = 0,
+    unreadFilterActive: Boolean = false,
+    onUnreadFilterToggle: (() -> Unit)? = null,
     searchQuery: String = "",
     onSearchQueryChange: ((String) -> Unit)? = null,
 ) {
@@ -72,9 +78,10 @@ fun ChapterHeader(
                 )
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(
+                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
             ) {
                 Text(
@@ -88,6 +95,41 @@ fun ChapterHeader(
                 )
 
                 MissingChaptersWarning(missingChapterCount)
+            }
+
+            if (shouldShowUnreadFilterPill(unreadCount, unreadFilterActive, onUnreadFilterToggle != null)) {
+                val toggleUnreadFilter = onUnreadFilterToggle!!
+                Surface(
+                    shape = CircleShape,
+                    color = if (unreadFilterActive) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainer
+                    },
+                    border = if (unreadFilterActive) {
+                        null
+                    } else {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
+                    },
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable(
+                            enabled = enabled,
+                            onClick = toggleUnreadFilter,
+                        ),
+                ) {
+                    Text(
+                        text = pluralStringResource(MR.plurals.chapters_unread_count, unreadCount, unreadCount),
+                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        color = if (unreadFilterActive) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
             }
         }
     }
@@ -178,3 +220,9 @@ private fun MissingChaptersWarning(count: Int) {
         color = MaterialTheme.colorScheme.error.copy(alpha = SECONDARY_ALPHA),
     )
 }
+
+internal fun shouldShowUnreadFilterPill(
+    unreadCount: Int,
+    unreadFilterActive: Boolean,
+    hasToggle: Boolean,
+): Boolean = hasToggle && (unreadCount > 0 || unreadFilterActive)

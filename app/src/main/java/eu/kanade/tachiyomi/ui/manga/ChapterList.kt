@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.ui.manga
 import androidx.compose.runtime.Immutable
 import eu.kanade.tachiyomi.data.download.model.Download
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 
 @Immutable
 sealed class ChapterList {
@@ -28,9 +30,21 @@ sealed class ChapterList {
         val selected: Boolean = false,
         val versions: List<ChapterList.Item> = emptyList(),
         val isSubChapter: Boolean = false,
+        val isStoryRead: Boolean = chapter.read,
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
+    }
+}
+
+fun List<ChapterList.Item>.withStoryReadState(): List<ChapterList.Item> {
+    if (isEmpty()) return this
+
+    val storyReadChapterNumbers = map { it.chapter }.storyReadChapterNumbers()
+
+    return map { item ->
+        val storyRead = item.chapter.isStoryRead(storyReadChapterNumbers)
+        if (item.isStoryRead == storyRead) item else item.copy(isStoryRead = storyRead)
     }
 }
 
@@ -53,9 +67,11 @@ fun List<ChapterList.Item>.groupByDuplicateChapterNumber(): List<ChapterList.Ite
 
         if (handledNumbers.add(number)) {
             val group = duplicatesByNumber.getValue(number)
+            val isGroupStoryRead = group.any { it.chapter.read || it.isStoryRead }
             val primary = group.maxByOrNull { it.preferenceScore() } ?: item
-            val orderedVersions = listOf(primary) + group.filter { it.id != primary.id }
-            result.add(primary.copy(versions = orderedVersions))
+            val orderedVersions = (listOf(primary) + group.filter { it.id != primary.id })
+                .map { it.copy(isStoryRead = isGroupStoryRead) }
+            result.add(primary.copy(versions = orderedVersions, isStoryRead = isGroupStoryRead))
         }
     }
 

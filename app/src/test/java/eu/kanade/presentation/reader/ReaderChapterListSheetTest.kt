@@ -241,14 +241,38 @@ class ReaderChapterListSheetTest {
 
     @Test
     fun `chapters with non positive chapter numbers are not grouped into duplicate versions`() {
-        val extra1 = createReaderChapter(id = 1L, chapterNumber = -1.0, name = "Special 1")
-        val extra2 = createReaderChapter(id = 2L, chapterNumber = -1.0, name = "Special 2")
+        val extra1 = createReaderChapter(id = 1L, chapterNumber = -1.0, name = "Special 1", read = true)
+        val extra2 = createReaderChapter(id = 2L, chapterNumber = -1.0, name = "Special 2", read = false)
 
         val result = groupReaderChapters(listOf(extra1, extra2))
 
         result.size shouldBe 2
         result[0].versions shouldBe emptyList()
         result[1].versions shouldBe emptyList()
+        result[0].isStoryRead shouldBe true
+        result[1].isStoryRead shouldBe false
+    }
+
+    @Test
+    fun `groupReaderChapters sets isStoryRead across mixed read and unread duplicate versions`() {
+        val unreadMirror = createReaderChapter(id = 101L, chapterNumber = 10.0, scanlator = "Alpha", read = false)
+        val readMirror = createReaderChapter(id = 102L, chapterNumber = 10.0, scanlator = "Hive", read = true)
+        val allUnread = createReaderChapter(id = 103L, chapterNumber = 9.0, scanlator = "Asura", read = false)
+
+        val result = groupReaderChapters(listOf(unreadMirror, readMirror, allUnread))
+
+        result.size shouldBe 2
+        result[0].primary.chapter.id shouldBe 102L
+        result[0].isStoryRead shouldBe true
+        result[1].isStoryRead shouldBe false
+    }
+
+    @Test
+    fun `shouldDimReaderVersion dims story-read versions unless currently active`() {
+        shouldDimReaderVersion(isStoryRead = true, isCurrent = false) shouldBe true
+        shouldDimReaderVersion(isStoryRead = true, isCurrent = true) shouldBe false
+        shouldDimReaderVersion(isStoryRead = false, isCurrent = false) shouldBe false
+        shouldDimReaderVersion(isStoryRead = false, isCurrent = true) shouldBe false
     }
 
     // 4. insertReaderEncapsulatedGroupHeaders inserting group headers properly

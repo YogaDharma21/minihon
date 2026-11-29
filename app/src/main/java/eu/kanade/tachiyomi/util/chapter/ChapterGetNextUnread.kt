@@ -4,6 +4,8 @@ import eu.kanade.domain.chapter.model.applyFilters
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 import tachiyomi.domain.manga.model.Manga
 
 /**
@@ -14,16 +16,15 @@ fun List<Chapter>.getNextUnread(
     downloadedOnly: Boolean,
     downloadManager: DownloadManager,
 ): Chapter? {
-    val unread = applyFilters(manga, downloadedOnly, downloadManager).let { chapters ->
-        if (manga.sortDescending()) {
-            chapters.findLast { !it.read }
-        } else {
-            chapters.find { !it.read }
-        }
+    val storyReadChapterNumbers = storyReadChapterNumbers()
+    val chapters = applyFilters(manga, downloadedOnly, downloadManager)
+    val unread = if (manga.sortDescending()) {
+        chapters.findLast { !it.isStoryRead(storyReadChapterNumbers) }
+    } else {
+        chapters.find { !it.isStoryRead(storyReadChapterNumbers) }
     }
     if (unread != null) return unread
 
-    val chapters = applyFilters(manga, downloadedOnly, downloadManager).toList()
     return if (manga.sortDescending()) {
         chapters.firstOrNull()
     } else {
@@ -35,16 +36,14 @@ fun List<Chapter>.getNextUnread(
  * Gets next unread chapter with filters and sorting applied
  */
 fun List<ChapterList.Item>.getNextUnread(manga: Manga, downloadedOnly: Boolean): Chapter? {
-    val unread = applyFilters(manga, downloadedOnly).let { chapters ->
-        if (manga.sortDescending()) {
-            chapters.findLast { !it.chapter.read }
-        } else {
-            chapters.find { !it.chapter.read }
-        }
+    val chapters = applyFilters(manga, downloadedOnly).toList()
+    val unread = if (manga.sortDescending()) {
+        chapters.findLast { !it.isStoryRead }
+    } else {
+        chapters.find { !it.isStoryRead }
     }?.chapter
     if (unread != null) return unread
 
-    val chapters = applyFilters(manga, downloadedOnly).toList()
     return if (manga.sortDescending()) {
         chapters.firstOrNull()?.chapter
     } else {

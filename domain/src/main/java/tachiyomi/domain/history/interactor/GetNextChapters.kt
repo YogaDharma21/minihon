@@ -4,6 +4,8 @@ import dev.zacsweers.metro.Inject
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.interactor.GetManga
 import kotlin.math.max
@@ -26,7 +28,8 @@ class GetNextChapters(
             .sortedWith(getChapterSort(manga, sortDescending = false))
 
         return if (onlyUnread) {
-            chapters.filterNot { it.read }
+            val storyReadChapterNumbers = chapters.storyReadChapterNumbers()
+            chapters.filterNot { it.isStoryRead(storyReadChapterNumbers) }
         } else {
             chapters
         }
@@ -48,9 +51,15 @@ class GetNextChapters(
         // The "next chapter" is either:
         // - The current chapter if it isn't completely read
         // - The chapters after the current chapter if the current one is completely read
+        val storyReadChapterNumbers = chapters.storyReadChapterNumbers()
         val fromChapter = chapters.getOrNull(currChapterIndex)
-        val afterCurrent = nextChapters.drop(1)
-        return if (fromChapter != null && !fromChapter.read) {
+        val isFromChapterRead = fromChapter?.isStoryRead(storyReadChapterNumbers) == true
+        val afterCurrent = if (fromChapter != null && isFromChapterRead && fromChapter.chapterNumber > 0.0) {
+            nextChapters.drop(1).filterNot { it.chapterNumber == fromChapter.chapterNumber }
+        } else {
+            nextChapters.drop(1)
+        }
+        return if (fromChapter != null && !isFromChapterRead) {
             nextChapters
         } else if (afterCurrent.isNotEmpty()) {
             afterCurrent
