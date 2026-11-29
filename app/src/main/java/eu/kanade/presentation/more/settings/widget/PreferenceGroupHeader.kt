@@ -23,7 +23,7 @@ fun PreferenceGroupHeader(title: String, highlighted: Boolean = false) {
     ) {
         Text(
             text = title.uppercase(),
-            color = MaterialTheme.colorScheme.secondary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 11.sp,

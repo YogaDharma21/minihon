@@ -63,6 +63,10 @@ fun <T> MultiSelectListPreferenceDialog(
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = PreferenceDialogDefaults.shape,
+        containerColor = PreferenceDialogDefaults.containerColor,
+        titleContentColor = PreferenceDialogDefaults.titleContentColor,
+        textContentColor = PreferenceDialogDefaults.textContentColor,
         title = title?.let { { Text(text = it) } },
         text = {
             Column {
@@ -92,6 +96,7 @@ fun <T> MultiSelectListPreferenceDialog(
         ),
         confirmButton = {
             TextButton(
+                colors = PreferenceDialogDefaults.confirmButtonColors(),
                 onClick = {
                     // Values without an entry stay, as they can't be unselected here
                     onValuesChange(values.filterNot { it in entries.keys }.toMutableSet().apply { addAll(selected) })
@@ -102,7 +107,10 @@ fun <T> MultiSelectListPreferenceDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(
+                onClick = onDismissRequest,
+                colors = PreferenceDialogDefaults.dismissButtonColors(),
+            ) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
