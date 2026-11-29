@@ -11,10 +11,25 @@ class CascadeMotionTest {
 
     @Test
     fun `cascade constants match specification`() {
-        CASCADE_DURATION_MILLIS shouldBe 700
-        CASCADE_STAGGER_MILLIS shouldBe 70
-        CASCADE_INITIAL_WAVE_COUNT shouldBe 12
+        CASCADE_DURATION_MILLIS shouldBe 920
+        CASCADE_STAGGER_MILLIS shouldBe 0
         CASCADE_RISE_DP shouldBe 40.dp
+    }
+
+    @Test
+    fun `default stagger produces zero target delay across indices`() {
+        listOf(-1, 0, 1, 2, 11, 12, 24).forEach { index ->
+            val timing = calculateCascadeTiming(
+                index = index,
+                startUptimeMillis = 1000L,
+                currentUptimeMillis = 1000L,
+            )
+            timing.targetDelayMillis shouldBe 0L
+            timing.remainingDelayMillis shouldBe 0L
+            timing.remainingDurationMillis shouldBe 920L
+            timing.initialFraction shouldBe 0f
+            timing.isCompleted shouldBe false
+        }
     }
 
     @Test
@@ -23,30 +38,40 @@ class CascadeMotionTest {
             index = 0,
             startUptimeMillis = 1000L,
             currentUptimeMillis = 1000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         ).targetDelayMillis shouldBe
             0L
         calculateCascadeTiming(
             index = 1,
             startUptimeMillis = 1000L,
             currentUptimeMillis = 1000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         ).targetDelayMillis shouldBe
             70L
         calculateCascadeTiming(
             index = 2,
             startUptimeMillis = 1000L,
             currentUptimeMillis = 1000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         ).targetDelayMillis shouldBe
             140L
         calculateCascadeTiming(
             index = 5,
             startUptimeMillis = 1000L,
             currentUptimeMillis = 1000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         ).targetDelayMillis shouldBe
             350L
         calculateCascadeTiming(
             index = -1,
             startUptimeMillis = 1000L,
             currentUptimeMillis = 1000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         ).targetDelayMillis shouldBe
             0L
     }
@@ -56,16 +81,40 @@ class CascadeMotionTest {
         val start = 1000L
         val index = 2 // target delay = 140ms
 
-        val t0 = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start)
+        val t0 = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         t0.remainingDelayMillis shouldBe 140L
 
-        val t50 = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 50L)
+        val t50 = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 50L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         t50.remainingDelayMillis shouldBe 90L
 
-        val t140 = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 140L)
+        val t140 = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 140L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         t140.remainingDelayMillis shouldBe 0L
 
-        val t200 = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 200L)
+        val t200 = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 200L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         t200.remainingDelayMillis shouldBe 0L
     }
 
@@ -77,16 +126,28 @@ class CascadeMotionTest {
         val justBefore = calculateCascadeTiming(
             index = index,
             startUptimeMillis = start,
-            currentUptimeMillis =
-            start + 839L,
+            currentUptimeMillis = start + 839L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         )
         justBefore.isCompleted shouldBe false
 
-        val exact = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 840L)
+        val exact = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 840L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         exact.isCompleted shouldBe true
 
-        val after =
-            calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 1500L)
+        val after = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 1500L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         after.isCompleted shouldBe true
     }
 
@@ -99,8 +160,9 @@ class CascadeMotionTest {
         val beforeStart = calculateCascadeTiming(
             index = index,
             startUptimeMillis = start,
-            currentUptimeMillis =
-            start + 50L,
+            currentUptimeMillis = start + 50L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         )
         beforeStart.remainingDurationMillis shouldBe 700L
         beforeStart.initialFraction shouldBe 0f
@@ -109,8 +171,9 @@ class CascadeMotionTest {
         val atStart = calculateCascadeTiming(
             index = index,
             startUptimeMillis = start,
-            currentUptimeMillis =
-            start + 140L,
+            currentUptimeMillis = start + 140L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         )
         atStart.remainingDurationMillis shouldBe 700L
         atStart.initialFraction shouldBe 0f
@@ -119,14 +182,21 @@ class CascadeMotionTest {
         val halfway = calculateCascadeTiming(
             index = index,
             startUptimeMillis = start,
-            currentUptimeMillis =
-            start + 490L,
+            currentUptimeMillis = start + 490L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         )
         halfway.remainingDurationMillis shouldBe 350L
         halfway.initialFraction shouldBe (0.5f plusOrMinus 0.001f)
 
         // At end
-        val atEnd = calculateCascadeTiming(index = index, startUptimeMillis = start, currentUptimeMillis = start + 840L)
+        val atEnd = calculateCascadeTiming(
+            index = index,
+            startUptimeMillis = start,
+            currentUptimeMillis = start + 840L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
+        )
         atEnd.remainingDurationMillis shouldBe 0L
         atEnd.initialFraction shouldBe 1f
 
@@ -134,8 +204,9 @@ class CascadeMotionTest {
         val pastEnd = calculateCascadeTiming(
             index = index,
             startUptimeMillis = start,
-            currentUptimeMillis =
-            start + 2000L,
+            currentUptimeMillis = start + 2000L,
+            durationMillis = 700L,
+            staggerMillis = 70L,
         )
         pastEnd.remainingDurationMillis shouldBe 0L
         pastEnd.initialFraction shouldBe 1f
@@ -203,64 +274,58 @@ class CascadeMotionTest {
     }
 
     @Test
-    fun `resolveCascadeReveal uses linear initial wave stagger for indices 0 through 11`() {
+    fun `resolveCascadeReveal applies identical zero-delay wave across all indices`() {
         val start = 1000L
+        val indices = listOf(-1, 0, 1, 2, 11, 12, 13, 24)
 
-        for (index in 0 until CASCADE_INITIAL_WAVE_COUNT) {
-            val plan = resolveCascadeReveal(
+        indices.forEach { index ->
+            val atStart = resolveCascadeReveal(
                 index = index,
                 startUptimeMillis = start,
                 currentUptimeMillis = start,
             )
-            plan.isInitialCascade shouldBe true
-            plan.initialFraction shouldBe 0f
-            plan.remainingDelayMillis shouldBe index * 70L
-            plan.remainingDurationMillis shouldBe 700
-        }
+            atStart.isInitialCascade shouldBe true
+            atStart.initialFraction shouldBe 0f
+            atStart.remainingDelayMillis shouldBe 0L
+            atStart.remainingDurationMillis shouldBe 920
 
-        val midWave = resolveCascadeReveal(
-            index = 2,
-            startUptimeMillis = start,
-            currentUptimeMillis = start + 490L,
-        )
-        midWave.isInitialCascade shouldBe true
-        midWave.initialFraction shouldBe (0.5f plusOrMinus 0.001f)
-        midWave.remainingDelayMillis shouldBe 0L
-        midWave.remainingDurationMillis shouldBe 350
-    }
-
-    @Test
-    fun `resolveCascadeReveal returns zero delay non-initial reveal for index 12 and above during initial wave`() {
-        val start = 1000L
-
-        listOf(-1, 12, 13, 24).forEach { index ->
-            val plan = resolveCascadeReveal(
+            val midWave = resolveCascadeReveal(
                 index = index,
                 startUptimeMillis = start,
-                currentUptimeMillis = start,
+                currentUptimeMillis = start + 460L,
             )
-            plan.isInitialCascade shouldBe false
-            plan.initialFraction shouldBe 0f
-            plan.remainingDelayMillis shouldBe 0L
-            plan.remainingDurationMillis shouldBe 700
+            midWave.isInitialCascade shouldBe true
+            midWave.initialFraction shouldBe (0.5f plusOrMinus 0.001f)
+            midWave.remainingDelayMillis shouldBe 0L
+            midWave.remainingDurationMillis shouldBe 460
         }
     }
 
     @Test
-    fun `resolveCascadeReveal returns zero delay across columns after initial wave completes`() {
+    fun `resolveCascadeReveal returns uniform full-duration reveal after wave completes`() {
         val start = 1000L
-        val afterWave = start + 2000L
+        val indices = listOf(-1, 0, 1, 2, 11, 12, 13, 24)
 
-        listOf(0, 1, 2, 12, 13, 14).forEach { index ->
-            val plan = resolveCascadeReveal(
+        indices.forEach { index ->
+            val atEnd = resolveCascadeReveal(
                 index = index,
                 startUptimeMillis = start,
-                currentUptimeMillis = afterWave,
+                currentUptimeMillis = start + 920L,
             )
-            plan.isInitialCascade shouldBe false
-            plan.initialFraction shouldBe 0f
-            plan.remainingDelayMillis shouldBe 0L
-            plan.remainingDurationMillis shouldBe 700
+            atEnd.isInitialCascade shouldBe false
+            atEnd.initialFraction shouldBe 0f
+            atEnd.remainingDelayMillis shouldBe 0L
+            atEnd.remainingDurationMillis shouldBe 920
+
+            val afterWave = resolveCascadeReveal(
+                index = index,
+                startUptimeMillis = start,
+                currentUptimeMillis = start + 2000L,
+            )
+            afterWave.isInitialCascade shouldBe false
+            afterWave.initialFraction shouldBe 0f
+            afterWave.remainingDelayMillis shouldBe 0L
+            afterWave.remainingDurationMillis shouldBe 920
         }
     }
 
