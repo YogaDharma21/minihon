@@ -73,6 +73,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -135,6 +136,7 @@ fun MangaScreen(
     onInvertSelection: () -> Unit,
     onSearchQueryChange: (String) -> Unit = {},
     onToggleDuplicateChapterExpanded: (Long) -> Unit = {},
+    onUnreadFilterToggle: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val onCopyTagToClipboard: (tag: String) -> Unit = {
@@ -179,6 +181,7 @@ fun MangaScreen(
             onInvertSelection = onInvertSelection,
             onSearchQueryChange = onSearchQueryChange,
             onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
+            onUnreadFilterToggle = onUnreadFilterToggle,
         )
     } else {
         MangaScreenLargeImpl(
@@ -216,6 +219,7 @@ fun MangaScreen(
             onInvertSelection = onInvertSelection,
             onSearchQueryChange = onSearchQueryChange,
             onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
+            onUnreadFilterToggle = onUnreadFilterToggle,
         )
     }
 }
@@ -276,6 +280,7 @@ private fun MangaScreenSmallImpl(
     onInvertSelection: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggleDuplicateChapterExpanded: (Long) -> Unit,
+    onUnreadFilterToggle: () -> Unit,
 ) {
     val chapterListState = rememberLazyListState()
     val assemblyState = rememberMangaDetailAssemblyState(key = state.manga.id)
@@ -471,6 +476,9 @@ private fun MangaScreenSmallImpl(
                                 enabled = !isAnySelected,
                                 chapterCount = chapters.size,
                                 missingChapterCount = state.missingChapterCount,
+                                unreadCount = state.unreadChapterCount,
+                                unreadFilterActive = state.manga.unreadFilter == TriState.ENABLED_IS,
+                                onUnreadFilterToggle = onUnreadFilterToggle,
                                 searchQuery = state.searchQuery,
                                 onSearchQueryChange = null,
                                 onClick = onFilterClicked,
@@ -549,6 +557,7 @@ fun MangaScreenLargeImpl(
     onInvertSelection: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onToggleDuplicateChapterExpanded: (Long) -> Unit,
+    onUnreadFilterToggle: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -751,6 +760,9 @@ fun MangaScreenLargeImpl(
                                         enabled = !isAnySelected,
                                         chapterCount = chapters.size,
                                         missingChapterCount = state.missingChapterCount,
+                                        unreadCount = state.unreadChapterCount,
+                                        unreadFilterActive = state.manga.unreadFilter == TriState.ENABLED_IS,
+                                        onUnreadFilterToggle = onUnreadFilterToggle,
                                         searchQuery = state.searchQuery,
                                         onSearchQueryChange = null,
                                         onClick = onFilterButtonClicked,

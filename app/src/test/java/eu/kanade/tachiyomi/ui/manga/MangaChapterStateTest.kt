@@ -1,11 +1,13 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import eu.kanade.presentation.manga.components.shouldShowUnreadFilterPill
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
+import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 
@@ -188,5 +190,40 @@ class MangaChapterStateTest {
             stateWithBuried157.manga,
             stateWithBuried157.downloadedOnly,
         )?.id shouldBe 5L
+    }
+
+    @Test
+    fun `unreadChapterCount stays invariant when toggling CHAPTER_SHOW_UNREAD`() {
+        val ch161 = createItem(createChapter(id = 1L, chapterNumber = 161.0, read = false))
+        val ch160Hive = createItem(createChapter(id = 2L, chapterNumber = 160.0, scanlator = "Hive", read = true))
+        val ch160Alpha = createItem(createChapter(id = 3L, chapterNumber = 160.0, scanlator = "Alpha", read = false))
+        val ch159 = createItem(createChapter(id = 4L, chapterNumber = 159.0, read = false))
+        val chapters = listOf(ch161, ch160Hive, ch160Alpha, ch159)
+
+        val baseFlags = Manga.CHAPTER_SORTING_NUMBER or Manga.CHAPTER_SORT_DESC
+        val showAllState = createSuccessState(
+            manga = createManga(baseFlags),
+            chapters = chapters,
+        )
+        val showUnreadState = createSuccessState(
+            manga = createManga(baseFlags or Manga.CHAPTER_SHOW_UNREAD),
+            chapters = chapters,
+        )
+
+        showAllState.unreadChapterCount shouldBe 2
+        showUnreadState.unreadChapterCount shouldBe 2
+        showUnreadState.processedChapters.map { it.id } shouldBe listOf(1L, 4L)
+    }
+
+    @Test
+    fun `nextUnreadFilterState and ChapterHeader unread pill visibility follow toggle contract`() {
+        nextUnreadFilterState(TriState.DISABLED) shouldBe TriState.ENABLED_IS
+        nextUnreadFilterState(TriState.ENABLED_IS) shouldBe TriState.DISABLED
+        nextUnreadFilterState(TriState.ENABLED_NOT) shouldBe TriState.ENABLED_IS
+
+        shouldShowUnreadFilterPill(unreadCount = 0, unreadFilterActive = false, hasToggle = true) shouldBe false
+        shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = false, hasToggle = true) shouldBe true
+        shouldShowUnreadFilterPill(unreadCount = 0, unreadFilterActive = true, hasToggle = true) shouldBe true
+        shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = true, hasToggle = false) shouldBe false
     }
 }

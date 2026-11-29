@@ -92,6 +92,8 @@ import tachiyomi.presentation.core.theme.surfaceInset
 data class ReaderChapterGroup(
     val primary: ReaderChapter,
     val versions: List<ReaderChapter> = emptyList(),
+    val isStoryRead: Boolean = primary.chapter.read ||
+        (primary.chapter.chapterNumber > 0.0 && versions.any { it.chapter.read }),
     val isSubChapter: Boolean = false,
     val isFirstSubChapter: Boolean = false,
     val isLastSubChapter: Boolean = false,
@@ -416,6 +418,7 @@ fun ReaderChapterListSheet(
                                                     ChapterListItem(
                                                         readerChapter = group.primary,
                                                         isCurrent = isCurrent,
+                                                        isRead = group.isStoryRead,
                                                         isSubChapter = group.isSubChapter,
                                                         isFirstSubChapter = group.isFirstSubChapter,
                                                         isLastSubChapter = group.isLastSubChapter,
@@ -451,6 +454,7 @@ fun ReaderChapterListSheet(
                                                                         version = version,
                                                                         isCurrent =
                                                                         version.chapter.id == currentChapterId,
+                                                                        isStoryRead = group.isStoryRead,
                                                                         isLast = isLastVersion,
                                                                         onClick = { onChapterClicked(version) },
                                                                         onToggleBookmark = {
@@ -707,6 +711,7 @@ private fun ChapterListItem(
     isCurrent: Boolean,
     onClick: () -> Unit,
     onToggleBookmark: () -> Unit,
+    isRead: Boolean = readerChapter.chapter.read,
     isSubChapter: Boolean = false,
     isFirstSubChapter: Boolean = false,
     isLastSubChapter: Boolean = true,
@@ -727,7 +732,7 @@ private fun ChapterListItem(
 
     val textColor = when {
         isCurrent -> MaterialTheme.colorScheme.primary
-        chapter.read -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        isRead -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         else -> MaterialTheme.colorScheme.onSurface
     }
 
@@ -758,7 +763,7 @@ private fun ChapterListItem(
                         .clip(CircleShape)
                         .background(
                             MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = if (chapter.read) 0.38f else 0.7f,
+                                alpha = if (isRead) 0.38f else 0.7f,
                             ),
                         ),
                 )
@@ -847,17 +852,29 @@ private fun ChapterListItem(
 private fun ChapterVersionRow(
     version: ReaderChapter,
     isCurrent: Boolean,
+    isStoryRead: Boolean,
     isLast: Boolean,
     onClick: () -> Unit,
     onToggleBookmark: () -> Unit,
 ) {
     var bookmarked by remember(version.chapter.bookmark) { mutableStateOf(version.chapter.bookmark) }
+    val isDimmed = shouldDimReaderVersion(isStoryRead = isStoryRead, isCurrent = isCurrent)
 
     val containerColor = if (isCurrent) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     } else {
         Color.Transparent
     }
+
+    val titleColor = when {
+        isCurrent -> MaterialTheme.colorScheme.primary
+        isDimmed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    val scanlatorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+        alpha = if (isDimmed) 0.38f else 0.6f,
+    )
 
     Row(
         modifier = Modifier
@@ -884,7 +901,7 @@ private fun ChapterVersionRow(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                 ),
-                color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = titleColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -892,7 +909,7 @@ private fun ChapterVersionRow(
                 Text(
                     text = version.chapter.scanlator.orEmpty(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    color = scanlatorColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1005,6 +1022,11 @@ private fun PageThumbnailItem(
     }
 }
 
+internal fun shouldDimReaderVersion(
+    isStoryRead: Boolean,
+    isCurrent: Boolean,
+): Boolean = isStoryRead && !isCurrent
+
 internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChapterGroup> {
     if (chapters.isEmpty()) return emptyList()
 
@@ -1021,7 +1043,12 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
     for (rc in chapters) {
         val number = rc.chapter.chapterNumber
         if (number <= 0.0 || number !in duplicatesByNumber) {
-            deduplicated.add(ReaderChapterGroup(primary = rc))
+            deduplicated.add(
+                ReaderChapterGroup(
+                    primary = rc,
+                    isStoryRead = rc.chapter.read,
+                ),
+            )
             continue
         }
 
@@ -1037,7 +1064,14 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
                 score
             } ?: rc
             val orderedVersions = listOf(primary) + group.filter { it.chapter.id != primary.chapter.id }
-            deduplicated.add(ReaderChapterGroup(primary = primary, versions = orderedVersions))
+            val isStoryRead = primary.chapter.read || orderedVersions.any { it.chapter.read }
+            deduplicated.add(
+                ReaderChapterGroup(
+                    primary = primary,
+                    versions = orderedVersions,
+                    isStoryRead = isStoryRead,
+                ),
+            )
         }
     }
 
