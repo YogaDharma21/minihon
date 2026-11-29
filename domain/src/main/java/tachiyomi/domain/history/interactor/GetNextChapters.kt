@@ -26,7 +26,8 @@ class GetNextChapters(
             .sortedWith(getChapterSort(manga, sortDescending = false))
 
         return if (onlyUnread) {
-            chapters.filterNot { it.read }
+            val storyReadChapterNumbers = chapters.storyReadChapterNumbers()
+            chapters.filterNot { it.isStoryRead(storyReadChapterNumbers) }
         } else {
             chapters
         }
@@ -48,14 +49,29 @@ class GetNextChapters(
         // The "next chapter" is either:
         // - The current chapter if it isn't completely read
         // - The chapters after the current chapter if the current one is completely read
+        val storyReadChapterNumbers = chapters.storyReadChapterNumbers()
         val fromChapter = chapters.getOrNull(currChapterIndex)
-        val afterCurrent = nextChapters.drop(1)
-        return if (fromChapter != null && !fromChapter.read) {
+        val isFromChapterRead = fromChapter?.isStoryRead(storyReadChapterNumbers) == true
+        val afterCurrent = if (fromChapter != null && isFromChapterRead && fromChapter.chapterNumber > 0.0) {
+            nextChapters.drop(1).filterNot { it.chapterNumber == fromChapter.chapterNumber }
+        } else {
+            nextChapters.drop(1)
+        }
+        return if (fromChapter != null && !isFromChapterRead) {
             nextChapters
         } else if (afterCurrent.isNotEmpty()) {
             afterCurrent
         } else {
             listOfNotNull(fromChapter)
         }
+    }
+
+    private fun List<Chapter>.storyReadChapterNumbers(): Set<Double> {
+        return filter { it.read && it.chapterNumber > 0.0 }
+            .mapTo(HashSet()) { it.chapterNumber }
+    }
+
+    private fun Chapter.isStoryRead(storyReadChapterNumbers: Set<Double>): Boolean {
+        return read || (chapterNumber > 0.0 && chapterNumber in storyReadChapterNumbers)
     }
 }

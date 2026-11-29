@@ -22,8 +22,11 @@ fun List<Chapter>.applyFilters(
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val storyReadChapterNumbers = storyReadChapterNumbers()
 
-    return filter { chapter -> applyFilter(unreadFilter) { !chapter.read } }
+    return filter { chapter ->
+        applyFilter(unreadFilter) { !chapter.isStoryRead(storyReadChapterNumbers) }
+    }
         .filter { chapter -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { chapter ->
             applyFilter(downloadedFilter) {
@@ -49,9 +52,25 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val storyReadChapterNumbers = filter { (it.isStoryRead || it.chapter.read) && it.chapter.chapterNumber > 0.0 }
+        .mapTo(HashSet()) { it.chapter.chapterNumber }
+
     return asSequence()
-        .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
+        .map { item ->
+            val storyRead = item.isStoryRead || item.chapter.isStoryRead(storyReadChapterNumbers)
+            if (item.isStoryRead == storyRead) item else item.copy(isStoryRead = storyRead)
+        }
+        .filter { item -> applyFilter(unreadFilter) { !item.isStoryRead } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
         .sortedWith { (chapter1), (chapter2) -> getChapterSort(manga).invoke(chapter1, chapter2) }
+}
+
+internal fun List<Chapter>.storyReadChapterNumbers(): Set<Double> {
+    return filter { it.read && it.chapterNumber > 0.0 }
+        .mapTo(HashSet()) { it.chapterNumber }
+}
+
+internal fun Chapter.isStoryRead(storyReadChapterNumbers: Set<Double>): Boolean {
+    return read || (chapterNumber > 0.0 && chapterNumber in storyReadChapterNumbers)
 }

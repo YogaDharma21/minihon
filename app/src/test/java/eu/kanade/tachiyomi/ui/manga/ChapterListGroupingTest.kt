@@ -347,4 +347,48 @@ class ChapterListGroupingTest {
         (result[3] as ReaderChapterListItem.Chapter).group.primary.chapter.chapterNumber shouldBe 19.0
         result.none { it is ReaderChapterListItem.Header && it.baseNumber == 19.0 } shouldBe true
     }
+
+    @Test
+    fun `withStoryReadState propagates story-read across positive duplicate chapter numbers`() {
+        val ch10Read = createItem(createChapter(id = 1L, chapterNumber = 10.0, scanlator = "Group A", read = true))
+        val ch10Unread = createItem(createChapter(id = 2L, chapterNumber = 10.0, scanlator = "Group B", read = false))
+        val ch11Unread = createItem(createChapter(id = 3L, chapterNumber = 11.0, scanlator = "Group A", read = false))
+
+        val result = listOf(ch10Read, ch10Unread, ch11Unread).withStoryReadState()
+
+        result.map { it.isStoryRead } shouldBe listOf(true, true, false)
+        result[1].chapter.read shouldBe false
+    }
+
+    @Test
+    fun `withStoryReadState keeps non-positive chapter numbers per chapter`() {
+        val extraRead = createItem(createChapter(id = 1L, chapterNumber = -1.0, name = "Special 1", read = true))
+        val extraUnread = createItem(createChapter(id = 2L, chapterNumber = -1.0, name = "Special 2", read = false))
+        val zeroRead = createItem(createChapter(id = 3L, chapterNumber = 0.0, name = "Prologue A", read = true))
+        val zeroUnread = createItem(createChapter(id = 4L, chapterNumber = 0.0, name = "Prologue B", read = false))
+
+        val result = listOf(extraRead, extraUnread, zeroRead, zeroUnread).withStoryReadState()
+
+        result.map { it.isStoryRead } shouldBe listOf(true, false, true, false)
+    }
+
+    @Test
+    fun `groupByDuplicateChapterNumber unifies isStoryRead on primary and versions`() {
+        val ch61Unread = createItem(createChapter(id = 101L, chapterNumber = 61.0, scanlator = "Group A", read = false))
+        val ch61Read = createItem(createChapter(id = 102L, chapterNumber = 61.0, scanlator = "Group B", read = true))
+        val ch62UnreadA = createItem(
+            createChapter(id = 103L, chapterNumber = 62.0, scanlator = "Group A", read = false),
+        )
+            .copy(isStoryRead = true)
+        val ch62UnreadB =
+            createItem(createChapter(id = 104L, chapterNumber = 62.0, scanlator = "Group B", read = false))
+
+        val result = listOf(ch61Unread, ch61Read, ch62UnreadA, ch62UnreadB).groupByDuplicateChapterNumber()
+
+        result.size shouldBe 2
+        result[0].isStoryRead shouldBe true
+        result[0].versions.map { it.isStoryRead } shouldBe listOf(true, true)
+        result[1].isStoryRead shouldBe true
+        result[1].versions.map { it.isStoryRead } shouldBe listOf(true, true)
+    }
 }

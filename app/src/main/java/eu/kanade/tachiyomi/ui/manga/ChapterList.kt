@@ -28,9 +28,24 @@ sealed class ChapterList {
         val selected: Boolean = false,
         val versions: List<ChapterList.Item> = emptyList(),
         val isSubChapter: Boolean = false,
+        val isStoryRead: Boolean = chapter.read,
     ) : ChapterList() {
         val id = chapter.id
         val isDownloaded = downloadState == Download.State.DOWNLOADED
+    }
+}
+
+fun List<ChapterList.Item>.withStoryReadState(): List<ChapterList.Item> {
+    if (isEmpty()) return this
+
+    val storyReadChapterNumbers = filter { it.chapter.read && it.chapter.chapterNumber > 0.0 }
+        .mapTo(HashSet()) { it.chapter.chapterNumber }
+
+    return map { item ->
+        item.copy(
+            isStoryRead = item.chapter.read ||
+                (item.chapter.chapterNumber > 0.0 && item.chapter.chapterNumber in storyReadChapterNumbers),
+        )
     }
 }
 
@@ -53,9 +68,11 @@ fun List<ChapterList.Item>.groupByDuplicateChapterNumber(): List<ChapterList.Ite
 
         if (handledNumbers.add(number)) {
             val group = duplicatesByNumber.getValue(number)
+            val isGroupStoryRead = group.any { it.chapter.read || it.isStoryRead }
             val primary = group.maxByOrNull { it.preferenceScore() } ?: item
-            val orderedVersions = listOf(primary) + group.filter { it.id != primary.id }
-            result.add(primary.copy(versions = orderedVersions))
+            val orderedVersions = (listOf(primary) + group.filter { it.id != primary.id })
+                .map { it.copy(isStoryRead = isGroupStoryRead) }
+            result.add(primary.copy(versions = orderedVersions, isStoryRead = isGroupStoryRead))
         }
     }
 
