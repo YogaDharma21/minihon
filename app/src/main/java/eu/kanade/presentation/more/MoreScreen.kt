@@ -47,8 +47,8 @@ import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
@@ -100,8 +100,6 @@ fun MoreScreen(
             )
         },
     ) { contentPadding ->
-        ObserveScrollChromeBoundary(state = listState)
-
         ScrollbarLazyColumn(
             state = listState,
             contentPadding = contentPadding,
@@ -169,7 +167,7 @@ fun MoreScreen(
             }
 
             item(key = "bottom_spacer") {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp + LocalFloatingDockBottomPadding.current))
             }
         }
     }

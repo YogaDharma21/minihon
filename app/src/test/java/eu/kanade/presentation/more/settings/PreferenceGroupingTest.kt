@@ -116,4 +116,36 @@ class PreferenceGroupingTest {
         multiItemStack.items.size shouldBe 3
         multiItemStack.dividerCount shouldBe 2
     }
+
+    @Test
+    fun `findHighlightedIndex accounts for headers and inter-container spacers across stacks and groups`() {
+        val containers = buildPreferenceContainers(
+            listOf(
+                item("Top A"),
+                item("Top B"),
+                group("General", items = listOf(item("G1"), item("G2"))),
+                group("Advanced", items = listOf(item("A1"))),
+                item("Bottom A"),
+            ),
+        )
+
+        // Stack 0: card at 0, spacer at 1
+        containers.findHighlightedIndex("Top A") shouldBe 0
+        containers.findHighlightedIndex("Top B") shouldBe 0
+
+        // Group 1 (General): header at 2, card at 3, spacer at 4
+        containers.findHighlightedIndex("General") shouldBe 2
+        containers.findHighlightedIndex("G1") shouldBe 3
+        containers.findHighlightedIndex("G2") shouldBe 3
+
+        // Group 2 (Advanced): header at 5, card at 6, spacer at 7
+        containers.findHighlightedIndex("Advanced") shouldBe 5
+        containers.findHighlightedIndex("A1") shouldBe 6
+
+        // Stack 3: card at 8
+        containers.findHighlightedIndex("Bottom A") shouldBe 8
+
+        // Missing key
+        containers.findHighlightedIndex("Nonexistent") shouldBe -1
+    }
 }

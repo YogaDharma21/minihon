@@ -45,6 +45,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
+import kotlin.reflect.KClass
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
 internal enum class SettingsCategorySection(
@@ -179,6 +180,25 @@ internal fun partitionMoreHubSections(): List<SettingsHubSection<MoreHubEntry>> 
         items = MoreResourceItem.entries.map { MoreHubEntry.Resource(it) },
     )
     return settingsSections + resourcesSection
+}
+
+internal fun findSectionItemIndex(
+    sections: List<SettingsHubSection<SettingsMainDestination>>,
+    screenClass: KClass<out VoyagerScreen>,
+): Int {
+    var index = 0
+    sections.forEachIndexed { sectionIndex, section ->
+        index++ // header
+        val matchOffset = section.items.indexOfFirst { it.screen::class == screenClass }
+        if (matchOffset >= 0) {
+            return index + matchOffset
+        }
+        index += section.items.size
+        if (sectionIndex < sections.lastIndex) {
+            index++ // spacer
+        }
+    }
+    return -1
 }
 
 @Composable

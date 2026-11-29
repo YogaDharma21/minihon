@@ -64,7 +64,6 @@ import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.theme.tabular
 import tachiyomi.presentation.core.util.collectAsState
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 object SettingsItemsPaddings {
     val Horizontal = 24.dp

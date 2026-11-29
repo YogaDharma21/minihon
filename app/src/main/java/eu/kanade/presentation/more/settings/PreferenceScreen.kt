@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
@@ -78,7 +79,7 @@ fun PreferenceScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val containers = buildPreferenceContainers(items)
+    val containers = remember(items) { buildPreferenceContainers(items) }
     val state = rememberLazyListState()
     val highlightKey = SearchableSettings.highlightKey
     if (highlightKey != null) {
@@ -112,11 +113,6 @@ fun PreferenceScreen(
                             highlightKey = highlightKey,
                         )
                     }
-                    if (i < containers.lastIndex) {
-                        item {
-                            Spacer(modifier = Modifier.height(12.dp))
-                        }
-                    }
                 }
 
                 is PreferenceContainer.Stack -> {
@@ -126,6 +122,11 @@ fun PreferenceScreen(
                             highlightKey = highlightKey,
                         )
                     }
+                }
+            }
+            if (i < containers.lastIndex) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
         }
@@ -145,7 +146,7 @@ private fun PreferenceCard(
     }
 }
 
-private fun List<PreferenceContainer>.findHighlightedIndex(highlightKey: String): Int {
+internal fun List<PreferenceContainer>.findHighlightedIndex(highlightKey: String): Int {
     var index = 0
     forEachIndexed { i, container ->
         when (container) {
@@ -154,14 +155,14 @@ private fun List<PreferenceContainer>.findHighlightedIndex(highlightKey: String)
                 index++
                 if (container.items.any { it.title == highlightKey }) return index
                 index++
-                if (i < lastIndex) {
-                    index++
-                }
             }
             is PreferenceContainer.Stack -> {
                 if (container.items.any { it.title == highlightKey }) return index
                 index++
             }
+        }
+        if (i < lastIndex) {
+            index++
         }
     }
     return -1

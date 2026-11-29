@@ -215,8 +215,6 @@ private fun SearchResult(
         }
     }
 
-    ObserveScrollChromeBoundary(state = listState)
-
     Crossfade(
         targetState = result,
         label = "results",
@@ -230,6 +228,7 @@ private fun SearchResult(
                 )
             }
             else -> {
+                ObserveScrollChromeBoundary(state = listState)
                 LazyColumn(
                     modifier = modifier.fillMaxSize(),
                     state = listState,

@@ -1,5 +1,16 @@
 package eu.kanade.presentation.more.settings
 
+import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
+import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
+import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
+import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
+import eu.kanade.presentation.more.settings.screen.SettingsDownloadScreen
+import eu.kanade.presentation.more.settings.screen.SettingsLibraryScreen
+import eu.kanade.presentation.more.settings.screen.SettingsMainScreen
+import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
+import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
+import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
+import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -77,5 +88,29 @@ class SettingsSectionGroupingTest {
         val allItems = sections.flatMap { it.items }
         allItems.size shouldBe 12
         allItems.distinct().size shouldBe 12
+    }
+
+    @Test
+    fun `findSectionItemIndex accounts for headers and inter-section spacers across all 3 sections`() {
+        val sections = partitionSettingsMainSections()
+
+        // Core: header at 0, items at 1..4, spacer at 5
+        findSectionItemIndex(sections, SettingsAppearanceScreen::class) shouldBe 1
+        findSectionItemIndex(sections, SettingsLibraryScreen::class) shouldBe 2
+        findSectionItemIndex(sections, SettingsReaderScreen::class) shouldBe 3
+        findSectionItemIndex(sections, SettingsDownloadScreen::class) shouldBe 4
+
+        // Services & Sources: header at 6, items at 7..9, spacer at 10
+        findSectionItemIndex(sections, SettingsTrackingScreen::class) shouldBe 7
+        findSectionItemIndex(sections, SettingsBrowseScreen::class) shouldBe 8
+        findSectionItemIndex(sections, SettingsDataScreen::class) shouldBe 9
+
+        // System: header at 11, items at 12..14
+        findSectionItemIndex(sections, SettingsSecurityScreen::class) shouldBe 12
+        findSectionItemIndex(sections, SettingsAdvancedScreen::class) shouldBe 13
+        findSectionItemIndex(sections, AboutScreen::class) shouldBe 14
+
+        // Unmatched screen returns -1
+        findSectionItemIndex(sections, SettingsMainScreen::class) shouldBe -1
     }
 }

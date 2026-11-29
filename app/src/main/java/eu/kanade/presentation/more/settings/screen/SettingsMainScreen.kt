@@ -25,6 +25,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.ScrollChromeScaffold
 import eu.kanade.presentation.more.settings.MatteGroupedCard
 import eu.kanade.presentation.more.settings.SettingsHubRow
+import eu.kanade.presentation.more.settings.findSectionItemIndex
 import eu.kanade.presentation.more.settings.partitionSettingsMainSections
 import eu.kanade.presentation.more.settings.subtitleText
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
@@ -81,16 +82,7 @@ object SettingsMainScreen : Screen() {
 
                 if (twoPane && currentScreenClass != null) {
                     val selectedListIndex = remember(sections, currentScreenClass) {
-                        var index = 0
-                        for (section in sections) {
-                            index++ // header
-                            val matchOffset = section.items.indexOfFirst { it.screen::class == currentScreenClass }
-                            if (matchOffset >= 0) {
-                                return@remember index + matchOffset
-                            }
-                            index += section.items.size
-                        }
-                        -1
+                        findSectionItemIndex(sections, currentScreenClass)
                     }
                     LaunchedEffect(selectedListIndex) {
                         if (selectedListIndex >= 0) {
