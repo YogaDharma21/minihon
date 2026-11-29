@@ -1,8 +1,13 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.ui.manga.ChapterList
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 
 class MangaChapterListItemTest {
 
@@ -51,5 +56,38 @@ class MangaChapterListItemTest {
 
         SubChapterNode.properties(read = false) shouldBe getSubChapterNodeProperties(read = false)
         SubChapterNode.properties(read = true) shouldBe getSubChapterNodeProperties(read = true)
+    }
+
+    @Test
+    fun `version story-read state hides dot, hides progress, and dims text even when chapter read is false`() {
+        val storyUnread = ChapterList.Item(
+            chapter = Chapter.create().copy(id = 1L, read = false, lastPageRead = 4),
+            downloadState = Download.State.NOT_DOWNLOADED,
+            isStoryRead = false,
+        )
+        shouldShowVersionUnreadDot(storyUnread) shouldBe true
+        shouldShowVersionReadProgress(storyUnread) shouldBe true
+        versionTitleAlpha(storyUnread) shouldBe 1f
+        versionSubtitleAlpha(storyUnread) shouldBe SECONDARY_ALPHA
+
+        val storyReadMirror = ChapterList.Item(
+            chapter = Chapter.create().copy(id = 2L, read = false, lastPageRead = 4),
+            downloadState = Download.State.NOT_DOWNLOADED,
+            isStoryRead = true,
+        )
+        shouldShowVersionUnreadDot(storyReadMirror) shouldBe false
+        shouldShowVersionReadProgress(storyReadMirror) shouldBe false
+        versionTitleAlpha(storyReadMirror) shouldBe DISABLED_ALPHA
+        versionSubtitleAlpha(storyReadMirror) shouldBe DISABLED_ALPHA
+
+        val directlyRead = ChapterList.Item(
+            chapter = Chapter.create().copy(id = 3L, read = true, lastPageRead = 4),
+            downloadState = Download.State.NOT_DOWNLOADED,
+            isStoryRead = true,
+        )
+        shouldShowVersionUnreadDot(directlyRead) shouldBe false
+        shouldShowVersionReadProgress(directlyRead) shouldBe false
+        versionTitleAlpha(directlyRead) shouldBe DISABLED_ALPHA
+        versionSubtitleAlpha(directlyRead) shouldBe DISABLED_ALPHA
     }
 }

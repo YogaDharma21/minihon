@@ -882,7 +882,7 @@ private fun LazyListScope.sharedChapterItems(
                     },
                     date = relativeDateText(item.chapter.dateUpload),
                     readProgress = item.chapter.lastPageRead
-                        .takeIf { !item.chapter.read && it > 0L }
+                        .takeIf { !item.isStoryRead && it > 0L }
                         ?.let {
                             stringResource(
                                 MR.strings.chapter_progress,
@@ -890,7 +890,7 @@ private fun LazyListScope.sharedChapterItems(
                             )
                         },
                     scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
-                    read = item.chapter.read,
+                    read = item.isStoryRead,
                     bookmark = item.chapter.bookmark,
                     selected = item.selected,
                     downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),

@@ -626,7 +626,7 @@ class MangaViewModel(
         val chapter = chapterItem.chapter
         when (swipeAction) {
             LibraryPreferences.ChapterSwipeAction.ToggleRead -> {
-                markChaptersRead(listOf(chapter), !chapter.read)
+                markChaptersRead(listOf(chapter), !chapterItem.isStoryRead)
             }
             LibraryPreferences.ChapterSwipeAction.ToggleBookmark -> {
                 bookmarkChapters(listOf(chapter), !chapter.bookmark)
@@ -655,7 +655,7 @@ class MangaViewModel(
      */
     fun getNextUnreadChapter(): Chapter? {
         val successState = successState ?: return null
-        return successState.chapters.getNextUnread(successState.manga, successState.downloadedOnly)
+        return successState.chaptersWithStoryRead.getNextUnread(successState.manga, successState.downloadedOnly)
     }
 
     /**
@@ -663,24 +663,29 @@ class MangaViewModel(
      */
     fun getChapterToRead(): Chapter? {
         val successState = successState ?: return null
-        val nextUnread = successState.chapters.getNextUnread(successState.manga, successState.downloadedOnly)
+        val nextUnread = successState.chaptersWithStoryRead.getNextUnread(successState.manga, successState.downloadedOnly)
         if (nextUnread != null) return nextUnread
 
-        val allChaptersList = allChapters.orEmpty().map { it.chapter }
+        val allChaptersList = successState.chaptersWithStoryRead
         if (allChaptersList.isEmpty()) return null
 
-        val sortedAsc = allChaptersList.sortedWith(getChapterSort(successState.manga, sortDescending = false))
+        val chapterSort = getChapterSort(successState.manga, sortDescending = false)
+        val sortedAsc = allChaptersList.sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
         return if (!successState.hasReadChapters) {
-            sortedAsc.firstOrNull()
+            sortedAsc.firstOrNull()?.chapter
         } else {
-            sortedAsc.lastOrNull { it.read } ?: sortedAsc.lastOrNull()
+            (
+                sortedAsc.lastOrNull { it.chapter.read }
+                    ?: sortedAsc.lastOrNull { it.isStoryRead }
+                    ?: sortedAsc.lastOrNull()
+                )?.chapter
         }
     }
 
     private fun getUnreadChapters(): List<Chapter> {
-        val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()
+        val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else successState?.chaptersWithStoryRead.orEmpty()
         return chapterItems
-            .filter { (chapter, dlStatus) -> !chapter.read && dlStatus == Download.State.NOT_DOWNLOADED }
+            .filter { item -> !item.isStoryRead && item.downloadState == Download.State.NOT_DOWNLOADED }
             .map { it.chapter }
     }
 
@@ -1160,8 +1165,12 @@ class MangaViewModel(
             val expandedDuplicateChapterIds: Set<Long> = emptySet(),
             val downloadedOnly: Boolean = false,
         ) : State {
+            val chaptersWithStoryRead by lazy {
+                chapters.withStoryReadState()
+            }
+
             val processedChapters by lazy {
-                chapters.applyFilters(manga).toList()
+                chaptersWithStoryRead.applyFilters(manga).toList()
                     .groupByDuplicateChapterNumber()
                     .groupSubChaptersWithParent(manga.sortDescending())
             }
@@ -1181,13 +1190,17 @@ class MangaViewModel(
             }
 
             val hasUnreadChapters by lazy {
-                processedChapters.fastAny { item ->
-                    !item.chapter.read || item.versions.any { !it.chapter.read }
-                }
+                chaptersWithStoryRead.fastAny { !it.isStoryRead }
+            }
+
+            val unreadChapterCount: Int by lazy {
+                chaptersWithStoryRead
+                    .groupByDuplicateChapterNumber()
+                    .count { !it.isStoryRead }
             }
 
             val hasReadChapters by lazy {
-                chapters.fastAny { it.chapter.read }
+                chaptersWithStoryRead.fastAny { it.isStoryRead }
             }
 
             val missingChapterCount by lazy {
@@ -1246,7 +1259,7 @@ class MangaViewModel(
                 val query = searchQuery.trim()
                 val queryDouble = query.toDoubleOrNull()
                 return asSequence()
-                    .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
+                    .filter { item -> applyFilter(unreadFilter) { !item.isStoryRead } }
                     .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
                     .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
                     .filter { (chapter) ->

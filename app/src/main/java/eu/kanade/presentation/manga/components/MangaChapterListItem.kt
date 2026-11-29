@@ -370,7 +370,7 @@ private fun MangaChapterVersionItem(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (!version.chapter.read) {
+                if (shouldShowVersionUnreadDot(version)) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Circle,
                         contentDescription = stringResource(MR.strings.unread),
@@ -400,7 +400,7 @@ private fun MangaChapterVersionItem(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = LocalContentColor.current.copy(
-                                alpha = if (version.chapter.read) DISABLED_ALPHA else 1f,
+                                alpha = versionTitleAlpha(version),
                             ),
                         ),
                         maxLines = 1,
@@ -412,7 +412,7 @@ private fun MangaChapterVersionItem(
 
             val date = relativeDateText(version.chapter.dateUpload)
             val readProgress = version.chapter.lastPageRead
-                .takeIf { !version.chapter.read && it > 0L }
+                .takeIf { shouldShowVersionReadProgress(version) }
                 ?.let { stringResource(MR.strings.chapter_progress, it + 1) }
 
             if (date.isNotBlank() || readProgress != null) {
@@ -422,7 +422,7 @@ private fun MangaChapterVersionItem(
                     val subtitleStyle = MaterialTheme.typography.labelSmall
                         .merge(
                             color = LocalContentColor.current.copy(
-                                alpha = if (version.chapter.read) DISABLED_ALPHA else SECONDARY_ALPHA,
+                                alpha = versionSubtitleAlpha(version),
                             ),
                         )
                         .copy(fontFeatureSettings = "tnum")
@@ -520,6 +520,17 @@ val SUB_CHAPTER_NODE_READ_SIZE: Dp = 6.dp
 val SUB_CHAPTER_NODE_READ_BORDER_WIDTH: Dp = 1.5.dp
 
 fun shouldShowInnerUnreadDot(read: Boolean, isSubChapter: Boolean): Boolean = !read && !isSubChapter
+
+internal fun shouldShowVersionUnreadDot(version: ChapterList.Item): Boolean = !version.isStoryRead
+
+internal fun shouldShowVersionReadProgress(version: ChapterList.Item): Boolean =
+    !version.isStoryRead && version.chapter.lastPageRead > 0L
+
+internal fun versionTitleAlpha(version: ChapterList.Item): Float =
+    if (version.isStoryRead) DISABLED_ALPHA else 1f
+
+internal fun versionSubtitleAlpha(version: ChapterList.Item): Float =
+    if (version.isStoryRead) DISABLED_ALPHA else SECONDARY_ALPHA
 
 data class SubChapterNodeProperties(
     val size: Dp,
