@@ -47,7 +47,6 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -62,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +73,7 @@ import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.TabNavigator
+import eu.kanade.presentation.more.settings.widget.minihonSwitchColors
 import eu.kanade.presentation.theme.LocalScrollChromeState
 import eu.kanade.presentation.theme.bottomAppBarEnterTransition
 import eu.kanade.presentation.theme.bottomAppBarExitTransition
@@ -108,6 +109,7 @@ import tachiyomi.presentation.core.components.LocalScrollChromeObserver
 import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.collectAsState
 
 object HomeScreen : Screen() {
@@ -344,8 +346,8 @@ object HomeScreen : Screen() {
 
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFF121316),
-                                    border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                                     shadowElevation = 8.dp,
                                     onClick = { showQuickSettings = !showQuickSettings },
                                 ) {
@@ -364,39 +366,38 @@ object HomeScreen : Screen() {
                                             modifier = Modifier.size(20.dp),
                                         )
 
-                                        if (incognitoMode && downloadedOnly) {
+                                        val indicatorCount = quickSettingsIndicatorCount(
+                                            downloadedOnly = downloadedOnly,
+                                            incognitoMode = incognitoMode,
+                                        )
+                                        if (indicatorCount == 2) {
                                             Row(
                                                 modifier = Modifier
                                                     .align(Alignment.TopEnd)
                                                     .padding(top = 9.dp, end = 9.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(2.dp),
                                             ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(5.dp)
-                                                        .background(Color(0xFFD2BD93), CircleShape),
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(5.dp)
-                                                        .background(Color(0xFFA6B0BD), CircleShape),
-                                                )
+                                                repeat(2) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(5.dp)
+                                                            .background(
+                                                                MaterialTheme.colorScheme.primary,
+                                                                CircleShape,
+                                                            ),
+                                                    )
+                                                }
                                             }
-                                        } else if (incognitoMode) {
+                                        } else if (indicatorCount == 1) {
                                             Box(
                                                 modifier = Modifier
                                                     .align(Alignment.TopEnd)
                                                     .padding(top = 9.dp, end = 9.dp)
                                                     .size(6.dp)
-                                                    .background(Color(0xFFD2BD93), CircleShape),
-                                            )
-                                        } else if (downloadedOnly) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .padding(top = 9.dp, end = 9.dp)
-                                                    .size(6.dp)
-                                                    .background(Color(0xFFA6B0BD), CircleShape),
+                                                    .background(
+                                                        MaterialTheme.colorScheme.primary,
+                                                        CircleShape,
+                                                    ),
                                             )
                                         }
                                     }
@@ -480,6 +481,11 @@ object HomeScreen : Screen() {
         }
     }
 
+    internal fun quickSettingsIndicatorCount(
+        downloadedOnly: Boolean,
+        incognitoMode: Boolean,
+    ): Int = (if (downloadedOnly) 1 else 0) + (if (incognitoMode) 1 else 0)
+
     @Composable
     private fun QuickSettingsPopover(
         downloadedOnly: Boolean,
@@ -491,8 +497,8 @@ object HomeScreen : Screen() {
     ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF17181C),
-            border = BorderStroke(1.dp, Color(0x14FFFFFF)),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
             shadowElevation = 12.dp,
             modifier = modifier.width(240.dp),
         ) {
@@ -500,76 +506,22 @@ object HomeScreen : Screen() {
                 modifier = Modifier.padding(vertical = 4.dp),
             ) {
                 CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onToggleDownloadedOnly)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.CloudOff,
-                            contentDescription = null,
-                            tint = if (downloadedOnly) Color(0xFFA6B0BD) else Color(0xFF8A8C92),
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(MR.strings.label_downloaded_only),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFF4F4F2),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = downloadedOnly,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color(0xFF0A0A0B),
-                                checkedTrackColor = Color(0xFFA6B0BD),
-                                uncheckedThumbColor = Color(0xFF8A8C92),
-                                uncheckedTrackColor = Color(0x1AFFFFFF),
-                                uncheckedBorderColor = Color(0x26FFFFFF),
-                            ),
-                            modifier = Modifier.scale(0.8f),
-                        )
-                    }
+                    QuickSettingsToggleRow(
+                        icon = MaterialSymbols.Rounded.CloudOff,
+                        label = stringResource(MR.strings.label_downloaded_only),
+                        checked = downloadedOnly,
+                        onClick = onToggleDownloadedOnly,
+                    )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onToggleIncognitoMode)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Eyeglasses2,
-                            contentDescription = null,
-                            tint = if (incognitoMode) Color(0xFFD2BD93) else Color(0xFF8A8C92),
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(MR.strings.pref_incognito_mode),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFF4F4F2),
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(
-                            checked = incognitoMode,
-                            onCheckedChange = null,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color(0xFF0A0A0B),
-                                checkedTrackColor = Color(0xFFD2BD93),
-                                uncheckedThumbColor = Color(0xFF8A8C92),
-                                uncheckedTrackColor = Color(0x1AFFFFFF),
-                                uncheckedBorderColor = Color(0x26FFFFFF),
-                            ),
-                            modifier = Modifier.scale(0.8f),
-                        )
-                    }
+                    QuickSettingsToggleRow(
+                        icon = MaterialSymbols.Rounded.Eyeglasses2,
+                        label = stringResource(MR.strings.pref_incognito_mode),
+                        checked = incognitoMode,
+                        onClick = onToggleIncognitoMode,
+                    )
 
                     HorizontalDivider(
-                        color = Color(0x14FFFFFF),
+                        color = MaterialTheme.colorScheme.borderHairline,
                         thickness = 1.dp,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
                     )
@@ -584,25 +536,65 @@ object HomeScreen : Screen() {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Settings,
                             contentDescription = null,
-                            tint = Color(0xFF8A8C92),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "All settings",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFF4F4F2),
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                         Icon(
                             imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                             contentDescription = null,
-                            tint = Color(0xFF8A8C92),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp),
                         )
                     }
                 }
             }
+        }
+    }
+
+    @Composable
+    private fun QuickSettingsToggleRow(
+        icon: ImageVector,
+        label: String,
+        checked: Boolean,
+        onClick: () -> Unit,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (checked) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                colors = minihonSwitchColors(),
+                modifier = Modifier.scale(0.8f),
+            )
         }
     }
 
