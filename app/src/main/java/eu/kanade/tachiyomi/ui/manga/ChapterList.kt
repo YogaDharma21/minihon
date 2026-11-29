@@ -3,6 +3,8 @@ package eu.kanade.tachiyomi.ui.manga
 import androidx.compose.runtime.Immutable
 import eu.kanade.tachiyomi.data.download.model.Download
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 
 @Immutable
 sealed class ChapterList {
@@ -38,14 +40,11 @@ sealed class ChapterList {
 fun List<ChapterList.Item>.withStoryReadState(): List<ChapterList.Item> {
     if (isEmpty()) return this
 
-    val storyReadChapterNumbers = filter { it.chapter.read && it.chapter.chapterNumber > 0.0 }
-        .mapTo(HashSet()) { it.chapter.chapterNumber }
+    val storyReadChapterNumbers = map { it.chapter }.storyReadChapterNumbers()
 
     return map { item ->
-        item.copy(
-            isStoryRead = item.chapter.read ||
-                (item.chapter.chapterNumber > 0.0 && item.chapter.chapterNumber in storyReadChapterNumbers),
-        )
+        val storyRead = item.chapter.isStoryRead(storyReadChapterNumbers)
+        if (item.isStoryRead == storyRead) item else item.copy(isStoryRead = storyRead)
     }
 }
 

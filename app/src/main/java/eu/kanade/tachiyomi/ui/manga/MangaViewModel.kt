@@ -308,6 +308,7 @@ class MangaViewModel(
             it.isAnySelected
             it.selectedChapters
             it.hasUnreadChapters
+            it.unreadChapterCount
             it.hasReadChapters
             it.missingChapterCount
         }
@@ -663,7 +664,10 @@ class MangaViewModel(
      */
     fun getChapterToRead(): Chapter? {
         val successState = successState ?: return null
-        val nextUnread = successState.chaptersWithStoryRead.getNextUnread(successState.manga, successState.downloadedOnly)
+        val nextUnread = successState.chaptersWithStoryRead.getNextUnread(
+            successState.manga,
+            successState.downloadedOnly,
+        )
         if (nextUnread != null) return nextUnread
 
         val allChaptersList = successState.chaptersWithStoryRead
@@ -683,7 +687,11 @@ class MangaViewModel(
     }
 
     private fun getUnreadChapters(): List<Chapter> {
-        val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else successState?.chaptersWithStoryRead.orEmpty()
+        val chapterItems = if (skipFiltered) {
+            filteredChapters.orEmpty()
+        } else {
+            successState?.chaptersWithStoryRead.orEmpty()
+        }
         return chapterItems
             .filter { item -> !item.isStoryRead && item.downloadState == Download.State.NOT_DOWNLOADED }
             .map { it.chapter }
@@ -1199,9 +1207,7 @@ class MangaViewModel(
             }
 
             val unreadChapterCount: Int by lazy {
-                chaptersWithStoryRead
-                    .groupByDuplicateChapterNumber()
-                    .count { !it.isStoryRead }
+                chaptersWithStoryRead.countStoryUnreadChapters()
             }
 
             val hasReadChapters by lazy {
@@ -1287,4 +1293,21 @@ internal fun nextUnreadFilterState(current: TriState): TriState {
     } else {
         TriState.ENABLED_IS
     }
+}
+
+private fun List<ChapterList.Item>.countStoryUnreadChapters(): Int {
+    var count = 0
+    val seenPositiveNumbers = HashSet<Double>()
+    for (item in this) {
+        if (item.isStoryRead) continue
+        val number = item.chapter.chapterNumber
+        if (number > 0.0) {
+            if (seenPositiveNumbers.add(number)) {
+                count++
+            }
+        } else {
+            count++
+        }
+    }
+    return count
 }

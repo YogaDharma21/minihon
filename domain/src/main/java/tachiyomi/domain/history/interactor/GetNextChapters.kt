@@ -4,6 +4,8 @@ import dev.zacsweers.metro.Inject
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 import tachiyomi.domain.history.repository.HistoryRepository
 import tachiyomi.domain.manga.interactor.GetManga
 import kotlin.math.max
@@ -64,14 +66,5 @@ class GetNextChapters(
         } else {
             listOfNotNull(fromChapter)
         }
-    }
-
-    private fun List<Chapter>.storyReadChapterNumbers(): Set<Double> {
-        return filter { it.read && it.chapterNumber > 0.0 }
-            .mapTo(HashSet()) { it.chapterNumber }
-    }
-
-    private fun Chapter.isStoryRead(storyReadChapterNumbers: Set<Double>): Boolean {
-        return read || (chapterNumber > 0.0 && chapterNumber in storyReadChapterNumbers)
     }
 }

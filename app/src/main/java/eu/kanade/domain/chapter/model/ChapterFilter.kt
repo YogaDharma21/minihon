@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.source.local.isLocal
@@ -64,13 +66,4 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
         .sortedWith { (chapter1), (chapter2) -> getChapterSort(manga).invoke(chapter1, chapter2) }
-}
-
-internal fun List<Chapter>.storyReadChapterNumbers(): Set<Double> {
-    return filter { it.read && it.chapterNumber > 0.0 }
-        .mapTo(HashSet()) { it.chapterNumber }
-}
-
-internal fun Chapter.isStoryRead(storyReadChapterNumbers: Set<Double>): Boolean {
-    return read || (chapterNumber > 0.0 && chapterNumber in storyReadChapterNumbers)
 }
