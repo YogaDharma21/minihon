@@ -1,20 +1,13 @@
 package eu.kanade.presentation.more.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
@@ -22,6 +15,58 @@ import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import kotlin.time.Duration.Companion.seconds
+
+internal sealed interface PreferenceContainer {
+    val items: List<Preference.PreferenceItem<*, *>>
+
+    val dividerCount: Int
+        get() = (items.size - 1).coerceAtLeast(0)
+
+    data class Group(
+        val title: String,
+        override val items: List<Preference.PreferenceItem<*, *>>,
+    ) : PreferenceContainer
+
+    data class Stack(
+        override val items: List<Preference.PreferenceItem<*, *>>,
+    ) : PreferenceContainer
+}
+
+internal fun buildPreferenceContainers(items: List<Preference>): List<PreferenceContainer> {
+    val containers = mutableListOf<PreferenceContainer>()
+    val pendingUngrouped = mutableListOf<Preference.PreferenceItem<*, *>>()
+
+    fun flushUngrouped() {
+        if (pendingUngrouped.isNotEmpty()) {
+            containers.add(PreferenceContainer.Stack(pendingUngrouped.toList()))
+            pendingUngrouped.clear()
+        }
+    }
+
+    for (preference in items) {
+        when (preference) {
+            is Preference.PreferenceGroup -> {
+                if (!preference.visible) continue
+                val visibleItems = preference.preferenceItems.filter { it.visible }
+                if (visibleItems.isEmpty()) continue
+                flushUngrouped()
+                containers.add(
+                    PreferenceContainer.Group(
+                        title = preference.title,
+                        items = visibleItems,
+                    ),
+                )
+            }
+            is Preference.PreferenceItem<*, *> -> {
+                if (preference.visible) {
+                    pendingUngrouped.add(preference)
+                }
+            }
+        }
+    }
+    flushUngrouped()
+    return containers
+}
 
 /**
  * Preference Screen composable which contains a list of [Preference] items
@@ -34,11 +79,12 @@ fun PreferenceScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
+    val containers = remember(items) { buildPreferenceContainers(items) }
     val state = rememberLazyListState()
     val highlightKey = SearchableSettings.highlightKey
     if (highlightKey != null) {
         LaunchedEffect(Unit) {
-            val i = items.findHighlightedIndex(highlightKey)
+            val i = containers.findHighlightedIndex(highlightKey)
             if (i >= 0) {
                 delay(0.5.seconds)
                 state.animateScrollToItem(i)
@@ -52,79 +98,71 @@ fun PreferenceScreen(
         state = state,
         contentPadding = contentPadding,
     ) {
-        items.fastForEachIndexed { i, preference ->
-            when (preference) {
-                // Create Preference Group
-                is Preference.PreferenceGroup -> {
-                    if (!preference.visible) return@fastForEachIndexed
-
+        containers.fastForEachIndexed { i, container ->
+            when (container) {
+                is PreferenceContainer.Group -> {
                     item {
                         PreferenceGroupHeader(
-                            title = preference.title,
-                            highlighted = preference.title == highlightKey,
+                            title = container.title,
+                            highlighted = container.title == highlightKey,
                         )
                     }
                     item {
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            shape = RoundedCornerShape(16.dp),
-                            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        ) {
-                            Column {
-                                preference.preferenceItems.forEach { item ->
-                                    PreferenceItem(
-                                        item = item,
-                                        highlightKey = highlightKey,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        if (i < items.lastIndex) {
-                            Spacer(modifier = Modifier.height(12.dp))
-                        }
-                    }
-                }
-
-                // Create Preference Item
-                is Preference.PreferenceItem<*, *> -> item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    ) {
-                        PreferenceItem(
-                            item = preference,
+                        PreferenceCard(
+                            items = container.items,
                             highlightKey = highlightKey,
                         )
                     }
+                }
+
+                is PreferenceContainer.Stack -> {
+                    item {
+                        PreferenceCard(
+                            items = container.items,
+                            highlightKey = highlightKey,
+                        )
+                    }
+                }
+            }
+            if (i < containers.lastIndex) {
+                item {
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
             }
         }
     }
 }
 
-private fun List<Preference>.findHighlightedIndex(highlightKey: String): Int {
+@Composable
+private fun PreferenceCard(
+    items: List<Preference.PreferenceItem<*, *>>,
+    highlightKey: String?,
+) {
+    MatteGroupedCard(items = items) { item ->
+        PreferenceItem(
+            item = item,
+            highlightKey = highlightKey,
+        )
+    }
+}
+
+internal fun List<PreferenceContainer>.findHighlightedIndex(highlightKey: String): Int {
     var index = 0
-    forEachIndexed { i, preference ->
-        if (!preference.visible) return@forEachIndexed
-        when (preference) {
-            is Preference.PreferenceGroup -> {
-                if (preference.title == highlightKey) return index
+    forEachIndexed { i, container ->
+        when (container) {
+            is PreferenceContainer.Group -> {
+                if (container.title == highlightKey) return index
                 index++
-                if (preference.preferenceItems.any { it.title == highlightKey }) return index
-                index++
-                if (i < lastIndex) {
-                    index++
-                }
-            }
-            is Preference.PreferenceItem<*, *> -> {
-                if (preference.title == highlightKey) return index
+                if (container.items.any { it.title == highlightKey }) return index
                 index++
             }
+            is PreferenceContainer.Stack -> {
+                if (container.items.any { it.title == highlightKey }) return index
+                index++
+            }
+        }
+        if (i < lastIndex) {
+            index++
         }
     }
     return -1

@@ -39,4 +39,12 @@ class HomeScreenTest {
     fun `more tab is a valid screen destination for top bar navigation`() {
         (MoreTab is cafe.adriel.voyager.core.screen.Screen) shouldBe true
     }
+
+    @Test
+    fun `quick settings indicator count matches active toggle states`() {
+        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = false, incognitoMode = false) shouldBe 0
+        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = true, incognitoMode = false) shouldBe 1
+        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = false, incognitoMode = true) shouldBe 1
+        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = true, incognitoMode = true) shouldBe 2
+    }
 }
