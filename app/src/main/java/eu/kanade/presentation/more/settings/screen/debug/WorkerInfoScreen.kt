@@ -34,6 +34,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.ScrollChromeScaffold
+import eu.kanade.presentation.more.settings.withSettingsBottomPadding
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
@@ -103,7 +104,7 @@ class WorkerInfoScreen : Screen() {
             ObserveScrollChromeBoundary(state = listState)
             LazyColumn(
                 state = listState,
-                contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
+                contentPadding = contentPadding.withSettingsBottomPadding() + PaddingValues(horizontal = 16.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
             ) {
                 item { SectionTitle(title = "Enqueued") }

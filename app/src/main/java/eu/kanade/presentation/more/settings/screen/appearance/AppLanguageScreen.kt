@@ -24,6 +24,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.ScrollChromeScaffold
+import eu.kanade.presentation.more.settings.withSettingsBottomPadding
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -68,7 +69,7 @@ class AppLanguageScreen : Screen() {
             ObserveScrollChromeBoundary(state = listState)
             LazyColumn(
                 state = listState,
-                contentPadding = contentPadding,
+                contentPadding = remember(contentPadding) { contentPadding.withSettingsBottomPadding() },
             ) {
                 items(langs) {
                     ListItem(
