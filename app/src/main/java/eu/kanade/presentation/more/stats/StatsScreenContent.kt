@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -36,10 +36,11 @@ import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.CollectionsBookmark
-import mihon.icons.materialsymbols.rounded.LocalLibrary
 import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Sync
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.Locale
 import kotlin.time.DurationUnit
@@ -53,18 +54,20 @@ private val CardShape = RoundedCornerShape(20.dp)
 @Composable
 fun StatsScreenContent(
     state: StatsScreenState.Success,
-    paddingValues: PaddingValues,
+    contentPadding: PaddingValues,
 ) {
     val context = LocalContext.current
     val none = stringResource(MR.strings.none)
+    val listState = rememberLazyListState()
     val readDurationString = remember(state.readingPulse.totalReadDurationMs) {
         state.readingPulse.totalReadDurationMs
             .toDuration(DurationUnit.MILLISECONDS)
             .toDurationString(context, fallback = none)
     }
 
-    LazyColumn(
-        contentPadding = paddingValues,
+    ScrollbarLazyColumn(
+        state = listState,
+        contentPadding = contentPadding,
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -199,7 +202,7 @@ private fun HeroReadingTimeCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "$readChapters of $totalChapters chapters read",
+                        text = stringResource(MR.strings.stats_chapters_progress, readChapters, totalChapters),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -291,7 +294,7 @@ private fun LibraryKpiCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "$startedCount started",
+                    text = pluralStringResource(MR.plurals.stats_started_titles_count, startedCount, startedCount),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -308,7 +311,11 @@ private fun LibraryKpiCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "$completedCount completed",
+                    text = pluralStringResource(
+                        MR.plurals.stats_completed_titles_count,
+                        completedCount,
+                        completedCount,
+                    ),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -343,7 +350,7 @@ private fun UpdatesKpiCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "GLOBAL UPDATE",
+                    text = stringResource(MR.strings.stats_global_update).uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 0.8.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -374,7 +381,7 @@ private fun UpdatesKpiCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "$localCount local titles",
+                    text = pluralStringResource(MR.plurals.stats_local_titles_count, localCount, localCount),
                     style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -419,7 +426,7 @@ private fun ChaptersBreakdownCard(
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
-                        text = "${data.totalChapterCount} total",
+                        text = stringResource(MR.strings.stats_total_count, data.totalChapterCount),
                         style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
