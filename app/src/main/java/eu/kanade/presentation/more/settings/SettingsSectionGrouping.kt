@@ -1,7 +1,9 @@
 package eu.kanade.presentation.more.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,11 +12,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import dev.icerock.moko.resources.PluralsResource
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
@@ -27,9 +31,11 @@ import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
 import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.Code
 import mihon.icons.materialsymbols.rounded.CollectionsBookmark
 import mihon.icons.materialsymbols.rounded.Download
@@ -37,11 +43,13 @@ import mihon.icons.materialsymbols.rounded.Explore
 import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.Palette
+import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Security
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.Sync
 import mihon.icons.materialsymbols.roundedfilled.VolunteerActivism
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
@@ -150,6 +158,113 @@ internal enum class MoreResourceItem(
     ),
 }
 
+internal enum class MoreUtilityItem(
+    val titleRes: StringResource,
+    val subtitleRes: StringResource?,
+    val icon: ImageVector,
+) {
+    DownloadQueue(
+        titleRes = MR.strings.label_download_queue,
+        subtitleRes = null,
+        icon = MaterialSymbols.Rounded.Download,
+    ),
+    Categories(
+        titleRes = MR.strings.categories,
+        subtitleRes = MR.strings.pref_categories_summary,
+        icon = MaterialSymbols.AutoMirroredRounded.Label,
+    ),
+    Statistics(
+        titleRes = MR.strings.label_stats,
+        subtitleRes = MR.strings.pref_stats_summary,
+        icon = MaterialSymbols.Rounded.QueryStats,
+    ),
+}
+
+internal enum class DownloadQueueTone {
+    Neutral,
+    Amber,
+    Emerald,
+}
+
+internal sealed interface DownloadQueueSubtitle {
+    data class Text(val res: StringResource) : DownloadQueueSubtitle
+    data class Plural(val res: PluralsResource, val count: Int) : DownloadQueueSubtitle
+    data class FormattedPlural(
+        val formatRes: StringResource,
+        val countRes: PluralsResource,
+        val count: Int,
+    ) : DownloadQueueSubtitle
+}
+
+internal data class DownloadQueuePresentation(
+    val tone: DownloadQueueTone,
+    val pillCount: Int?,
+    val subtitle: DownloadQueueSubtitle,
+) {
+    val showPill: Boolean
+        get() = pillCount != null
+
+    val pillText: String?
+        get() = pillCount?.toString()
+}
+
+internal fun resolveDownloadQueuePresentation(state: DownloadQueueState): DownloadQueuePresentation {
+    return when (state) {
+        DownloadQueueState.Stopped -> DownloadQueuePresentation(
+            tone = DownloadQueueTone.Neutral,
+            pillCount = null,
+            subtitle = DownloadQueueSubtitle.Text(MR.strings.pref_download_queue_idle),
+        )
+        is DownloadQueueState.Paused -> {
+            val count = state.pending.coerceAtLeast(0)
+            if (count == 0) {
+                DownloadQueuePresentation(
+                    tone = DownloadQueueTone.Amber,
+                    pillCount = null,
+                    subtitle = DownloadQueueSubtitle.Text(MR.strings.paused),
+                )
+            } else {
+                DownloadQueuePresentation(
+                    tone = DownloadQueueTone.Amber,
+                    pillCount = count,
+                    subtitle = DownloadQueueSubtitle.FormattedPlural(
+                        formatRes = MR.strings.pref_download_queue_paused_summary,
+                        countRes = MR.plurals.download_queue_summary,
+                        count = count,
+                    ),
+                )
+            }
+        }
+        is DownloadQueueState.Downloading -> {
+            val count = state.pending.coerceAtLeast(0)
+            DownloadQueuePresentation(
+                tone = DownloadQueueTone.Emerald,
+                pillCount = count.takeIf { it > 0 },
+                subtitle = if (count == 0) {
+                    DownloadQueueSubtitle.Text(MR.strings.pref_download_queue_idle)
+                } else {
+                    DownloadQueueSubtitle.Plural(
+                        res = MR.plurals.download_queue_summary,
+                        count = count,
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun DownloadQueueSubtitle.asString(): String {
+    return when (this) {
+        is DownloadQueueSubtitle.Text -> stringResource(res)
+        is DownloadQueueSubtitle.Plural -> pluralStringResource(res, count = count, count)
+        is DownloadQueueSubtitle.FormattedPlural -> stringResource(
+            formatRes,
+            pluralStringResource(countRes, count = count, count),
+        )
+    }
+}
+
 internal sealed interface MoreHubEntry {
     data class Settings(val destination: SettingsMainDestination) : MoreHubEntry
     data class Resource(val resource: MoreResourceItem) : MoreHubEntry
@@ -244,25 +359,44 @@ internal fun SettingsHubRow(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
+    titleMaxLines: Int = 2,
+    trailingContent: (@Composable () -> Unit)? = null,
     showChevron: Boolean = true,
 ) {
+    val widget: (@Composable () -> Unit)? = if (trailingContent != null || showChevron) {
+        {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                trailingContent?.invoke()
+                if (showChevron) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.subtle,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+    } else {
+        null
+    }
+
     TextPreferenceWidget(
         modifier = modifier,
         title = title,
         subtitle = subtitle,
         icon = icon,
-        widget = if (showChevron) {
-            {
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.subtle,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        } else {
-            null
-        },
+        iconTint = iconTint,
+        iconContainerColor = iconContainerColor,
+        iconBorderColor = iconBorderColor,
+        titleMaxLines = titleMaxLines,
+        widget = widget,
         onPreferenceClick = onClick,
     )
 }

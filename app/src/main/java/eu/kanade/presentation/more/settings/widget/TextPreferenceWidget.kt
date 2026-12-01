@@ -29,6 +29,9 @@ fun TextPreferenceWidget(
     subtitle: String? = null,
     icon: ImageVector? = null,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
+    titleMaxLines: Int = 2,
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     onPreferenceClick: (() -> Unit)? = null,
@@ -36,6 +39,7 @@ fun TextPreferenceWidget(
     BasePreferenceWidget(
         modifier = modifier,
         title = title,
+        titleMaxLines = titleMaxLines,
         subcomponent = if (!subtitle.isNullOrBlank()) {
             {
                 Text(
@@ -54,6 +58,8 @@ fun TextPreferenceWidget(
                 SettingsIconBadge(
                     icon = icon,
                     iconTint = iconTint,
+                    iconContainerColor = iconContainerColor,
+                    iconBorderColor = iconBorderColor,
                 )
             }
         } else {
@@ -70,12 +76,14 @@ internal fun SettingsIconBadge(
     icon: ImageVector,
     modifier: Modifier = Modifier,
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
 ) {
     Surface(
         modifier = modifier.size(36.dp),
         shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+        color = iconContainerColor,
+        border = BorderStroke(1.dp, iconBorderColor),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
