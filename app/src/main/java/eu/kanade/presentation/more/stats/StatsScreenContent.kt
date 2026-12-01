@@ -57,8 +57,8 @@ fun StatsScreenContent(
 ) {
     val context = LocalContext.current
     val none = stringResource(MR.strings.none)
-    val readDurationString = remember(state.overview.totalReadDuration) {
-        state.overview.totalReadDuration
+    val readDurationString = remember(state.readingPulse.totalReadDurationMs) {
+        state.readingPulse.totalReadDurationMs
             .toDuration(DurationUnit.MILLISECONDS)
             .toDurationString(context, fallback = none)
     }
@@ -89,14 +89,14 @@ fun StatsScreenContent(
             ) {
                 LibraryKpiCard(
                     modifier = Modifier.weight(1f),
-                    libraryCount = state.overview.libraryMangaCount,
-                    startedCount = state.titles.startedMangaCount,
-                    completedCount = state.overview.completedMangaCount,
+                    libraryCount = state.libraryHealth.totalTitles,
+                    startedCount = state.libraryHealth.startedCount,
+                    completedCount = state.libraryHealth.completedCount,
                 )
                 UpdatesKpiCard(
                     modifier = Modifier.weight(1f),
-                    globalUpdateCount = state.titles.globalUpdateItemCount,
-                    localCount = state.titles.localMangaCount,
+                    globalUpdateCount = state.libraryHealth.ongoingCount,
+                    localCount = state.libraryHealth.localCount,
                 )
             }
         }
