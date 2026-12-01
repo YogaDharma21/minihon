@@ -1,7 +1,17 @@
 package eu.kanade.presentation.manga
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,13 +21,15 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -28,8 +40,8 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -82,6 +94,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.VerticalFastScroller
+import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.shouldExpandFAB
@@ -227,6 +240,52 @@ fun MangaScreen(
 internal fun toolbarTitleAlpha(firstVisibleItemIndex: Int): Float =
     if (firstVisibleItemIndex == 0) 0f else 1f
 
+internal val MANGA_BOTTOM_ACTION_MENU_DOCK_PADDING: Dp = 84.dp
+internal const val MANGA_FAB_ENTER_DURATION_MS: Int = 220
+internal const val MANGA_FAB_ENTER_DELAY_MS: Int = 120
+internal const val MANGA_FAB_EXIT_DURATION_MS: Int = 150
+internal const val MANGA_FAB_EXIT_DELAY_MS: Int = 0
+internal const val MANGA_FAB_HIDDEN_SCALE: Float = 0.88f
+
+internal val mangaFabEasing: Easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+internal val mangaFabEnterSpec: TweenSpec<Float> = tween(
+    durationMillis = MANGA_FAB_ENTER_DURATION_MS,
+    delayMillis = MANGA_FAB_ENTER_DELAY_MS,
+    easing = mangaFabEasing,
+)
+
+internal val mangaFabExitSpec: TweenSpec<Float> = tween(
+    durationMillis = MANGA_FAB_EXIT_DURATION_MS,
+    delayMillis = MANGA_FAB_EXIT_DELAY_MS,
+    easing = mangaFabEasing,
+)
+
+internal val mangaFabEnterTransition: EnterTransition =
+    fadeIn(animationSpec = mangaFabEnterSpec) +
+        scaleIn(initialScale = MANGA_FAB_HIDDEN_SCALE, animationSpec = mangaFabEnterSpec)
+
+internal val mangaFabExitTransition: ExitTransition =
+    fadeOut(animationSpec = mangaFabExitSpec) +
+        scaleOut(targetScale = MANGA_FAB_HIDDEN_SCALE, animationSpec = mangaFabExitSpec)
+
+internal fun isMangaFabVisible(
+    hasChapters: Boolean,
+    isAnySelected: Boolean,
+): Boolean = hasChapters && !isAnySelected
+
+internal fun mangaBottomActionMenuDockPadding(isAnySelected: Boolean): Dp =
+    if (isAnySelected) MANGA_BOTTOM_ACTION_MENU_DOCK_PADDING else 0.dp
+
+internal fun resolveMangaListBottomPadding(
+    scaffoldBottomPadding: Dp,
+    navigationBarsBottomPadding: Dp,
+    isAnySelected: Boolean,
+): Dp = maxOf(
+    scaffoldBottomPadding,
+    navigationBarsBottomPadding + mangaBottomActionMenuDockPadding(isAnySelected),
+)
+
 private const val CHAPTER_STREAM_INITIAL_BATCH = 35
 private const val CHAPTER_STREAM_BATCH_SIZE = 25
 private const val CHAPTER_STREAM_PREFETCH_DISTANCE = 10
@@ -289,7 +348,7 @@ private fun MangaScreenSmallImpl(
         Triple(
             first = state.processedChapters,
             second = state.chapterListItems,
-            third = state.isAnySelected,
+            third = state.selectedChapters.isNotEmpty(),
         )
     }
 
@@ -322,8 +381,14 @@ private fun MangaScreenSmallImpl(
 
     var isSearchActive by remember { mutableStateOf(false) }
 
-    ScrollChromeScaffold(
-        isTopBarPinned = state.selectedChapters.isNotEmpty() || isSearchActive || state.searchQuery.isNotEmpty(),
+    MangaScreenScaffold(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        chapterListState = chapterListState,
+        assemblyState = assemblyState,
+        isSearchActive = isSearchActive,
+        bottomMenuAlignment = Alignment.BottomCenter,
+        bottomMenuFillFraction = 1f,
         topBar = {
             val titleAlpha by remember {
                 derivedStateOf { toolbarTitleAlpha(chapterListState.firstVisibleItemIndex) }
@@ -357,36 +422,13 @@ private fun MangaScreenSmallImpl(
                 },
             )
         },
-        bottomBar = {
-            SharedMangaBottomActionMenu(
-                selected = state.selectedChapters,
-                onMultiBookmarkClicked = onMultiBookmarkClicked,
-                onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
-                onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
-                onDownloadChapter = onDownloadChapter,
-                onMultiDeleteClicked = onMultiDeleteClicked,
-                fillFraction = 1f,
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        floatingActionButton = {
-            if (state.chapters.isNotEmpty() && !isAnySelected) {
-                SmallExtendedFloatingActionButton(
-                    text = {
-                        Text(
-                            text = stringResource(
-                                if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
-                            ),
-                        )
-                    },
-                    icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
-                    onClick = onContinueReading,
-                    expanded = chapterListState.shouldExpandFAB(),
-                    modifier = assemblyState.fabModifier,
-                )
-            }
-        },
-    ) { contentPadding ->
+        onContinueReading = onContinueReading,
+        onMultiBookmarkClicked = onMultiBookmarkClicked,
+        onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
+        onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
+        onDownloadChapter = onDownloadChapter,
+        onMultiDeleteClicked = onMultiDeleteClicked,
+    ) { contentPadding, listBottomPadding ->
         val topPadding = contentPadding.calculateTopPadding()
 
         PullRefresh(
@@ -414,7 +456,7 @@ private fun MangaScreenSmallImpl(
                         contentPadding = PaddingValues(
                             start = contentPadding.calculateStartPadding(layoutDirection),
                             end = contentPadding.calculateEndPadding(layoutDirection),
-                            bottom = contentPadding.calculateBottomPadding(),
+                            bottom = listBottomPadding,
                         ),
                     ) {
                         item(
@@ -489,7 +531,7 @@ private fun MangaScreenSmallImpl(
                         sharedChapterItems(
                             manga = state.manga,
                             chapters = streamedChapterListItems,
-                            isAnyChapterSelected = state.selectedChapters.isNotEmpty(),
+                            isAnyChapterSelected = isAnySelected,
                             chapterSwipeStartAction = chapterSwipeStartAction,
                             chapterSwipeEndAction = chapterSwipeEndAction,
                             expandedDuplicateChapterIds = state.expandedDuplicateChapterIds,
@@ -566,7 +608,7 @@ fun MangaScreenLargeImpl(
         Triple(
             first = state.processedChapters,
             second = state.chapterListItems,
-            third = state.isAnySelected,
+            third = state.selectedChapters.isNotEmpty(),
         )
     }
 
@@ -606,8 +648,14 @@ fun MangaScreenLargeImpl(
 
     var isSearchActive by remember { mutableStateOf(false) }
 
-    ScrollChromeScaffold(
-        isTopBarPinned = isAnySelected || isSearchActive || state.searchQuery.isNotEmpty(),
+    MangaScreenScaffold(
+        state = state,
+        snackbarHostState = snackbarHostState,
+        chapterListState = chapterListState,
+        assemblyState = assemblyState,
+        isSearchActive = isSearchActive,
+        bottomMenuAlignment = Alignment.BottomEnd,
+        bottomMenuFillFraction = 0.5f,
         topBar = {
             MangaToolbar(
                 modifier = Modifier
@@ -640,41 +688,13 @@ fun MangaScreenLargeImpl(
                 },
             )
         },
-        bottomBar = {
-            // Aligned by its own modifier: a wrapper would always be laid out, and the scaffold then drops the
-            // navigation bar inset under the FAB
-            SharedMangaBottomActionMenu(
-                selected = state.selectedChapters,
-                onMultiBookmarkClicked = onMultiBookmarkClicked,
-                onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
-                onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
-                onDownloadChapter = onDownloadChapter,
-                onMultiDeleteClicked = onMultiDeleteClicked,
-                fillFraction = 0.5f,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .wrapContentWidth(Alignment.End),
-            )
-        },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        floatingActionButton = {
-            if (state.chapters.isNotEmpty() && !isAnySelected) {
-                SmallExtendedFloatingActionButton(
-                    text = {
-                        Text(
-                            text = stringResource(
-                                if (state.hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
-                            ),
-                        )
-                    },
-                    icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
-                    onClick = onContinueReading,
-                    expanded = chapterListState.shouldExpandFAB(),
-                    modifier = assemblyState.fabModifier,
-                )
-            }
-        },
-    ) { contentPadding ->
+        onContinueReading = onContinueReading,
+        onMultiBookmarkClicked = onMultiBookmarkClicked,
+        onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
+        onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
+        onDownloadChapter = onDownloadChapter,
+        onMultiDeleteClicked = onMultiDeleteClicked,
+    ) { contentPadding, listBottomPadding ->
         PullRefresh(
             refreshing = state.isRefreshingData,
             onRefresh = onRefresh,
@@ -749,7 +769,7 @@ fun MangaScreenLargeImpl(
                                 state = chapterListState,
                                 contentPadding = PaddingValues(
                                     top = contentPadding.calculateTopPadding(),
-                                    bottom = contentPadding.calculateBottomPadding(),
+                                    bottom = listBottomPadding,
                                 ),
                             ) {
                                 item(
@@ -772,7 +792,7 @@ fun MangaScreenLargeImpl(
                                 sharedChapterItems(
                                     manga = state.manga,
                                     chapters = streamedChapterListItems,
-                                    isAnyChapterSelected = state.isAnySelected,
+                                    isAnyChapterSelected = isAnySelected,
                                     chapterSwipeStartAction = chapterSwipeStartAction,
                                     chapterSwipeEndAction = chapterSwipeEndAction,
                                     expandedDuplicateChapterIds = state.expandedDuplicateChapterIds,
@@ -789,6 +809,102 @@ fun MangaScreenLargeImpl(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun MangaScreenScaffold(
+    state: MangaViewModel.State.Success,
+    snackbarHostState: SnackbarHostState,
+    chapterListState: LazyListState,
+    assemblyState: MangaDetailAssemblyState,
+    isSearchActive: Boolean,
+    bottomMenuAlignment: Alignment,
+    bottomMenuFillFraction: Float,
+    topBar: @Composable () -> Unit,
+    onContinueReading: () -> Unit,
+    onMultiBookmarkClicked: (List<Chapter>, bookmarked: Boolean) -> Unit,
+    onMultiMarkAsReadClicked: (List<Chapter>, markAsRead: Boolean) -> Unit,
+    onMarkPreviousAsReadClicked: (Chapter) -> Unit,
+    onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
+    onMultiDeleteClicked: (List<Chapter>) -> Unit,
+    content: @Composable (contentPadding: PaddingValues, listBottomPadding: Dp) -> Unit,
+) {
+    val isAnySelected = state.selectedChapters.isNotEmpty()
+    CompositionLocalProvider(
+        LocalFloatingDockBottomPadding provides mangaBottomActionMenuDockPadding(isAnySelected),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            ScrollChromeScaffold(
+                isTopBarPinned = isAnySelected || isSearchActive || state.searchQuery.isNotEmpty(),
+                topBar = topBar,
+                // Keep the bottom action menu out of Scaffold's bottomBar slot so its 700ms exit
+                // does not reserve height and push the FAB up when selection closes.
+                bottomBar = {},
+                snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                floatingActionButton = {
+                    MangaFloatingActionButton(
+                        hasChapters = state.chapters.isNotEmpty(),
+                        hasReadChapters = state.hasReadChapters,
+                        isAnySelected = isAnySelected,
+                        expanded = chapterListState.shouldExpandFAB(),
+                        onClick = onContinueReading,
+                        modifier = assemblyState.fabModifier,
+                    )
+                },
+            ) { contentPadding ->
+                val listBottomPadding = resolveMangaListBottomPadding(
+                    scaffoldBottomPadding = contentPadding.calculateBottomPadding(),
+                    navigationBarsBottomPadding = WindowInsets.navigationBars
+                        .asPaddingValues()
+                        .calculateBottomPadding(),
+                    isAnySelected = isAnySelected,
+                )
+                content(contentPadding, listBottomPadding)
+            }
+
+            Box(modifier = Modifier.align(bottomMenuAlignment)) {
+                SharedMangaBottomActionMenu(
+                    selected = state.selectedChapters,
+                    onMultiBookmarkClicked = onMultiBookmarkClicked,
+                    onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
+                    onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
+                    onDownloadChapter = onDownloadChapter,
+                    onMultiDeleteClicked = onMultiDeleteClicked,
+                    fillFraction = bottomMenuFillFraction,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MangaFloatingActionButton(
+    hasChapters: Boolean,
+    hasReadChapters: Boolean,
+    isAnySelected: Boolean,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = isMangaFabVisible(hasChapters = hasChapters, isAnySelected = isAnySelected),
+        enter = mangaFabEnterTransition,
+        exit = mangaFabExitTransition,
+    ) {
+        SmallExtendedFloatingActionButton(
+            text = {
+                Text(
+                    text = stringResource(
+                        if (hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
+                    ),
+                )
+            },
+            icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+            onClick = onClick,
+            expanded = expanded,
+            modifier = modifier,
+        )
     }
 }
 
