@@ -16,11 +16,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimeInputDefaults
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,6 +45,7 @@ import mihon.icons.materialsymbols.rounded.Edit
 import mihon.icons.materialsymbols.rounded.Schedule
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.collectAsState
 import java.time.LocalTime
 import java.time.chrono.IsoChronology
@@ -130,9 +134,37 @@ fun UpdateTimePreferenceDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (showInput) {
-                    TimeInput(state = state)
+                    val inputColors = TimeInputDefaults.colors(
+                        periodSelectorBorderColor = MaterialTheme.colorScheme.borderHairline,
+                        periodSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
+                        periodSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        periodSelectorContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        periodSelectorContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        timeTextFieldColors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.primary,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedTextColor = MaterialTheme.colorScheme.onPrimary,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                    )
+                    TimeInput(state = state, colors = inputColors)
                 } else {
-                    TimePicker(state = state)
+                    val pickerColors = TimePickerDefaults.colors(
+                        clockDialColor = MaterialTheme.colorScheme.surfaceContainer,
+                        selectorColor = MaterialTheme.colorScheme.primary,
+                        clockDialSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        clockDialContentColor = MaterialTheme.colorScheme.onSurface,
+                        periodSelectorBorderColor = MaterialTheme.colorScheme.borderHairline,
+                        periodSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
+                        periodSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        periodSelectorContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        periodSelectorContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.primary,
+                        timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onPrimary,
+                        timeSelectorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        timeSelectorContentColor = MaterialTheme.colorScheme.onSurface,
+                    )
+                    TimePicker(state = state, colors = pickerColors)
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
