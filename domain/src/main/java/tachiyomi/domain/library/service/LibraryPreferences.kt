@@ -42,6 +42,10 @@ class LibraryPreferences(
         0L,
     )
     val autoUpdateInterval: Preference<Int> = preferenceStore.getInt("pref_library_update_interval_key", 0)
+    val autoUpdateTimeMinutes: Preference<Int> = preferenceStore.getInt(
+        "pref_library_update_time_minutes",
+        AUTO_UPDATE_TIME_FLEXIBLE,
+    )
 
     val autoUpdateDeviceRestrictions: Preference<Set<String>> = preferenceStore.getStringSet(
         "library_update_restriction",
@@ -233,6 +237,8 @@ class LibraryPreferences(
     }
 
     companion object {
+        const val AUTO_UPDATE_TIME_FLEXIBLE = -1
+
         const val DEVICE_ONLY_ON_WIFI = "wifi"
         const val DEVICE_NETWORK_NOT_METERED = "network_not_metered"
         const val DEVICE_CHARGING = "ac"

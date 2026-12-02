@@ -301,6 +301,11 @@
     <string name="update_48hour">Every 2 days</string>
     <string name="update_72hour">Every 3 days</string>
     <string name="update_weekly">Weekly</string>
+    <string name="pref_library_update_time">Update time</string>
+    <string name="update_time_flexible">Flexible</string>
+    <string name="update_time_next_run">%1$s (Next: %2$s)</string>
+    <string name="update_time_switch_to_input">Switch to text input</string>
+    <string name="update_time_switch_to_picker">Switch to clock picker</string>
     <string name="pref_library_update_restriction">Automatic updates device restrictions</string>
     <string name="connected_to_wifi">Only on Wi-Fi</string>
     <string name="network_not_metered">Only on unmetered network</string>

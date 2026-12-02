@@ -10,20 +10,30 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.util.fastMap
 import androidx.core.content.ContextCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
+import eu.kanade.presentation.more.settings.widget.UpdateTimePreferenceDialog
+import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
+import eu.kanade.tachiyomi.util.lang.toRelativeString
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaLocalDateTime
+import kotlinx.datetime.toLocalDateTime
 import mihon.app.di.appGraph
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.library.service.LibraryPreferences.Companion.AUTO_UPDATE_TIME_FLEXIBLE
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_CHARGING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_NETWORK_NOT_METERED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY_ON_WIFI
@@ -32,10 +42,16 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_C
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_EXISTING
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MARK_DUPLICATE_CHAPTER_READ_NEW
+import tachiyomi.domain.library.service.LibraryUpdateScheduler
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.time.Clock
+import kotlin.time.Instant
+import tachiyomi.core.common.i18n.stringResource as contextStringResource
 
 object SettingsLibraryScreen : SearchableSettings {
 
@@ -112,12 +128,51 @@ object SettingsLibraryScreen : SearchableSettings {
         libraryPreferences: LibraryPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
+        val locale = LocalLocale.current
+        val is24HourSystem = rememberIs24HourSystem()
+        val uiPreferences = remember { context.appGraph.uiPreferences }
 
         val autoUpdateIntervalPref = libraryPreferences.autoUpdateInterval
+        val autoUpdateTimeMinutesPref = libraryPreferences.autoUpdateTimeMinutes
         val autoUpdateCategoriesPref = libraryPreferences.updateCategories
         val autoUpdateCategoriesExcludePref = libraryPreferences.updateCategoriesExclude
 
         val autoUpdateInterval by autoUpdateIntervalPref.collectAsState()
+        val autoUpdateTimeMinutes by autoUpdateTimeMinutesPref.collectAsState()
+        val timeFormat by uiPreferences.timeFormat.collectAsState()
+        val dateFormat by uiPreferences.dateFormat.collectAsState()
+        val relativeTime by uiPreferences.relativeTime.collectAsState()
+
+        val timeFormatter = remember(timeFormat, locale, is24HourSystem) {
+            UiPreferences.timeFormat(timeFormat, locale.platformLocale, is24HourSystem)
+        }
+        val dateFormatter = remember(dateFormat, locale) {
+            UiPreferences.dateFormat(dateFormat, locale.platformLocale)
+        }
+
+        var showUpdateTimeDialog by rememberSaveable { mutableStateOf(false) }
+        if (showUpdateTimeDialog) {
+            UpdateTimePreferenceDialog(
+                initialTimeMinutes = autoUpdateTimeMinutes,
+                onDismissRequest = { showUpdateTimeDialog = false },
+                onSelectFlexible = {
+                    autoUpdateTimeMinutesPref.set(AUTO_UPDATE_TIME_FLEXIBLE)
+                    LibraryUpdateWorker.setupTask(
+                        context,
+                        prefInterval = autoUpdateInterval,
+                        prefTimeMinutes = AUTO_UPDATE_TIME_FLEXIBLE,
+                    )
+                },
+                onConfirm = { newValue ->
+                    autoUpdateTimeMinutesPref.set(newValue)
+                    LibraryUpdateWorker.setupTask(
+                        context,
+                        prefInterval = autoUpdateInterval,
+                        prefTimeMinutes = newValue,
+                    )
+                },
+            )
+        }
 
         val included by autoUpdateCategoriesPref.collectAsState()
         val excluded by autoUpdateCategoriesExcludePref.collectAsState()
@@ -139,6 +194,24 @@ object SettingsLibraryScreen : SearchableSettings {
             )
         }
 
+        val flexibleLabel = stringResource(MR.strings.update_time_flexible)
+        val updateTimeSubtitle = formatUpdateTimeSubtitle(
+            interval = autoUpdateInterval,
+            timeMinutes = autoUpdateTimeMinutes,
+            flexibleLabel = flexibleLabel,
+            timeFormatter = timeFormatter,
+            formatDate = { date ->
+                date.toRelativeString(
+                    context = context,
+                    relative = relativeTime,
+                    dateFormat = dateFormatter,
+                )
+            },
+            formatNextRun = { slotsText, nextRunText ->
+                context.contextStringResource(MR.strings.update_time_next_run, slotsText, nextRunText)
+            },
+        )
+
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_library_update),
             preferenceItems = listOf(
@@ -154,9 +227,19 @@ object SettingsLibraryScreen : SearchableSettings {
                     ),
                     title = stringResource(MR.strings.pref_library_update_interval),
                     onValueChanged = {
-                        LibraryUpdateWorker.setupTask(context, it)
+                        LibraryUpdateWorker.setupTask(
+                            context,
+                            prefInterval = it,
+                            prefTimeMinutes = autoUpdateTimeMinutes,
+                        )
                         true
                     },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.pref_library_update_time),
+                    subtitle = updateTimeSubtitle,
+                    visible = autoUpdateInterval > 0,
+                    onClick = { showUpdateTimeDialog = true },
                 ),
                 Preference.PreferenceItem.MultiSelectListPreference(
                     preference = libraryPreferences.autoUpdateDeviceRestrictions,
@@ -259,4 +342,33 @@ object SettingsLibraryScreen : SearchableSettings {
             ),
         )
     }
+}
+
+internal fun formatUpdateTimeSubtitle(
+    interval: Int,
+    timeMinutes: Int,
+    flexibleLabel: String,
+    timeFormatter: DateTimeFormatter,
+    formatDate: (LocalDate) -> String,
+    formatNextRun: (slotsText: String, nextRunText: String) -> String,
+    now: Instant = Clock.System.now(),
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+): String {
+    if (interval <= 0 || timeMinutes < 0) return flexibleLabel
+
+    val slots = LibraryUpdateScheduler.slotsForDay(interval, timeMinutes)
+    val slotsText = slots.joinToString(", ") { minute ->
+        timeFormatter.format(LocalTime.of(minute / 60, minute % 60))
+    }
+
+    val nextRun = LibraryUpdateScheduler.nextRun(
+        now = now,
+        intervalHours = interval,
+        anchorMinuteOfDay = timeMinutes,
+        timeZone = timeZone,
+    )
+    val nextRunLocal = nextRun.toLocalDateTime(timeZone)
+    val nextDayText = formatDate(nextRunLocal.date)
+    val nextTimeText = timeFormatter.format(nextRunLocal.toJavaLocalDateTime())
+    return formatNextRun(slotsText, "$nextDayText $nextTimeText")
 }
