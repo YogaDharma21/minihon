@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.more.settings.screen.SearchableSettings
@@ -96,7 +98,7 @@ fun PreferenceScreen(
     ScrollbarLazyColumn(
         modifier = modifier,
         state = state,
-        contentPadding = contentPadding,
+        contentPadding = remember(contentPadding) { contentPadding.withSettingsBottomPadding() },
     ) {
         containers.fastForEachIndexed { i, container ->
             when (container) {
@@ -145,6 +147,25 @@ private fun PreferenceCard(
         )
     }
 }
+
+internal val SettingsBottomPadding = 16.dp
+
+private data class SettingsBottomPaddingValues(
+    private val base: PaddingValues,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+        base.calculateLeftPadding(layoutDirection)
+
+    override fun calculateTopPadding(): Dp = base.calculateTopPadding()
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+        base.calculateRightPadding(layoutDirection)
+
+    override fun calculateBottomPadding(): Dp = base.calculateBottomPadding() + SettingsBottomPadding
+}
+
+internal fun PaddingValues.withSettingsBottomPadding(): PaddingValues =
+    SettingsBottomPaddingValues(this)
 
 internal fun List<PreferenceContainer>.findHighlightedIndex(highlightKey: String): Int {
     var index = 0

@@ -27,6 +27,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.ScrollChromeScaffold
 import eu.kanade.presentation.more.LogoHeader
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.more.settings.withSettingsBottomPadding
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.rememberIs24HourSystem
@@ -86,7 +87,7 @@ object AboutScreen : Screen() {
             },
         ) { contentPadding ->
             ScrollbarLazyColumn(
-                contentPadding = contentPadding,
+                contentPadding = remember(contentPadding) { contentPadding.withSettingsBottomPadding() },
             ) {
                 item {
                     LogoHeader(
