@@ -964,6 +964,30 @@
     <string name="hour_short">%dh</string>
     <string name="minute_short">%dm</string>
     <string name="seconds_short">%ds</string>
+    <string name="stats_timeframe_7d">7D</string>
+    <string name="stats_timeframe_30d">30D</string>
+    <string name="stats_streak">Streak</string>
+    <string name="stats_daily_avg">Daily avg</string>
+    <string name="stats_heatmap_last_12_weeks">Last 12 weeks</string>
+    <string name="stats_heatmap_less">Less</string>
+    <string name="stats_heatmap_more">More</string>
+    <string name="stats_heatmap_day_readout">%1$s · %2$s · %3$s</string>
+    <string name="stats_heatmap_day_empty">%1$s · No reading</string>
+    <string name="stats_heatmap_tap_hint">Tap a day for details</string>
+    <string name="stats_chapters_backlog">Chapters &amp; backlog</string>
+    <string name="stats_completion_percent">%1$d%% complete</string>
+    <string name="stats_estimated_backlog">Est. backlog</string>
+    <string name="stats_total_count">%1$d total</string>
+    <string name="stats_library_health">Library health</string>
+    <string name="stats_top_sources">Top sources</string>
+    <string name="stats_unstarted">Unstarted</string>
+    <string name="stats_top_genres">Top genres</string>
+    <string name="stats_most_read_titles">Most-read titles</string>
+    <string name="stats_score_distribution">Score distribution</string>
+    <string name="stats_no_trackers_logged_in">No trackers logged in</string>
+    <string name="stats_no_scored_entries">No scored entries yet</string>
+    <string name="stats_empty_title">No statistics yet</string>
+    <string name="stats_empty_subtitle">Add entries to your library or start reading to see your statistics.</string>
 
     <!-- Downloads activity and service -->
     <string name="download_insufficient_space">Couldn\'t download chapters due to low storage space</string>
