@@ -956,7 +956,6 @@
     <string name="seconds_short">%ds</string>
     <string name="stats_timeframe_7d">7D</string>
     <string name="stats_timeframe_30d">30D</string>
-    <string name="stats_reading_pulse">Reading pulse</string>
     <string name="stats_streak">Streak</string>
     <string name="stats_daily_avg">Daily avg</string>
     <string name="stats_heatmap_last_12_weeks">Last 12 weeks</string>
@@ -969,16 +968,11 @@
     <string name="stats_completion_percent">%1$d%% complete</string>
     <string name="stats_estimated_backlog">Est. backlog</string>
     <string name="stats_total_count">%1$d total</string>
-    <string name="stats_chapters_progress">%1$d of %2$d chapters read</string>
     <string name="stats_library_health">Library health</string>
     <string name="stats_top_sources">Top sources</string>
     <string name="stats_unstarted">Unstarted</string>
-    <string name="stats_global_update">Global update</string>
-    <string name="stats_active_sources">Active sources</string>
     <string name="stats_top_genres">Top genres</string>
     <string name="stats_most_read_titles">Most-read titles</string>
-    <string name="stats_no_genres_data">No genre data yet</string>
-    <string name="stats_no_reading_in_period">No reading recorded in this period</string>
     <string name="stats_score_distribution">Score distribution</string>
     <string name="stats_no_trackers_logged_in">No trackers logged in</string>
     <string name="stats_no_scored_entries">No scored entries yet</string>

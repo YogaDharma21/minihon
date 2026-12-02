@@ -48,6 +48,7 @@ class StatsCalculator(
 
         return StatsScreenState.Success(
             timeframe = timeframe,
+            hasAnyReadingHistory = pulseEntries.any { it.readAt != null || it.readDuration > 0L },
             readingPulse = computeReadingPulse(
                 allDatedEntries = datedEntries,
                 filteredEntries = filteredEntries,

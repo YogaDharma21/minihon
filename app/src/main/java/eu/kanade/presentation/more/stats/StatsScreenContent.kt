@@ -58,19 +58,19 @@ fun StatsScreenContent(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
+        item(key = "top_spacer") {
             Spacer(modifier = Modifier.height(4.dp))
         }
 
-        item {
+        item(key = "reading_pulse") {
             ReadingPulseCard(data = state.readingPulse)
         }
 
-        item {
+        item(key = "chapters_funnel") {
             ChaptersFunnelCard(data = state.chapters)
         }
 
-        item {
+        item(key = "library_sources_row") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -93,22 +93,22 @@ fun StatsScreenContent(
         }
 
         if (state.topGenres.isNotEmpty()) {
-            item {
+            item(key = "top_genres") {
                 TopGenresCard(genres = state.topGenres)
             }
         }
 
         if (state.mostReadTitles.isNotEmpty()) {
-            item {
+            item(key = "most_read_titles") {
                 MostReadTitlesCard(titles = state.mostReadTitles)
             }
         }
 
-        item {
+        item(key = "trackers") {
             TrackerStatsCard(data = state.trackers)
         }
 
-        item {
+        item(key = "bottom_spacer") {
             Spacer(modifier = Modifier.height(16.dp))
         }
     }
@@ -117,6 +117,7 @@ fun StatsScreenContent(
 private fun StatsScreenState.Success.isCompletelyEmpty(): Boolean {
     return libraryHealth.totalTitles == 0 &&
         chapters.totalChapterCount == 0 &&
+        !hasAnyReadingHistory &&
         readingPulse.totalReadDurationMs == 0L &&
         readingPulse.chaptersRead == 0 &&
         readingPulse.heatmapDays.all { it.durationMs == 0L && it.chaptersRead == 0 } &&

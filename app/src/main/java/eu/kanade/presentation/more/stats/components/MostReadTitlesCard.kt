@@ -61,22 +61,14 @@ internal fun MostReadTitlesCard(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        if (titles.isEmpty()) {
-            Text(
-                text = stringResource(MR.strings.stats_no_reading_in_period),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                titles.take(MAX_VISIBLE_TITLES).forEachIndexed { index, item ->
-                    MostReadTitleRow(
-                        rank = index + 1,
-                        item = item,
-                        emerald = emerald,
-                        surfaceInset = surfaceInset,
-                    )
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            titles.take(MAX_VISIBLE_TITLES).forEachIndexed { index, item ->
+                MostReadTitleRow(
+                    rank = index + 1,
+                    item = item,
+                    emerald = emerald,
+                    surfaceInset = surfaceInset,
+                )
             }
         }
     }

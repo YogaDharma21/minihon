@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -102,8 +100,9 @@ internal fun ChaptersFunnelCard(
             )
 
             if (backlogDurationText != null) {
-                BacklogPill(
-                    durationText = backlogDurationText,
+                StatsLabeledPillBadge(
+                    label = stringResource(MR.strings.stats_estimated_backlog),
+                    value = backlogDurationText,
                     accentColor = steelBlue,
                 )
             }
@@ -111,17 +110,15 @@ internal fun ChaptersFunnelCard(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        StatsSegmentedBar(
-            segments = listOf(
-                StatsBarSegment(
-                    value = data.readChapterCount.coerceAtLeast(0).toFloat(),
-                    color = emerald,
-                ),
-                StatsBarSegment(
-                    value = data.unreadChapterCount.coerceAtLeast(0).toFloat(),
-                    color = surfaceInset,
-                ),
-            ),
+        val readProgress = remember(data.readChapterCount, data.unreadChapterCount) {
+            val read = data.readChapterCount.coerceAtLeast(0).toFloat()
+            val unread = data.unreadChapterCount.coerceAtLeast(0).toFloat()
+            val total = read + unread
+            if (total > 0f) read / total else 0f
+        }
+        StatsProportionBar(
+            progress = readProgress,
+            fillColor = emerald,
             height = 8.dp,
         )
 
@@ -189,36 +186,5 @@ internal fun ChaptersFunnelCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun BacklogPill(
-    durationText: String,
-    accentColor: Color,
-) {
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(accentColor.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = stringResource(MR.strings.stats_estimated_backlog),
-            style = MaterialTheme.typography.labelSmall,
-            color = accentColor.copy(alpha = 0.85f),
-            maxLines = 1,
-        )
-        Text(
-            text = durationText,
-            style = MaterialTheme.typography.tabular.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = accentColor,
-            maxLines = 1,
-        )
     }
 }

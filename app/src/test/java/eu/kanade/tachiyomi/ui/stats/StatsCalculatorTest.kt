@@ -127,6 +127,7 @@ class StatsCalculatorTest {
         )
 
         result.timeframe shouldBe StatsTimeframe.ALL
+        result.hasAnyReadingHistory shouldBe false
         result.readingPulse.totalReadDurationMs shouldBe 0L
         result.readingPulse.chaptersRead shouldBe 0
         result.readingPulse.dailyAvgDurationMs shouldBe 0L
@@ -234,6 +235,27 @@ class StatsCalculatorTest {
         allTime.readingPulse.chaptersRead shouldBe 5
         // Span from 30 days ago to today is 31 inclusive days
         allTime.readingPulse.dailyAvgDurationMs shouldBe (1_050_000L / 31L)
+    }
+
+    @Test
+    fun `hasAnyReadingHistory remains true for old history across narrower timeframes`() {
+        val oldEntries = listOf(
+            createPulseEntry(mangaId = 1L, readAt = instantOn(today.minusDays(120)), readDuration = 90_000L),
+        )
+
+        val sevenDays = calculator.compute(
+            libraryManga = emptyList(),
+            pulseEntries = oldEntries,
+            downloadCount = 0,
+            tracksPerManga = emptyMap(),
+            sourceNames = emptyMap(),
+            loggedInTrackers = emptyList(),
+            timeframe = StatsTimeframe.SEVEN_DAYS,
+        )
+
+        sevenDays.hasAnyReadingHistory shouldBe true
+        sevenDays.readingPulse.totalReadDurationMs shouldBe 0L
+        sevenDays.readingPulse.chaptersRead shouldBe 0
     }
 
     @Test

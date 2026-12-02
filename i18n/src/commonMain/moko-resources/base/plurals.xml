@@ -121,21 +121,9 @@
     </plurals>
 
     <!-- Stats screen -->
-    <plurals name="stats_titles_count">
-        <item quantity="one">%1$d title</item>
-        <item quantity="other">%1$d titles</item>
-    </plurals>
     <plurals name="stats_local_titles_count">
         <item quantity="one">%1$d local title</item>
         <item quantity="other">%1$d local titles</item>
-    </plurals>
-    <plurals name="stats_started_titles_count">
-        <item quantity="one">%1$d started</item>
-        <item quantity="other">%1$d started</item>
-    </plurals>
-    <plurals name="stats_completed_titles_count">
-        <item quantity="one">%1$d completed</item>
-        <item quantity="other">%1$d completed</item>
     </plurals>
     <plurals name="stats_chapters_read_count">
         <item quantity="one">%1$d chapter read</item>
@@ -148,9 +136,5 @@
     <plurals name="stats_tracked_across_services">
         <item quantity="one">%1$d tracked across %2$d service</item>
         <item quantity="other">%1$d tracked across %2$d services</item>
-    </plurals>
-    <plurals name="stats_active_sources_count">
-        <item quantity="one">%1$d active source</item>
-        <item quantity="other">%1$d active sources</item>
     </plurals>
 </resources>

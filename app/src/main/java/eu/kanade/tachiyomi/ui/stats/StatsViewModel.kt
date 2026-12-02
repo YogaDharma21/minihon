@@ -17,7 +17,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.domain.history.interactor.GetReadingPulseEntries
 import tachiyomi.domain.history.model.ReadingPulseEntry
@@ -62,10 +61,8 @@ class StatsViewModel internal constructor(
     val state: StateFlow<StatsScreenState>
         field = MutableStateFlow<StatsScreenState>(StatsScreenState.Loading)
 
-    @Volatile
+    private val stateLock = Any()
     private var snapshot: StatsSnapshot? = null
-
-    @Volatile
     private var activeTimeframe: StatsTimeframe = StatsTimeframe.ALL
 
     init {
@@ -88,20 +85,22 @@ class StatsViewModel internal constructor(
                 sourceNames = sourceNames,
                 loggedInTrackers = loggedInTrackers,
             )
-            snapshot = loadedSnapshot
 
-            state.update { computeState(loadedSnapshot, activeTimeframe) }
+            synchronized(stateLock) {
+                snapshot = loadedSnapshot
+                state.value = computeState(loadedSnapshot, activeTimeframe)
+            }
         }
     }
 
     fun setTimeframe(timeframe: StatsTimeframe) {
-        val currentSnapshot = snapshot
-        if (activeTimeframe == timeframe && state.value is StatsScreenState.Success) {
-            return
-        }
-        activeTimeframe = timeframe
-        if (currentSnapshot != null) {
-            state.update { computeState(currentSnapshot, activeTimeframe) }
+        synchronized(stateLock) {
+            if (activeTimeframe == timeframe && state.value is StatsScreenState.Success) {
+                return
+            }
+            activeTimeframe = timeframe
+            val currentSnapshot = snapshot ?: return
+            state.value = computeState(currentSnapshot, timeframe)
         }
     }
 

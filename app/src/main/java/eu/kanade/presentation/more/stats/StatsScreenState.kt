@@ -16,6 +16,7 @@ sealed interface StatsScreenState {
     @Immutable
     data class Success(
         val timeframe: StatsTimeframe,
+        val hasAnyReadingHistory: Boolean,
         val readingPulse: StatsData.ReadingPulse,
         val chapters: StatsData.Chapters,
         val libraryHealth: StatsData.LibraryHealth,

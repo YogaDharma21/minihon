@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -47,7 +47,6 @@ import tachiyomi.presentation.core.theme.tabular
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
@@ -81,7 +80,7 @@ internal fun ReadingPulseCard(
             ?: data.heatmapDays.lastOrNull()
     }
 
-    val locale = Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val dateFormatter = remember(locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     }
@@ -98,8 +97,13 @@ internal fun ReadingPulseCard(
             icon = MaterialSymbols.Rounded.Schedule,
             iconTint = emerald,
             trailingContent = {
-                StreakPill(
-                    streakDays = data.currentStreakDays,
+                StatsLabeledPillBadge(
+                    label = stringResource(MR.strings.stats_streak),
+                    value = pluralStringResource(
+                        MR.plurals.stats_streak_days,
+                        data.currentStreakDays,
+                        data.currentStreakDays,
+                    ),
                     accentColor = emerald,
                 )
             },
@@ -246,39 +250,6 @@ internal fun ReadingPulseCard(
                 none = none,
             )
         }
-    }
-}
-
-@Composable
-private fun StreakPill(
-    streakDays: Int,
-    accentColor: Color,
-) {
-    val streakLabel = stringResource(MR.strings.stats_streak)
-    val streakValue = pluralStringResource(MR.plurals.stats_streak_days, streakDays, streakDays)
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(accentColor.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = streakLabel,
-            style = MaterialTheme.typography.labelSmall,
-            color = accentColor.copy(alpha = 0.85f),
-            maxLines = 1,
-        )
-        Text(
-            text = streakValue,
-            style = MaterialTheme.typography.tabular.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-            ),
-            color = accentColor,
-            maxLines = 1,
-        )
     }
 }
 
