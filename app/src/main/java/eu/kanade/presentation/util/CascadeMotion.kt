@@ -252,7 +252,8 @@ fun Modifier.cascadeItemMotion(
     val density = LocalDensity.current
     val risePx = remember(density) { with(density) { CASCADE_RISE_DP.toPx() } }
 
-    val plan = remember(trigger.id, index) {
+    // Key on trigger.id only so slot reuse across index shifts does not reset animatable to alpha 0.
+    val plan = remember(trigger.id) {
         resolveCascadeReveal(
             index = index,
             startUptimeMillis = trigger.startUptimeMillis,
@@ -260,9 +261,9 @@ fun Modifier.cascadeItemMotion(
         )
     }
 
-    val animatable = remember(trigger.id, index) { Animatable(plan.initialFraction) }
+    val animatable = remember(trigger.id) { Animatable(plan.initialFraction) }
 
-    LaunchedEffect(trigger.id, index) {
+    LaunchedEffect(trigger.id) {
         if (plan.isInitialCascade) {
             if (plan.remainingDelayMillis > 0L) {
                 delay(plan.remainingDelayMillis)

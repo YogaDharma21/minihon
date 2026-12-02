@@ -364,4 +364,40 @@ class CascadeMotionTest {
         state.connection.onPreScroll(Offset(0f, -12f), NestedScrollSource.UserInput)
         state.direction shouldBe CascadeDirection.FromBottom
     }
+
+    @Test
+    fun `resolveCascadeReveal after initial wave is invariant across shifted indices`() {
+        val start = 1000L
+        val afterWave = start + CASCADE_DURATION_MILLIS + 500L
+        val baseline = resolveCascadeReveal(
+            index = 3,
+            startUptimeMillis = start,
+            currentUptimeMillis = afterWave,
+        )
+
+        listOf(0, 1, 2, 4, 15, 42).forEach { shiftedIndex ->
+            resolveCascadeReveal(
+                index = shiftedIndex,
+                startUptimeMillis = start,
+                currentUptimeMillis = afterWave,
+            ) shouldBe baseline
+        }
+    }
+
+    @Test
+    fun `scroll direction state reverses direction without changing state or connection identity`() {
+        val state = CascadeScrollDirectionState()
+        val initialConnection = state.connection
+
+        state.connection.onPreScroll(Offset(0f, -20f), NestedScrollSource.UserInput)
+        state.direction shouldBe CascadeDirection.FromBottom
+
+        state.connection.onPreScroll(Offset(0f, 20f), NestedScrollSource.UserInput)
+        state.direction shouldBe CascadeDirection.FromTop
+
+        state.connection.onPreScroll(Offset(0f, -20f), NestedScrollSource.UserInput)
+        state.direction shouldBe CascadeDirection.FromBottom
+
+        (state.connection === initialConnection) shouldBe true
+    }
 }
