@@ -47,4 +47,24 @@ class HomeScreenTest {
         HomeScreen.quickSettingsIndicatorCount(downloadedOnly = false, incognitoMode = true) shouldBe 1
         HomeScreen.quickSettingsIndicatorCount(downloadedOnly = true, incognitoMode = true) shouldBe 2
     }
+
+    @Test
+    fun `format dock badge count hides non-positive counts`() {
+        HomeScreen.formatDockBadgeCount(-1) shouldBe null
+        HomeScreen.formatDockBadgeCount(0) shouldBe null
+    }
+
+    @Test
+    fun `format dock badge count formats single and double digit counts`() {
+        HomeScreen.formatDockBadgeCount(1) shouldBe "1"
+        HomeScreen.formatDockBadgeCount(42) shouldBe "42"
+        HomeScreen.formatDockBadgeCount(99) shouldBe "99"
+    }
+
+    @Test
+    fun `format dock badge count caps counts at 99 plus`() {
+        HomeScreen.formatDockBadgeCount(100) shouldBe "99+"
+        HomeScreen.formatDockBadgeCount(226) shouldBe "99+"
+        HomeScreen.formatDockBadgeCount(1500) shouldBe "99+"
+    }
 }

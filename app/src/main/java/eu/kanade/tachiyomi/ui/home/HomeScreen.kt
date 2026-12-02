@@ -40,10 +40,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
@@ -486,6 +487,12 @@ object HomeScreen : Screen() {
         incognitoMode: Boolean,
     ): Int = (if (downloadedOnly) 1 else 0) + (if (incognitoMode) 1 else 0)
 
+    internal fun formatDockBadgeCount(count: Int): String? = when {
+        count <= 0 -> null
+        count >= 100 -> "99+"
+        else -> count.toString()
+    }
+
     @Composable
     private fun QuickSettingsPopover(
         downloadedOnly: Boolean,
@@ -641,23 +648,16 @@ object HomeScreen : Screen() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
+                Icon(
+                    painter = painter,
+                    contentDescription = title,
+                    tint = contentColor,
+                )
+
                 val badge = tabBadge(tab, badgeCount)
                 if (badge != null) {
-                    BadgedBox(
-                        badge = { badge() },
-                    ) {
-                        Icon(
-                            painter = painter,
-                            contentDescription = title,
-                            tint = contentColor,
-                        )
-                    }
-                } else {
-                    Icon(
-                        painter = painter,
-                        contentDescription = title,
-                        tint = contentColor,
-                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    badge()
                 }
 
                 AnimatedVisibility(
@@ -679,6 +679,7 @@ object HomeScreen : Screen() {
                             fontWeight = FontWeight.SemiBold,
                             color = contentColor,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -688,7 +689,7 @@ object HomeScreen : Screen() {
 
     @Composable
     private fun tabBadge(tab: eu.kanade.presentation.util.Tab, count: Int): (@Composable () -> Unit)? {
-        if (count <= 0) return null
+        val badgeText = formatDockBadgeCount(count) ?: return null
         return {
             Badge {
                 val desc = when (tab) {
@@ -713,7 +714,10 @@ object HomeScreen : Screen() {
                     else -> null
                 }
                 Text(
-                    text = count.toString(),
+                    text = badgeText,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                     modifier = Modifier.semantics {
                         if (desc != null) contentDescription = desc
                     },
