@@ -11,9 +11,11 @@ import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import tachiyomi.i18n.MR
 
 class SettingsSectionGroupingTest {
 
@@ -112,5 +114,69 @@ class SettingsSectionGroupingTest {
 
         // Unmatched screen returns -1
         findSectionItemIndex(sections, SettingsMainScreen::class) shouldBe -1
+    }
+
+    @Test
+    fun `more utility items have expected order and resource mappings`() {
+        MoreUtilityItem.entries shouldContainExactly listOf(
+            MoreUtilityItem.DownloadQueue,
+            MoreUtilityItem.Categories,
+            MoreUtilityItem.Statistics,
+        )
+
+        MoreUtilityItem.DownloadQueue.titleRes shouldBe MR.strings.label_download_queue
+        MoreUtilityItem.DownloadQueue.subtitleRes shouldBe null
+
+        MoreUtilityItem.Categories.titleRes shouldBe MR.strings.categories
+        MoreUtilityItem.Categories.subtitleRes shouldBe MR.strings.pref_categories_summary
+
+        MoreUtilityItem.Statistics.titleRes shouldBe MR.strings.label_stats
+        MoreUtilityItem.Statistics.subtitleRes shouldBe MR.strings.pref_stats_summary
+    }
+
+    @Test
+    fun `download queue presentation maps stopped, paused, and downloading states`() {
+        resolveDownloadQueuePresentation(DownloadQueueState.Stopped) shouldBe DownloadQueuePresentation(
+            tone = DownloadQueueTone.Neutral,
+            pillCount = null,
+            subtitle = DownloadQueueSubtitle.Text(MR.strings.pref_download_queue_idle),
+        ).also {
+            it.showPill shouldBe false
+            it.pillText shouldBe null
+        }
+
+        resolveDownloadQueuePresentation(DownloadQueueState.Paused(0)) shouldBe DownloadQueuePresentation(
+            tone = DownloadQueueTone.Amber,
+            pillCount = null,
+            subtitle = DownloadQueueSubtitle.Text(MR.strings.paused),
+        ).also {
+            it.showPill shouldBe false
+            it.pillText shouldBe null
+        }
+
+        resolveDownloadQueuePresentation(DownloadQueueState.Paused(4)) shouldBe DownloadQueuePresentation(
+            tone = DownloadQueueTone.Amber,
+            pillCount = 4,
+            subtitle = DownloadQueueSubtitle.FormattedPlural(
+                formatRes = MR.strings.pref_download_queue_paused_summary,
+                countRes = MR.plurals.download_queue_summary,
+                count = 4,
+            ),
+        ).also {
+            it.showPill shouldBe true
+            it.pillText shouldBe "4"
+        }
+
+        resolveDownloadQueuePresentation(DownloadQueueState.Downloading(12)) shouldBe DownloadQueuePresentation(
+            tone = DownloadQueueTone.Emerald,
+            pillCount = 12,
+            subtitle = DownloadQueueSubtitle.Plural(
+                res = MR.plurals.download_queue_summary,
+                count = 12,
+            ),
+        ).also {
+            it.showPill shouldBe true
+            it.pillText shouldBe "12"
+        }
     }
 }
