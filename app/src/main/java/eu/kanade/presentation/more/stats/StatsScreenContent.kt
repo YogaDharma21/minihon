@@ -18,33 +18,27 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.stats.components.ChaptersFunnelCard
 import eu.kanade.presentation.more.stats.components.LibraryHealthCard
+import eu.kanade.presentation.more.stats.components.MostReadTitlesCard
 import eu.kanade.presentation.more.stats.components.ReadingPulseCard
 import eu.kanade.presentation.more.stats.components.StatsIconBadge
 import eu.kanade.presentation.more.stats.components.StatsMatteCard
-import eu.kanade.presentation.more.stats.components.StatsMetricColumn
-import eu.kanade.presentation.more.stats.components.StatsSectionHeader
+import eu.kanade.presentation.more.stats.components.TopGenresCard
 import eu.kanade.presentation.more.stats.components.TopSourcesCard
-import eu.kanade.presentation.more.stats.data.StatsData
+import eu.kanade.presentation.more.stats.components.TrackerStatsCard
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.QueryStats
-import mihon.icons.materialsymbols.rounded.Sync
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.steelBlue
-import tachiyomi.presentation.core.theme.tabular
-import java.util.Locale
 
 @Composable
 fun StatsScreenContent(
@@ -95,6 +89,18 @@ fun StatsScreenContent(
                         .weight(1f)
                         .fillMaxHeight(),
                 )
+            }
+        }
+
+        if (state.topGenres.isNotEmpty()) {
+            item {
+                TopGenresCard(genres = state.topGenres)
+            }
+        }
+
+        if (state.mostReadTitles.isNotEmpty()) {
+            item {
+                MostReadTitlesCard(titles = state.mostReadTitles)
             }
         }
 
@@ -163,54 +169,6 @@ private fun StatsEmptyState(
                     textAlign = TextAlign.Center,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun TrackerStatsCard(
-    data: StatsData.Trackers,
-) {
-    val notApplicable = stringResource(MR.strings.not_applicable)
-    val meanScoreStr = remember(data.trackedTitleCount, data.meanScore, notApplicable) {
-        if (data.trackedTitleCount > 0 && !data.meanScore.isNaN()) {
-            "%.2f".format(Locale.ENGLISH, data.meanScore)
-        } else {
-            notApplicable
-        }
-    }
-
-    StatsMatteCard(
-        modifier = Modifier.fillMaxWidth(),
-        cornerRadius = 16.dp,
-    ) {
-        StatsSectionHeader(
-            title = stringResource(MR.strings.label_tracker_section),
-            icon = MaterialSymbols.Rounded.Sync,
-            iconTint = MaterialTheme.colorScheme.amber,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StatsMetricColumn(
-                label = stringResource(MR.strings.label_mean_score),
-                value = if (meanScoreStr != notApplicable) "$meanScoreStr ★" else notApplicable,
-            )
-
-            StatsMetricColumn(
-                label = stringResource(MR.strings.label_tracked_titles),
-                value = data.trackedTitleCount.toString(),
-            )
-
-            StatsMetricColumn(
-                label = stringResource(MR.strings.label_used),
-                value = data.trackerCount.toString(),
-            )
         }
     }
 }
