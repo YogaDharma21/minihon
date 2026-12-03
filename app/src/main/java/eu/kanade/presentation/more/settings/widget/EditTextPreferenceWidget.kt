@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import mihon.icons.materialsymbols.roundedfilled.Cancel
 import mihon.icons.materialsymbols.roundedfilled.Error
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun EditTextPreferenceWidget(
@@ -50,6 +53,10 @@ fun EditTextPreferenceWidget(
         }
         AlertDialog(
             onDismissRequest = onDismissRequest,
+            shape = PreferenceDialogDefaults.shape,
+            containerColor = PreferenceDialogDefaults.containerColor,
+            titleContentColor = PreferenceDialogDefaults.titleContentColor,
+            textContentColor = PreferenceDialogDefaults.textContentColor,
             title = { Text(text = title) },
             text = {
                 OutlinedTextField(
@@ -66,6 +73,17 @@ fun EditTextPreferenceWidget(
                     },
                     isError = textFieldValue.text.isBlank(),
                     singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.borderHairline,
+                        errorBorderColor = MaterialTheme.colorScheme.error,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        errorTrailingIconColor = MaterialTheme.colorScheme.error,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
             },
@@ -75,6 +93,7 @@ fun EditTextPreferenceWidget(
             confirmButton = {
                 TextButton(
                     enabled = textFieldValue.text != value && textFieldValue.text.isNotBlank(),
+                    colors = PreferenceDialogDefaults.confirmButtonColors(),
                     onClick = {
                         scope.launch {
                             if (onConfirm(textFieldValue.text)) {
@@ -87,7 +106,10 @@ fun EditTextPreferenceWidget(
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissRequest) {
+                TextButton(
+                    onClick = onDismissRequest,
+                    colors = PreferenceDialogDefaults.dismissButtonColors(),
+                ) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
             },

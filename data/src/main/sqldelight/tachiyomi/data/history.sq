@@ -55,3 +55,18 @@ ON CONFLICT(chapter_id) DO UPDATE SET
 getReadDuration:
 SELECT coalesce(sum(read_duration), 0)
 FROM history;
+
+getReadingPulseEntries:
+SELECT
+    manga.id AS mangaId,
+    manga.remote_title AS title,
+    manga.source_id AS sourceId,
+    manga.remote_cover AS thumbnailUrl,
+    manga.user_favorite_at IS NOT NULL AS favorite,
+    manga.state_cover_last_modified AS coverLastModified,
+    history.read_at AS readAt,
+    history.read_duration AS readDuration
+FROM history
+JOIN manga
+ON manga.id = history.manga_id
+WHERE history.read_at IS NOT NULL OR history.read_duration > 0;

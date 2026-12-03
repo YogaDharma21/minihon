@@ -42,6 +42,10 @@ class LibraryPreferences(
         0L,
     )
     val autoUpdateInterval: Preference<Int> = preferenceStore.getInt("pref_library_update_interval_key", 0)
+    val autoUpdateTimeMinutes: Preference<Int> = preferenceStore.getInt(
+        "pref_library_update_time_minutes",
+        AUTO_UPDATE_TIME_FLEXIBLE,
+    )
 
     val autoUpdateDeviceRestrictions: Preference<Set<String>> = preferenceStore.getStringSet(
         "library_update_restriction",
@@ -55,7 +59,6 @@ class LibraryPreferences(
             MANGA_HAS_UNREAD,
             MANGA_NON_COMPLETED,
             MANGA_NON_READ,
-            MANGA_OUTSIDE_RELEASE_PERIOD,
         ),
     )
 
@@ -234,6 +237,8 @@ class LibraryPreferences(
     }
 
     companion object {
+        const val AUTO_UPDATE_TIME_FLEXIBLE = -1
+
         const val DEVICE_ONLY_ON_WIFI = "wifi"
         const val DEVICE_NETWORK_NOT_METERED = "network_not_metered"
         const val DEVICE_CHARGING = "ac"
@@ -241,7 +246,6 @@ class LibraryPreferences(
         const val MANGA_NON_COMPLETED = "manga_ongoing"
         const val MANGA_HAS_UNREAD = "manga_fully_read"
         const val MANGA_NON_READ = "manga_started"
-        const val MANGA_OUTSIDE_RELEASE_PERIOD = "manga_outside_release_period"
 
         const val MARK_DUPLICATE_CHAPTER_READ_NEW = "new"
         const val MARK_DUPLICATE_CHAPTER_READ_EXISTING = "existing"

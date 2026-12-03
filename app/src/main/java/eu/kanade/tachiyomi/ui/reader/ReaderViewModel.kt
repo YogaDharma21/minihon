@@ -76,7 +76,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
-import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
@@ -702,23 +701,27 @@ class ReaderViewModel(
         updateTrackChapterRead(readerChapter)
         deleteChapterIfNeeded(readerChapter)
 
-        val markDuplicateAsRead = libraryPreferences.markDuplicateReadChapterAsRead.get()
-            .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
-        if (!markDuplicateAsRead) return
-
-        val duplicateUnreadChapters = getUnfilteredChapterList()
-            .mapNotNull { chapter ->
-                if (
-                    !chapter.read &&
-                    chapter.isRecognizedNumber &&
-                    chapter.chapterNumber == readerChapter.chapter.chapterNumber
-                ) {
-                    ChapterUpdate(chapter.id) { read = true }
-                } else {
-                    null
+        val chapterNumber = readerChapter.chapter.chapterNumber
+        if (chapterNumber > 0.0) {
+            val duplicateUnreadChapters = getUnfilteredChapterList()
+                .mapNotNull { chapter ->
+                    if (
+                        !chapter.read &&
+                        chapter.id != readerChapter.chapter.id &&
+                        chapter.chapterNumber == chapterNumber
+                    ) {
+                        ChapterUpdate(chapter.id) { read = true }
+                    } else {
+                        null
+                    }
+                }
+            if (duplicateUnreadChapters.isNotEmpty()) {
+                updateChapter.awaitAll(duplicateUnreadChapters)
+                unfilteredChapterList = unfilteredChapterList?.map { chapter ->
+                    if (duplicateUnreadChapters.any { it.id == chapter.id }) chapter.copy(read = true) else chapter
                 }
             }
-        updateChapter.awaitAll(duplicateUnreadChapters)
+        }
     }
 
     fun restartReadTimer() {
@@ -790,8 +793,8 @@ class ReaderViewModel(
     /**
      * Bookmarks the currently active chapter.
      */
-    fun toggleChapterBookmark() {
-        val readerChapter = getCurrentChapter() ?: return
+    fun toggleChapterBookmark(targetChapter: ReaderChapter? = null) {
+        val readerChapter = targetChapter ?: getCurrentChapter() ?: return
         val bookmarked = !readerChapter.chapter.bookmark
         readerChapter.update { it.copy(bookmark = bookmarked) }
 
@@ -804,10 +807,12 @@ class ReaderViewModel(
             )
         }
 
-        mutableState.update {
-            it.copy(
-                bookmarked = bookmarked,
-            )
+        if (readerChapter.chapter.id == getCurrentChapter()?.chapter?.id) {
+            mutableState.update {
+                it.copy(
+                    bookmarked = bookmarked,
+                )
+            }
         }
     }
 
@@ -884,15 +889,6 @@ class ReaderViewModel(
         }
     }
 
-    fun toggleCropBorders(): Boolean {
-        val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
-        return if (isPagerType) {
-            readerPreferences.cropBorders.toggle()
-        } else {
-            readerPreferences.cropBordersWebtoon.toggle()
-        }
-    }
-
     /**
      * Generate a filename for the given [manga] and [page]
      */
@@ -926,6 +922,18 @@ class ReaderViewModel(
 
     fun openSettingsDialog() {
         mutableState.update { it.copy(dialog = Dialog.Settings) }
+    }
+
+    fun openChapterListDialog() {
+        mutableState.update { it.copy(dialog = Dialog.ChapterList) }
+    }
+
+    fun getChapters(): List<ReaderChapter> {
+        return if (::chapterList.isInitialized) chapterList else emptyList()
+    }
+
+    suspend fun loadChapter(chapter: ReaderChapter) {
+        loadAdjacent(chapter)
     }
 
     fun closeDialog() {
@@ -1109,6 +1117,7 @@ class ReaderViewModel(
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
+        data object ChapterList : Dialog
     }
 
     sealed interface Event {

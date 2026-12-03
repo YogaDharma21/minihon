@@ -60,8 +60,19 @@ ORDER BY manga_id, remote_url;
 
 getChapterSummaryByMangaId:
 SELECT count(*) AS total, max(remote_chapter_number) AS latestChapterNumber
-FROM chapter
-WHERE manga_id = :mangaId;
+FROM (
+    SELECT C.remote_chapter_number
+    FROM chapter C
+    LEFT JOIN excluded_scanlator
+    ON C.manga_id = excluded_scanlator.manga_id
+    AND C.remote_scanlator = excluded_scanlator.scanlator
+    WHERE C.manga_id = :mangaId
+    AND excluded_scanlator.scanlator IS NULL
+    GROUP BY
+        C.manga_id,
+        CASE WHEN C.remote_chapter_number > 0.0 THEN 1 ELSE 0 END,
+        CASE WHEN C.remote_chapter_number > 0.0 THEN C.remote_chapter_number ELSE C.id END
+);
 
 getScanlatorsByMangaId:
 SELECT DISTINCT remote_scanlator

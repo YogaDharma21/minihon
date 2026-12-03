@@ -55,6 +55,7 @@ import eu.kanade.presentation.more.settings.widget.PreferenceDialogMessage
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.presentation.more.settings.withSettingsBottomPadding
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.preference.SharedPreferencesDataStore
 import eu.kanade.tachiyomi.source.ConfigurableSource
@@ -110,7 +111,9 @@ class SourcePreferencesScreen(val sourceId: Long) : Screen() {
             },
         ) { contentPadding ->
             val items = remember(preferenceScreen.version) { preferenceScreen.items() }
-            ScrollbarLazyColumn(contentPadding = contentPadding) {
+            ScrollbarLazyColumn(
+                contentPadding = remember(contentPadding) { contentPadding.withSettingsBottomPadding() },
+            ) {
                 items(items) { PreferenceRow(it) }
             }
         }

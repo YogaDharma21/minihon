@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -22,11 +25,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
+
+internal object PreferenceDialogDefaults {
+    val shape: Shape = RoundedCornerShape(20.dp)
+
+    val containerColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    val titleContentColor: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurface
+
+    val textContentColor: Color
+        @Composable get() = MaterialTheme.colorScheme.onSurface
+
+    @Composable
+    fun confirmButtonColors() = ButtonDefaults.textButtonColors(
+        contentColor = MaterialTheme.colorScheme.primary,
+        disabledContentColor = MaterialTheme.colorScheme.subtle,
+    )
+
+    @Composable
+    fun dismissButtonColors() = ButtonDefaults.textButtonColors(
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 @Composable
 fun <T> ListPreferenceWidget(
@@ -68,13 +99,20 @@ fun <T> ListPreferenceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = PreferenceDialogDefaults.shape,
+        containerColor = PreferenceDialogDefaults.containerColor,
+        titleContentColor = PreferenceDialogDefaults.titleContentColor,
+        textContentColor = PreferenceDialogDefaults.textContentColor,
         title = title?.let { { Text(text = it) } },
         text = {
             Column {
                 if (message != null) PreferenceDialogMessage(message)
                 Box(modifier = Modifier.weight(1f, fill = false)) {
                     val state = rememberLazyListState()
-                    ScrollbarLazyColumn(state = state) {
+                    ScrollbarLazyColumn(
+                        state = state,
+                        observeScrollChrome = false,
+                    ) {
                         entries.forEach { current ->
                             val isSelected = value == current.key
                             item {
@@ -89,13 +127,26 @@ fun <T> ListPreferenceDialog(
                             }
                         }
                     }
-                    if (state.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-                    if (state.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
+                    if (state.canScrollBackward) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.borderHairline,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
+                    if (state.canScrollForward) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.borderHairline,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(
+                onClick = onDismissRequest,
+                colors = PreferenceDialogDefaults.dismissButtonColors(),
+            ) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
@@ -104,7 +155,11 @@ fun <T> ListPreferenceDialog(
 
 @Composable
 internal fun PreferenceDialogMessage(message: String) {
-    Text(text = message, modifier = Modifier.padding(bottom = 8.dp))
+    Text(
+        text = message,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
 }
 
 @Composable
@@ -127,9 +182,14 @@ private fun DialogRow(
         RadioButton(
             selected = isSelected,
             onClick = null,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = MaterialTheme.colorScheme.primary,
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
         )
         Text(
             text = label,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyLarge.merge(),
             modifier = Modifier.padding(start = 24.dp),
         )
