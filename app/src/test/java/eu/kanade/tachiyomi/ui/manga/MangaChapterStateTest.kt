@@ -59,6 +59,7 @@ class MangaChapterStateTest {
     private fun createSuccessState(
         manga: Manga,
         chapters: List<ChapterList.Item>,
+        searchQuery: String = "",
     ): MangaViewModel.State.Success {
         return MangaViewModel.State.Success(
             manga = manga,
@@ -68,6 +69,7 @@ class MangaChapterStateTest {
             chapters = chapters,
             availableScanlators = emptySet(),
             excludedScanlators = emptySet(),
+            searchQuery = searchQuery,
         )
     }
 
@@ -225,5 +227,94 @@ class MangaChapterStateTest {
         shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = false, hasToggle = true) shouldBe true
         shouldShowUnreadFilterPill(unreadCount = 0, unreadFilterActive = true, hasToggle = true) shouldBe true
         shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = true, hasToggle = false) shouldBe false
+    }
+
+    @Test
+    fun `totalChapterCount deduplicates multi-source positive chapters`() {
+        val ch2Sources = (1L..5L).map { id ->
+            createItem(createChapter(id = id, chapterNumber = 2.0, scanlator = "Source $id"))
+        }
+        val ch1 = createItem(createChapter(id = 6L, chapterNumber = 1.0, scanlator = "Source 1"))
+
+        val state = createSuccessState(
+            manga = createManga(),
+            chapters = ch2Sources + ch1,
+        )
+
+        state.totalChapterCount shouldBe 2
+        state.processedChapters.size shouldBe 2
+    }
+
+    @Test
+    fun `totalChapterCount remains unfiltered total when unread or search filter reduces processedChapters`() {
+        val ch2Sources = (1L..5L).map { id ->
+            createItem(
+                createChapter(
+                    id = id,
+                    chapterNumber = 2.0,
+                    scanlator = "Source $id",
+                    read = id == 1L,
+                ),
+            )
+        }
+        val ch1 = createItem(createChapter(id = 6L, chapterNumber = 1.0, name = "Special Start", read = false))
+        val chapters = ch2Sources + ch1
+
+        val unreadFilteredState = createSuccessState(
+            manga = createManga(
+                Manga.CHAPTER_SORTING_NUMBER or Manga.CHAPTER_SORT_DESC or Manga.CHAPTER_SHOW_UNREAD,
+            ),
+            chapters = chapters,
+        )
+        unreadFilteredState.processedChapters.size shouldBe 1
+        unreadFilteredState.totalChapterCount shouldBe 2
+
+        val searchFilteredState = createSuccessState(
+            manga = createManga(),
+            chapters = chapters,
+            searchQuery = "Special",
+        )
+        searchFilteredState.processedChapters.size shouldBe 1
+        searchFilteredState.totalChapterCount shouldBe 2
+    }
+
+    @Test
+    fun `totalChapterCount counts non-positive chapters per row`() {
+        val extra1 = createItem(createChapter(id = 1L, chapterNumber = -1.0, name = "Extra 1"))
+        val extra2 = createItem(createChapter(id = 2L, chapterNumber = -1.0, name = "Extra 2"))
+        val zero1 = createItem(createChapter(id = 3L, chapterNumber = 0.0, name = "Prologue 1"))
+        val zero2 = createItem(createChapter(id = 4L, chapterNumber = 0.0, name = "Prologue 2"))
+        val ch1a = createItem(createChapter(id = 5L, chapterNumber = 1.0, scanlator = "Source A"))
+        val ch1b = createItem(createChapter(id = 6L, chapterNumber = 1.0, scanlator = "Source B"))
+
+        val state = createSuccessState(
+            manga = createManga(),
+            chapters = listOf(extra1, extra2, zero1, zero2, ch1a, ch1b),
+        )
+
+        state.totalChapterCount shouldBe 5
+    }
+
+    @Test
+    fun `totalChapterCount stays 2 and unreadChapterCount is 0 when each chapter has a read source`() {
+        val ch2Sources = (1L..5L).map { id ->
+            createItem(
+                createChapter(
+                    id = id,
+                    chapterNumber = 2.0,
+                    scanlator = "Source $id",
+                    read = id == 1L,
+                ),
+            )
+        }
+        val ch1 = createItem(createChapter(id = 6L, chapterNumber = 1.0, read = true))
+
+        val state = createSuccessState(
+            manga = createManga(),
+            chapters = ch2Sources + ch1,
+        )
+
+        state.totalChapterCount shouldBe 2
+        state.unreadChapterCount shouldBe 0
     }
 }

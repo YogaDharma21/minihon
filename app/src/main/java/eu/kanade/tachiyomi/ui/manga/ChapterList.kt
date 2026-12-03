@@ -48,6 +48,23 @@ fun List<ChapterList.Item>.withStoryReadState(): List<ChapterList.Item> {
     }
 }
 
+fun List<ChapterList.Item>.countLogicalChapters(onlyUnread: Boolean = false): Int {
+    var count = 0
+    val seenPositiveNumbers = HashSet<Double>()
+    for (item in this) {
+        if (onlyUnread && item.isStoryRead) continue
+        val number = item.chapter.chapterNumber
+        if (number > 0.0) {
+            if (seenPositiveNumbers.add(number)) {
+                count++
+            }
+        } else {
+            count++
+        }
+    }
+    return count
+}
+
 fun List<ChapterList.Item>.groupByDuplicateChapterNumber(): List<ChapterList.Item> {
     val duplicatesByNumber = filter { it.chapter.chapterNumber > 0.0 }
         .groupBy { it.chapter.chapterNumber }
