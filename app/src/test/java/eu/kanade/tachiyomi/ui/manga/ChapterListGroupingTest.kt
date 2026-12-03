@@ -391,4 +391,22 @@ class ChapterListGroupingTest {
         result[1].isStoryRead shouldBe true
         result[1].versions.map { it.isStoryRead } shouldBe listOf(true, true)
     }
+
+    @Test
+    fun `countLogicalChapters deduplicates positive chapters and keeps non-positive rows`() {
+        emptyList<ChapterList.Item>().countLogicalChapters() shouldBe 0
+
+        val items = listOf(
+            createItem(createChapter(id = 1L, chapterNumber = 2.0, scanlator = "A", read = true)),
+            createItem(createChapter(id = 2L, chapterNumber = 2.0, scanlator = "B", read = false)),
+            createItem(createChapter(id = 3L, chapterNumber = 1.0, scanlator = "A", read = false)),
+            createItem(createChapter(id = 4L, chapterNumber = -1.0, name = "Extra 1", read = true)),
+            createItem(createChapter(id = 5L, chapterNumber = -1.0, name = "Extra 2", read = false)),
+            createItem(createChapter(id = 6L, chapterNumber = 0.0, name = "Prologue 1", read = false)),
+            createItem(createChapter(id = 7L, chapterNumber = 0.0, name = "Prologue 2", read = true)),
+        ).withStoryReadState()
+
+        items.countLogicalChapters() shouldBe 6
+        items.countLogicalChapters(onlyUnread = true) shouldBe 3
+    }
 }

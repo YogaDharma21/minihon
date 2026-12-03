@@ -1207,7 +1207,11 @@ class MangaViewModel(
             }
 
             val unreadChapterCount: Int by lazy {
-                chaptersWithStoryRead.countStoryUnreadChapters()
+                chaptersWithStoryRead.countLogicalChapters(onlyUnread = true)
+            }
+
+            val totalChapterCount: Int by lazy {
+                chaptersWithStoryRead.countLogicalChapters()
             }
 
             val hasReadChapters by lazy {
@@ -1293,21 +1297,4 @@ internal fun nextUnreadFilterState(current: TriState): TriState {
     } else {
         TriState.ENABLED_IS
     }
-}
-
-private fun List<ChapterList.Item>.countStoryUnreadChapters(): Int {
-    var count = 0
-    val seenPositiveNumbers = HashSet<Double>()
-    for (item in this) {
-        if (item.isStoryRead) continue
-        val number = item.chapter.chapterNumber
-        if (number > 0.0) {
-            if (seenPositiveNumbers.add(number)) {
-                count++
-            }
-        } else {
-            count++
-        }
-    }
-    return count
 }
