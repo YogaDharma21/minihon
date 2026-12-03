@@ -76,7 +76,6 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.metro.AppCoroutineScope
 import mihon.data.cache.ChapterCache
-import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
@@ -890,15 +889,6 @@ class ReaderViewModel(
         }
     }
 
-    fun toggleCropBorders(): Boolean {
-        val isPagerType = ReadingMode.isPagerType(getMangaReadingMode())
-        return if (isPagerType) {
-            readerPreferences.cropBorders.toggle()
-        } else {
-            readerPreferences.cropBordersWebtoon.toggle()
-        }
-    }
-
     /**
      * Generate a filename for the given [manga] and [page]
      */
@@ -916,10 +906,6 @@ class ReaderViewModel(
 
     fun showMenus(visible: Boolean) {
         mutableState.update { it.copy(menuVisible = visible) }
-    }
-
-    fun openDisplayLayoutDialog() {
-        mutableState.update { it.copy(dialog = Dialog.DisplayLayout) }
     }
 
     fun openReadingModeSelectDialog() {
@@ -1128,7 +1114,6 @@ class ReaderViewModel(
 
     sealed interface Dialog {
         data object Settings : Dialog
-        data object DisplayLayout : Dialog
         data object ReadingModeSelect : Dialog
         data object OrientationModeSelect : Dialog
         data class PageActions(val page: ReaderPage) : Dialog
