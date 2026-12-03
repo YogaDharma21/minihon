@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -57,8 +55,14 @@ import eu.kanade.presentation.browse.components.BentoCard
 import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoCardIconWell
+import eu.kanade.presentation.browse.components.BentoCircularActionButton
+import eu.kanade.presentation.browse.components.BentoFilterChip
+import eu.kanade.presentation.browse.components.BentoFilterRail
+import eu.kanade.presentation.browse.components.BentoSheetBadgePill
+import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.formatVersionTag
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
@@ -83,7 +87,6 @@ import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.VerifiedUser
 import mihon.icons.materialsymbols.roundedfilled.Warning
@@ -266,7 +269,15 @@ private fun ExtensionContent(
         mutableIntStateOf(EXTENSION_STREAM_INITIAL_BATCH)
     }
 
-    LaunchedEffect(extensionListState, totalCatalogItemsCount) {
+    var previousFilterId by remember { mutableStateOf(effectiveFilterId) }
+    LaunchedEffect(effectiveFilterId) {
+        if (previousFilterId != effectiveFilterId) {
+            previousFilterId = effectiveFilterId
+            extensionListState.scrollToItem(0)
+        }
+    }
+
+    LaunchedEffect(extensionListState, effectiveFilterId, totalCatalogItemsCount) {
         snapshotFlow {
             val layoutInfo = extensionListState.layoutInfo
             val total = layoutInfo.totalItemsCount
@@ -315,7 +326,10 @@ private fun ExtensionContent(
             hasPendingItems = { streamingVisibleCount < totalCatalogItemsCount },
         ) {
             if (!installGranted && state.installer?.requiresSystemPermission == true) {
-                item(key = "extension-permissions-warning") {
+                item(
+                    contentType = "warning-banner",
+                    key = "extension-permissions-warning",
+                ) {
                     WarningBanner(
                         textRes = MR.strings.ext_permission_install_apps_warning,
                         modifier = Modifier.clickable {
@@ -330,7 +344,7 @@ private fun ExtensionContent(
                     contentType = "filter-rail",
                     key = "extension-filter-rail",
                 ) {
-                    ExtensionsFilterRail(
+                    BentoFilterRail(
                         chips = filterChips,
                         selectedFilterId = effectiveFilterId,
                         onSelectFilter = { selectedFilterId = it.id },
@@ -354,9 +368,10 @@ private fun ExtensionContent(
 
             streamedEntries.forEach { (header, items) ->
                 val fullSectionCount = displayedEntries[header]?.size ?: items.size
+                val headerKey = header.stableKey()
                 item(
                     contentType = "header",
-                    key = "extensionHeader-${header.hashCode()}",
+                    key = "extensionHeader-$headerKey",
                 ) {
                     when (header) {
                         is ExtensionUiModel.Header.Resource -> {
@@ -377,7 +392,7 @@ private fun ExtensionContent(
                 itemsIndexed(
                     items = chunkedRows,
                     contentType = { _, _ -> "bento-deck-row" },
-                    key = { _, row -> "bento-row-${header.hashCode()}-${row.first().extension.key()}" },
+                    key = { _, row -> "bento-row-$headerKey-" + row.joinToString("-") { it.extension.key() } },
                 ) { rowIndex, row ->
                     Row(
                         modifier = Modifier
@@ -440,17 +455,24 @@ internal fun Extension.key(): String = when (this) {
     else -> "$pkgName-$versionCode"
 }
 
+private fun ExtensionUiModel.Header.stableKey(): String = when (this) {
+    is ExtensionUiModel.Header.Resource -> "res-${textRes.resourceId}"
+    is ExtensionUiModel.Header.Text -> "text-$text"
+}
+
+internal fun isHttpWebUrl(url: String?): Boolean {
+    val trimmed = url?.trim() ?: return false
+    return trimmed.startsWith("http://", ignoreCase = true) ||
+        trimmed.startsWith("https://", ignoreCase = true)
+}
+
 internal fun formatInstalledEnginesHeader(count: Int): String = "Installed Engines ($count)"
 
 internal fun formatRepoProvenance(badgeLabel: String?, storeName: String?): String {
     return badgeLabel?.ifBlank { storeName } ?: storeName ?: "Official"
 }
 
-internal fun formatExtensionVersion(rawVersion: String?): String? {
-    return rawVersion?.takeIf { it.isNotBlank() }?.let {
-        if (it.startsWith("v", ignoreCase = true)) it else "v$it"
-    }
-}
+internal fun formatExtensionVersion(rawVersion: String?): String? = formatVersionTag(rawVersion)
 
 internal fun formatExtensionLanguage(lang: String?, localizedFallback: String? = null): String? {
     return when {
@@ -461,46 +483,21 @@ internal fun formatExtensionLanguage(lang: String?, localizedFallback: String? =
     }
 }
 
-private val extensionMetadataCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-private val extensionLangLabelCache = java.util.concurrent.ConcurrentHashMap<String, String?>()
-
-internal fun getCachedCatalogMetadata(extension: Extension, context: android.content.Context): String {
-    return extensionMetadataCache.getOrPut(extension.key()) {
-        val store = when (extension) {
-            is Extension.Available -> extension.store
-            is Extension.Installed -> extension.store
-        }
-        val repoProvenance = formatRepoProvenance(store?.badgeLabel, store?.name)
-        val versionTag = formatExtensionVersion(extension.versionName)
-        val extLang = extension.lang
-        val langBadge = formatExtensionLanguage(
-            lang = extLang,
-            localizedFallback = if (extLang != null && extLang.length > 3 &&
-                !extLang.equals("all", ignoreCase = true)
-            ) {
-                LocaleHelper.getSourceDisplayName(extLang, context)
-            } else {
-                null
-            },
-        )
-        formatCatalogMetadata(repoProvenance, langBadge, versionTag)
-    }
-}
-
-internal fun getCachedExtensionLangLabel(extension: Extension, context: android.content.Context): String? {
-    return extensionLangLabelCache.getOrPut(extension.key()) {
-        val extLang = extension.lang
-        formatExtensionLanguage(
-            lang = extLang,
-            localizedFallback = if (extLang != null && extLang.length > 3 &&
-                !extLang.equals("all", ignoreCase = true)
-            ) {
-                LocaleHelper.getSourceDisplayName(extLang, context)
-            } else {
-                null
-            },
-        )
-    }
+internal fun resolveExtensionLangLabel(
+    extension: Extension,
+    localizedFallbackResolver: (String) -> String? = { null },
+): String? {
+    val extLang = extension.lang
+    return formatExtensionLanguage(
+        lang = extLang,
+        localizedFallback = if (extLang != null && extLang.length > 3 &&
+            !extLang.equals("all", ignoreCase = true)
+        ) {
+            localizedFallbackResolver(extLang)
+        } else {
+            null
+        },
+    )
 }
 
 internal fun extractSourceHost(url: String?): String? {
@@ -559,7 +556,6 @@ internal fun resolveLiveExtensionItem(
     }
 }
 
-private val ExtensionPillShape = RoundedCornerShape(9999.dp)
 private val ExtensionUpdateBorder = BorderStroke(1.dp, Color(0x40D2BD93))
 private val ExtensionNsfwBorder = BorderStroke(1.dp, Color(0x40C99A90))
 
@@ -609,7 +605,7 @@ private fun UpdateBanner(
 
             Surface(
                 onClick = onClickUpdateAll,
-                shape = ExtensionPillShape,
+                shape = BentoCardDefaults.PillShape,
                 color = Color(0x1FD2BD93),
                 border = ExtensionUpdateBorder,
             ) {
@@ -648,7 +644,7 @@ private fun BentoExtensionCard(
     val versionTag = formatExtensionVersion(extension.versionName)
 
     val context = LocalContext.current
-    val langLabel = getCachedExtensionLangLabel(extension, context)
+    val langLabel = resolveExtensionLangLabel(extension) { LocaleHelper.getSourceDisplayName(it, context) }
 
     val sourceCount = when (extension) {
         is Extension.Loaded -> extension.sources.size
@@ -740,81 +736,60 @@ private fun BentoExtensionCard(
                     }
                 }
                 installStep == InstallStep.Error -> {
-                    BentoCardActionContainer(
+                    BentoCircularActionButton(
+                        icon = MaterialSymbols.Rounded.Refresh,
+                        contentDescription = stringResource(MR.strings.action_retry),
                         onClick = {
                             when (extension) {
                                 is Extension.Available -> onInstallExtension(extension)
                                 is Extension.Installed -> onUpdateExtension(extension)
                             }
                         },
-                        color = Color(0x21C99A90),
+                        tint = Color(0xFFC99A90),
+                        containerColor = Color(0x21C99A90),
                         border = ExtensionNsfwBorder,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Refresh,
-                            contentDescription = stringResource(MR.strings.action_retry),
-                            modifier = Modifier.size(15.dp),
-                            tint = Color(0xFFC99A90),
-                        )
-                    }
+                    )
                 }
                 hasUpdate -> {
-                    BentoCardActionContainer(
+                    BentoCircularActionButton(
+                        icon = MaterialSymbols.Rounded.ArrowUpward,
+                        contentDescription = stringResource(MR.strings.ext_update),
                         onClick = {
                             if (extension is Extension.Installed) {
                                 onUpdateExtension(extension)
                             }
                         },
-                        color = Color(0x1FD2BD93),
+                        tint = Color(0xFFD2BD93),
+                        containerColor = Color(0x1FD2BD93),
                         border = ExtensionUpdateBorder,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.ArrowUpward,
-                            contentDescription = stringResource(MR.strings.ext_update),
-                            modifier = Modifier.size(15.dp),
-                            tint = Color(0xFFD2BD93),
-                        )
-                    }
+                    )
                 }
                 extension is Extension.Loaded -> {
-                    BentoCardActionContainer(
+                    BentoCircularActionButton(
+                        icon = MaterialSymbols.Rounded.Check,
+                        contentDescription = stringResource(MR.strings.action_settings),
                         onClick = { onOpenExtension(extension) },
-                        color = Color(0x1FA9BFA9),
+                        tint = Color(0xFFA9BFA9),
+                        containerColor = Color(0x1FA9BFA9),
                         border = BorderStroke(1.dp, Color(0x40A9BFA9)),
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Check,
-                            contentDescription = stringResource(MR.strings.action_settings),
-                            modifier = Modifier.size(15.dp),
-                            tint = Color(0xFFA9BFA9),
-                        )
-                    }
+                    )
                 }
                 extension is Extension.NotLoaded -> {
-                    BentoCardActionContainer(
+                    BentoCircularActionButton(
+                        icon = MaterialSymbols.RoundedFilled.Warning,
+                        contentDescription = stringResource(MR.strings.ext_not_loaded_details),
                         onClick = { onClickCard(extension) },
-                        color = Color(0x21C99A90),
+                        tint = Color(0xFFC99A90),
+                        containerColor = Color(0x21C99A90),
                         border = ExtensionNsfwBorder,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Warning,
-                            contentDescription = stringResource(MR.strings.ext_not_loaded_details),
-                            modifier = Modifier.size(15.dp),
-                            tint = Color(0xFFC99A90),
-                        )
-                    }
+                    )
                 }
                 extension is Extension.Available -> {
-                    BentoCardActionContainer(
+                    BentoCircularActionButton(
+                        icon = MaterialSymbols.Rounded.Download,
+                        contentDescription = stringResource(MR.strings.ext_install),
                         onClick = { onInstallExtension(extension) },
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Download,
-                            contentDescription = stringResource(MR.strings.ext_install),
-                            modifier = Modifier.size(15.dp),
-                            tint = Color(0xFFF2F1EC),
-                        )
-                    }
+                    )
                 }
             }
         },
@@ -868,8 +843,8 @@ private fun BentoExtensionCard(
                 extension.contentWarning == ContentWarning.NSFW -> {
                     Box(
                         modifier = Modifier
-                            .background(Color(0x21C99A90), ExtensionPillShape)
-                            .border(ExtensionNsfwBorder, ExtensionPillShape)
+                            .background(Color(0x21C99A90), BentoCardDefaults.PillShape)
+                            .border(ExtensionNsfwBorder, BentoCardDefaults.PillShape)
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     ) {
                         Text(
@@ -890,12 +865,6 @@ private fun BentoExtensionCard(
     )
 }
 
-data class ExtensionFilterChip(
-    val id: String,
-    val label: String,
-    val count: Int,
-)
-
 internal const val FILTER_ALL = "all"
 internal const val FILTER_INSTALLED = "installed"
 internal const val FILTER_ATTENTION = "attention"
@@ -915,15 +884,15 @@ internal fun buildExtensionFilterChips(
     updatesCount: Int = 0,
     installedCount: Int = 0,
     notLoadedCount: Int = 0,
-): List<ExtensionFilterChip> {
+): List<BentoFilterChip> {
     val allCatalogItems = catalogEntries.values.flatten()
     val allAvailable = allCatalogItems.filter { it.extension is Extension.Available }
     val totalCount = allAvailable.size + installedCount + notLoadedCount
 
-    val chips = mutableListOf<ExtensionFilterChip>()
+    val chips = mutableListOf<BentoFilterChip>()
 
     chips.add(
-        ExtensionFilterChip(
+        BentoFilterChip(
             id = FILTER_ALL,
             label = "All ($totalCount)",
             count = totalCount,
@@ -932,7 +901,7 @@ internal fun buildExtensionFilterChips(
 
     if (installedCount > 0) {
         chips.add(
-            ExtensionFilterChip(
+            BentoFilterChip(
                 id = FILTER_INSTALLED,
                 label = "Installed ($installedCount)",
                 count = installedCount,
@@ -943,7 +912,7 @@ internal fun buildExtensionFilterChips(
     val attentionCount = updatesCount + notLoadedCount
     if (attentionCount > 0) {
         chips.add(
-            ExtensionFilterChip(
+            BentoFilterChip(
                 id = FILTER_ATTENTION,
                 label = "Attention ($attentionCount)",
                 count = attentionCount,
@@ -960,7 +929,7 @@ internal fun buildExtensionFilterChips(
             val displayName = if (isMulti) "Multi" else header.text
             val id = if (isMulti) "lang-multi" else "lang-${firstLang ?: header.text}"
             chips.add(
-                ExtensionFilterChip(
+                BentoFilterChip(
                     id = id,
                     label = "$displayName (${items.size})",
                     count = items.size,
@@ -972,7 +941,7 @@ internal fun buildExtensionFilterChips(
     val nsfwCount = allCatalogItems.count { it.extension.contentWarning == ContentWarning.NSFW }
     if (nsfwCount > 0) {
         chips.add(
-            ExtensionFilterChip(
+            BentoFilterChip(
                 id = FILTER_NSFW,
                 label = "18+ ($nsfwCount)",
                 count = nsfwCount,
@@ -1046,84 +1015,6 @@ internal fun filterCatalogEntries(
     }
 }
 
-internal fun filterExtensionItems(
-    items: List<ExtensionUiModel.Item>,
-    selectedFilterId: String,
-): List<ExtensionUiModel.Item> {
-    return when {
-        selectedFilterId == FILTER_ALL -> items
-        selectedFilterId == FILTER_INSTALLED -> items.filter { it.extension is Extension.Installed }
-        selectedFilterId == FILTER_ATTENTION -> items.filter {
-            (it.extension as? Extension.Installed)?.hasUpdate == true ||
-                it.extension is Extension.NotLoaded
-        }
-        selectedFilterId == FILTER_UPDATES -> items.filter {
-            (it.extension as? Extension.Installed)?.hasUpdate == true
-        }
-        selectedFilterId == FILTER_NSFW -> items.filter {
-            it.extension.contentWarning == ContentWarning.NSFW
-        }
-        selectedFilterId.startsWith("lang-") -> {
-            val targetLang = selectedFilterId.removePrefix("lang-")
-            if (targetLang.equals("multi", ignoreCase = true)) {
-                items.filter { it.extension.lang.equals("all", ignoreCase = true) }
-            } else {
-                items.filter { it.extension.lang.equals(targetLang, ignoreCase = true) }
-            }
-        }
-        else -> emptyList()
-    }
-}
-
-internal fun formatCatalogMetadata(
-    repoProvenance: String,
-    langBadge: String?,
-    versionTag: String?,
-): String {
-    return listOfNotNull(
-        repoProvenance.takeIf { it.isNotBlank() },
-        langBadge?.takeIf { it.isNotBlank() },
-        versionTag?.takeIf { it.isNotBlank() },
-    ).joinToString(" • ")
-}
-
-@Composable
-private fun ExtensionsFilterRail(
-    chips: List<ExtensionFilterChip>,
-    selectedFilterId: String,
-    onSelectFilter: (ExtensionFilterChip) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(
-            items = chips,
-            key = { it.id },
-        ) { chip ->
-            val isSelected = chip.id == selectedFilterId
-            Surface(
-                onClick = { onSelectFilter(chip) },
-                shape = RoundedCornerShape(9999.dp),
-                color = if (isSelected) Color(0xFFF2F1EC) else Color(0x0AFFFFFF),
-                border = if (isSelected) null else BorderStroke(1.dp, Color(0x12FFFFFF)),
-            ) {
-                Text(
-                    text = chip.label,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (isSelected) Color(0xFF0A0A0B) else Color(0xFF8A8C92),
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtensionDetailsSheet(
@@ -1146,8 +1037,18 @@ private fun ExtensionDetailsSheet(
     }
     val repoProvenance = formatRepoProvenance(store?.badgeLabel, store?.name)
     val versionTag = formatExtensionVersion(extension.versionName)
-    val langLabel = getCachedExtensionLangLabel(extension, context)
+    val langLabel = resolveExtensionLangLabel(extension) { LocaleHelper.getSourceDisplayName(it, context) }
     val hasUpdate = (extension as? Extension.Installed)?.hasUpdate == true
+    val activeInstallStepLabel = if (!installStep.isCompleted()) {
+        when (installStep) {
+            InstallStep.Pending -> stringResource(MR.strings.ext_pending)
+            InstallStep.Downloading -> stringResource(MR.strings.ext_downloading)
+            InstallStep.Installing -> stringResource(MR.strings.ext_installing)
+            else -> stringResource(MR.strings.ext_installing)
+        }
+    } else {
+        null
+    }
 
     Column(
         modifier = Modifier
@@ -1205,13 +1106,13 @@ private fun ExtensionDetailsSheet(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            SheetBadgePill(
+            BentoSheetBadgePill(
                 text = repoProvenance,
                 containerColor = Color(0x1FA6B0BD),
                 contentColor = Color(0xFFA6B0BD),
             )
             if (langLabel != null) {
-                SheetBadgePill(
+                BentoSheetBadgePill(
                     text = langLabel,
                     containerColor = Color(0x0AFFFFFF),
                     contentColor = Color(0xFF8A8C92),
@@ -1219,7 +1120,7 @@ private fun ExtensionDetailsSheet(
                 )
             }
             if (versionTag != null) {
-                SheetBadgePill(
+                BentoSheetBadgePill(
                     text = versionTag,
                     containerColor = Color(0x0AFFFFFF),
                     contentColor = Color(0xFF8A8C92),
@@ -1227,7 +1128,7 @@ private fun ExtensionDetailsSheet(
                 )
             }
             if (extension.contentWarning == ContentWarning.NSFW) {
-                SheetBadgePill(
+                BentoSheetBadgePill(
                     text = "18+",
                     containerColor = Color(0x21C99A90),
                     contentColor = Color(0xFFC99A90),
@@ -1235,22 +1136,16 @@ private fun ExtensionDetailsSheet(
                 )
             }
             when {
-                !installStep.isCompleted() -> {
-                    val stepLabel = when (installStep) {
-                        InstallStep.Pending -> stringResource(MR.strings.ext_pending)
-                        InstallStep.Downloading -> stringResource(MR.strings.ext_downloading)
-                        InstallStep.Installing -> stringResource(MR.strings.ext_installing)
-                        else -> stringResource(MR.strings.ext_installing)
-                    }
-                    SheetBadgePill(
-                        text = stepLabel,
+                activeInstallStepLabel != null -> {
+                    BentoSheetBadgePill(
+                        text = activeInstallStepLabel,
                         containerColor = Color(0x1FD2BD93),
                         contentColor = Color(0xFFD2BD93),
                         border = Color(0x40D2BD93),
                     )
                 }
                 installStep == InstallStep.Error -> {
-                    SheetBadgePill(
+                    BentoSheetBadgePill(
                         text = stringResource(MR.strings.action_retry),
                         containerColor = Color(0x21C99A90),
                         contentColor = Color(0xFFC99A90),
@@ -1258,7 +1153,7 @@ private fun ExtensionDetailsSheet(
                     )
                 }
                 hasUpdate -> {
-                    SheetBadgePill(
+                    BentoSheetBadgePill(
                         text = stringResource(MR.strings.ext_update),
                         containerColor = Color(0x1FD2BD93),
                         contentColor = Color(0xFFD2BD93),
@@ -1266,7 +1161,7 @@ private fun ExtensionDetailsSheet(
                     )
                 }
                 extension is Extension.Loaded -> {
-                    SheetBadgePill(
+                    BentoSheetBadgePill(
                         text = stringResource(MR.strings.ext_installed),
                         containerColor = Color(0x1FA9BFA9),
                         contentColor = Color(0xFFA9BFA9),
@@ -1274,7 +1169,7 @@ private fun ExtensionDetailsSheet(
                     )
                 }
                 extension is Extension.NotLoaded -> {
-                    SheetBadgePill(
+                    BentoSheetBadgePill(
                         text = extension.reason.shortLabel(),
                         containerColor = Color(0x21C99A90),
                         contentColor = Color(0xFFC99A90),
@@ -1284,13 +1179,7 @@ private fun ExtensionDetailsSheet(
             }
         }
 
-        if (!installStep.isCompleted()) {
-            val stepText = when (installStep) {
-                InstallStep.Pending -> stringResource(MR.strings.ext_pending)
-                InstallStep.Downloading -> stringResource(MR.strings.ext_downloading)
-                InstallStep.Installing -> stringResource(MR.strings.ext_installing)
-                else -> stringResource(MR.strings.ext_installing)
-            }
+        if (activeInstallStepLabel != null) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = Color(0x0AFFFFFF),
@@ -1309,7 +1198,7 @@ private fun ExtensionDetailsSheet(
                         color = Color(0xFFD2BD93),
                     )
                     Text(
-                        text = stepText,
+                        text = activeInstallStepLabel,
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = Color(0xFFF4F4F2),
                             fontWeight = FontWeight.Medium,
@@ -1335,20 +1224,7 @@ private fun ExtensionDetailsSheet(
             ) {
                 when (extension) {
                     is Extension.Loaded -> {
-                        Text(
-                            text = "Bundled sources (${extension.sources.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFF8A8C92),
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum",
-                            ),
-                        )
-                        if (extension.sources.isEmpty()) {
-                            Text(
-                                text = "No sources bundled",
-                                style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF5F6065)),
-                            )
-                        } else {
+                        BundledSourcesSection(count = extension.sources.size) {
                             extension.sources.forEachIndexed { index, source ->
                                 if (index > 0) {
                                     HorizontalDivider(
@@ -1403,20 +1279,7 @@ private fun ExtensionDetailsSheet(
                         }
                     }
                     is Extension.Available -> {
-                        Text(
-                            text = "Bundled sources (${extension.sources.size})",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFF8A8C92),
-                                fontWeight = FontWeight.SemiBold,
-                                fontFeatureSettings = "tnum",
-                            ),
-                        )
-                        if (extension.sources.isEmpty()) {
-                            Text(
-                                text = "No sources bundled",
-                                style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF5F6065)),
-                            )
-                        } else {
+                        BundledSourcesSection(count = extension.sources.size) {
                             extension.sources.forEachIndexed { index, source ->
                                 if (index > 0) {
                                     HorizontalDivider(
@@ -1454,8 +1317,10 @@ private fun ExtensionDetailsSheet(
                                             )
                                         }
                                     }
-                                    if (source.baseUrl.isNotBlank()) {
-                                        BentoCardActionContainer(
+                                    if (isHttpWebUrl(source.baseUrl)) {
+                                        BentoCircularActionButton(
+                                            icon = MaterialSymbols.Rounded.Public,
+                                            contentDescription = stringResource(MR.strings.action_open_in_web_view),
                                             onClick = {
                                                 if (onOpenSourceWebView != null) {
                                                     onOpenSourceWebView(source)
@@ -1463,14 +1328,8 @@ private fun ExtensionDetailsSheet(
                                                     onOpenWebView(extension)
                                                 }
                                             },
-                                        ) {
-                                            Icon(
-                                                imageVector = MaterialSymbols.Rounded.Public,
-                                                contentDescription = stringResource(MR.strings.action_open_in_web_view),
-                                                modifier = Modifier.size(15.dp),
-                                                tint = Color(0xFFA6B0BD),
-                                            )
-                                        }
+                                            tint = Color(0xFFA6B0BD),
+                                        )
                                     }
                                 }
                             }
@@ -1499,35 +1358,37 @@ private fun ExtensionDetailsSheet(
                                     fontFamily = FontFamily.Monospace,
                                 ),
                             )
-                            Surface(
-                                onClick = {
-                                    context.copyToClipboard(
-                                        label = context.stringResource(MR.strings.ext_copy_stacktrace),
-                                        content = failed.stackTrace,
-                                    )
-                                },
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0x0AFFFFFF),
-                                border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                            if (failed.stackTrace.isNotBlank()) {
+                                Surface(
+                                    onClick = {
+                                        context.copyToClipboard(
+                                            label = context.stringResource(MR.strings.ext_copy_stacktrace),
+                                            content = failed.stackTrace,
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0x0AFFFFFF),
+                                    border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                                 ) {
-                                    Icon(
-                                        imageVector = MaterialSymbols.Rounded.ContentCopy,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                        tint = Color(0xFFA6B0BD),
-                                    )
-                                    Text(
-                                        text = stringResource(MR.strings.ext_copy_stacktrace),
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = Color(0xFFA6B0BD),
-                                            fontWeight = FontWeight.Medium,
-                                        ),
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.ContentCopy,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = Color(0xFFA6B0BD),
+                                        )
+                                        Text(
+                                            text = stringResource(MR.strings.ext_copy_stacktrace),
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                color = Color(0xFFA6B0BD),
+                                                fontWeight = FontWeight.Medium,
+                                            ),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1543,7 +1404,7 @@ private fun ExtensionDetailsSheet(
         ) {
             when {
                 !installStep.isCompleted() -> {
-                    SheetButton(
+                    BentoSheetButton(
                         text = stringResource(MR.strings.action_cancel),
                         onClick = { onClickItemCancel(extension) },
                         containerColor = Color(0x21C99A90),
@@ -1551,7 +1412,7 @@ private fun ExtensionDetailsSheet(
                         border = BorderStroke(1.dp, Color(0x40C99A90)),
                         modifier = Modifier.weight(1f),
                     )
-                    SheetButton(
+                    BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
                         containerColor = Color(0xFF17181C),
@@ -1561,7 +1422,7 @@ private fun ExtensionDetailsSheet(
                     )
                 }
                 installStep == InstallStep.Error -> {
-                    SheetButton(
+                    BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
                         containerColor = Color(0xFF17181C),
@@ -1569,7 +1430,7 @@ private fun ExtensionDetailsSheet(
                         border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                         modifier = Modifier.weight(1f),
                     )
-                    SheetButton(
+                    BentoSheetButton(
                         text = stringResource(MR.strings.action_retry),
                         onClick = {
                             when (extension) {
@@ -1583,7 +1444,7 @@ private fun ExtensionDetailsSheet(
                     )
                 }
                 extension is Extension.Available -> {
-                    SheetButton(
+                    BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
                         containerColor = Color(0xFF17181C),
@@ -1591,7 +1452,7 @@ private fun ExtensionDetailsSheet(
                         border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                         modifier = Modifier.weight(1f),
                     )
-                    SheetButton(
+                    BentoSheetButton(
                         text = stringResource(MR.strings.ext_install),
                         onClick = { onInstallExtension(extension) },
                         containerColor = Color(0xFFF2F1EC),
@@ -1619,7 +1480,7 @@ private fun ExtensionDetailsSheet(
                                 )
                             }
                         }
-                        SheetButton(
+                        BentoSheetButton(
                             text = stringResource(MR.strings.action_settings),
                             onClick = { onOpenExtension(extension) },
                             containerColor = Color(0xFF17181C),
@@ -1627,7 +1488,7 @@ private fun ExtensionDetailsSheet(
                             border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                             modifier = Modifier.weight(1f),
                         )
-                        SheetButton(
+                        BentoSheetButton(
                             text = stringResource(MR.strings.ext_update),
                             onClick = { onUpdateExtension(extension) },
                             containerColor = Color(0x1FD2BD93),
@@ -1636,7 +1497,7 @@ private fun ExtensionDetailsSheet(
                             modifier = Modifier.weight(1f),
                         )
                     } else {
-                        SheetButton(
+                        BentoSheetButton(
                             text = stringResource(MR.strings.ext_uninstall),
                             onClick = { onUninstallExtension(extension) },
                             containerColor = Color(0x21C99A90),
@@ -1644,7 +1505,7 @@ private fun ExtensionDetailsSheet(
                             border = BorderStroke(1.dp, Color(0x40C99A90)),
                             modifier = Modifier.weight(1f),
                         )
-                        SheetButton(
+                        BentoSheetButton(
                             text = stringResource(MR.strings.action_settings),
                             onClick = { onOpenExtension(extension) },
                             containerColor = Color(0xFFF2F1EC),
@@ -1654,7 +1515,7 @@ private fun ExtensionDetailsSheet(
                     }
                 }
                 extension is Extension.NotLoaded -> {
-                    SheetButton(
+                    BentoSheetButton(
                         text = stringResource(MR.strings.ext_uninstall),
                         onClick = { onUninstallExtension(extension) },
                         containerColor = Color(0x21C99A90),
@@ -1664,7 +1525,7 @@ private fun ExtensionDetailsSheet(
                     )
                     when {
                         extension.reason is Extension.NotLoaded.Reason.Untrusted -> {
-                            SheetButton(
+                            BentoSheetButton(
                                 text = stringResource(MR.strings.ext_trust),
                                 onClick = { onTrustExtension(extension) },
                                 containerColor = Color(0xFFF2F1EC),
@@ -1674,7 +1535,7 @@ private fun ExtensionDetailsSheet(
                             )
                         }
                         extension.hasUpdate -> {
-                            SheetButton(
+                            BentoSheetButton(
                                 text = stringResource(MR.strings.ext_update),
                                 onClick = { onUpdateExtension(extension) },
                                 containerColor = Color(0x1FD2BD93),
@@ -1684,7 +1545,7 @@ private fun ExtensionDetailsSheet(
                             )
                         }
                         else -> {
-                            SheetButton(
+                            BentoSheetButton(
                                 text = "Done",
                                 onClick = onDismiss,
                                 containerColor = Color(0xFF17181C),
@@ -1701,72 +1562,25 @@ private fun ExtensionDetailsSheet(
 }
 
 @Composable
-private fun SheetBadgePill(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    border: Color? = null,
+private fun BundledSourcesSection(
+    count: Int,
+    content: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = ExtensionPillShape,
-        color = containerColor,
-        border = border?.let { BorderStroke(1.dp, it) },
-    ) {
+    Text(
+        text = "Bundled sources ($count)",
+        style = MaterialTheme.typography.labelSmall.copy(
+            color = Color(0xFF8A8C92),
+            fontWeight = FontWeight.SemiBold,
+            fontFeatureSettings = "tnum",
+        ),
+    )
+    if (count == 0) {
         Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = contentColor,
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-            ),
+            text = "No sources bundled",
+            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF5F6065)),
         )
-    }
-}
-
-@Composable
-private fun SheetButton(
-    text: String,
-    onClick: () -> Unit,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-    border: BorderStroke? = null,
-    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        border = border,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = contentColor,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            Text(
-                text = text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    color = contentColor,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
-        }
+    } else {
+        content()
     }
 }
 

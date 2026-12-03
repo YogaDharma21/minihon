@@ -103,11 +103,33 @@ class CatalogContainerScreenTest {
     }
 
     @Test
-    fun `formatCatalogMetadata joins provenance lang and version with dots`() {
-        formatCatalogMetadata("Keiyoushi", "EN", "v1.4.2") shouldBe "Keiyoushi • EN • v1.4.2"
-        formatCatalogMetadata("Official", null, "v2.0") shouldBe "Official • v2.0"
-        formatCatalogMetadata("Official", "Multi", null) shouldBe "Official • Multi"
-        formatCatalogMetadata("", "EN", "v1.0") shouldBe "EN • v1.0"
+    fun `resolveExtensionLangLabel handles NotLoaded with null lang without throwing`() {
+        val notLoadedNullLang = createNotLoaded("Broken", "pkg.null", lang = null).extension
+        val notLoadedEn = createNotLoaded("BrokenEn", "pkg.en", lang = "en").extension
+        val notLoadedAll = createNotLoaded("BrokenMulti", "pkg.all", lang = "all").extension
+        val notLoadedLong = createNotLoaded("BrokenLong", "pkg.zh", lang = "zh-Hans").extension
+
+        resolveExtensionLangLabel(notLoadedNullLang) shouldBe null
+        resolveExtensionLangLabel(notLoadedEn) shouldBe "EN"
+        resolveExtensionLangLabel(notLoadedAll) shouldBe "Multi"
+        resolveExtensionLangLabel(notLoadedLong) { "Chinese (Simplified)" } shouldBe "Chinese (Simplified)"
+    }
+
+    @Test
+    fun `isHttpWebUrl accepts http and https urls case-insensitively and rejects others`() {
+        isHttpWebUrl("https://mangadex.org") shouldBe true
+        isHttpWebUrl("http://example.com/path") shouldBe true
+        isHttpWebUrl("  HTTPS://EXAMPLE.COM  ") shouldBe true
+        isHttpWebUrl("Http://localhost:8080") shouldBe true
+
+        isHttpWebUrl(null) shouldBe false
+        isHttpWebUrl("") shouldBe false
+        isHttpWebUrl("   ") shouldBe false
+        isHttpWebUrl("javascript:alert(1)") shouldBe false
+        isHttpWebUrl("file:///etc/passwd") shouldBe false
+        isHttpWebUrl("ftp://example.com") shouldBe false
+        isHttpWebUrl("intent://example.com") shouldBe false
+        isHttpWebUrl("example.com") shouldBe false
     }
 
     @Test
@@ -258,29 +280,6 @@ class CatalogContainerScreenTest {
         )
         attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending)] shouldBe listOf(updateItem)
         attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded)] shouldBe listOf(notLoadedItem)
-    }
-
-    @Test
-    fun `filterExtensionItems filters unified list for all C1 chip ids`() {
-        val installedSafe = createInstalled("Installed", "inst1", hasUpdate = false)
-        val installedUpdate = createInstalled("UpdateMe", "upd1", hasUpdate = true)
-        val notLoaded = createNotLoaded("Broken", "brk1", lang = "ja")
-        val availMulti = createAvailable("MultiExt", "m1", "all", ContentWarning.SAFE)
-        val availNsfw = createAvailable("AdultExt", "n1", "en", ContentWarning.NSFW)
-        val all = listOf(installedSafe, installedUpdate, notLoaded, availMulti, availNsfw)
-
-        filterExtensionItems(all, FILTER_ALL) shouldContainExactly all
-        filterExtensionItems(all, FILTER_INSTALLED) shouldContainExactly listOf(
-            installedSafe,
-            installedUpdate,
-            notLoaded,
-        )
-        filterExtensionItems(all, FILTER_ATTENTION) shouldContainExactly listOf(installedUpdate, notLoaded)
-        filterExtensionItems(all, FILTER_UPDATES) shouldContainExactly listOf(installedUpdate)
-        filterExtensionItems(all, FILTER_NSFW) shouldContainExactly listOf(availNsfw)
-        filterExtensionItems(all, "lang-multi") shouldContainExactly listOf(availMulti)
-        filterExtensionItems(all, "lang-ja") shouldContainExactly listOf(notLoaded)
-        filterExtensionItems(all, "lang-en") shouldContainExactly listOf(installedSafe, installedUpdate, availNsfw)
     }
 
     @Test

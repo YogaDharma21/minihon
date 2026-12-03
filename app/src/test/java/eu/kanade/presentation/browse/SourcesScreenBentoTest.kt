@@ -44,7 +44,6 @@ class SourcesScreenBentoTest {
         val partition = partitionSources(listOf(s1, s2, s3, s4, s5))
         partition.pinned shouldContainExactly listOf(s1, s2, s3)
         partition.catalog shouldContainExactly listOf(s4, s5)
-        partition.unpinned shouldContainExactly listOf(s4, s5)
 
         val (pinned, catalog) = partitionSources(listOf(s1, s4))
         pinned shouldContainExactly listOf(s1)
@@ -57,23 +56,6 @@ class SourcesScreenBentoTest {
         formatPinnedEnginesHeader(1) shouldBe "Pinned Engines (1)"
         formatPinnedEnginesHeader(4) shouldBe "Pinned Engines (4)"
         formatPinnedEnginesHeader(12) shouldBe "Pinned Engines (12)"
-    }
-
-    @Test
-    fun `source metadata typography formats dot-separated pinned tags`() {
-        formatSourceMetadata("en", "1.4.2") shouldBe "Pinned • EN • v1.4.2"
-        formatSourceMetadata("en", "v1.4.2") shouldBe "Pinned • EN • v1.4.2"
-        formatSourceMetadata("ja", "2.0.0") shouldBe "Pinned • JA • v2.0.0"
-        formatSourceMetadata("all", "1.0.0") shouldBe "Pinned • Multi • v1.0.0"
-
-        formatSourceMetadata("en", null) shouldBe "Pinned • EN"
-        formatSourceMetadata(null, "1.4.2") shouldBe "Pinned • v1.4.2"
-        formatSourceMetadata(null, null) shouldBe "Pinned"
-
-        formatSourceMetadata("en", "1.4.2", isPinned = false) shouldBe "EN • v1.4.2"
-        formatSourceMetadata("en", null, isPinned = false) shouldBe "EN"
-        formatSourceMetadata(null, "1.4.2", isPinned = false) shouldBe "v1.4.2"
-        formatSourceMetadata(null, null, isPinned = false) shouldBe ""
     }
 
     @Test

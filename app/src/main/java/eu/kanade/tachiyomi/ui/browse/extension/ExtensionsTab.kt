@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.ExtensionScreen
+import eu.kanade.presentation.browse.isHttpWebUrl
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
@@ -90,10 +91,10 @@ fun extensionsTab(
                     onClickItemCancel = extensionsViewModel::cancelInstallUpdateExtension,
                     onClickUpdateAll = extensionsViewModel::updateAllExtensions,
                     onOpenWebView = { extension ->
-                        extension.sources.getOrNull(0)?.let {
+                        extension.sources.getOrNull(0)?.takeIf { isHttpWebUrl(it.baseUrl) }?.let {
                             navigator.push(
                                 WebViewScreen(
-                                    url = it.baseUrl,
+                                    url = it.baseUrl.trim(),
                                     initialTitle = it.name,
                                     sourceId = it.id,
                                 ),
@@ -101,13 +102,15 @@ fun extensionsTab(
                         }
                     },
                     onOpenSourceWebView = { source ->
-                        navigator.push(
-                            WebViewScreen(
-                                url = source.baseUrl,
-                                initialTitle = source.name,
-                                sourceId = source.id,
-                            ),
-                        )
+                        if (isHttpWebUrl(source.baseUrl)) {
+                            navigator.push(
+                                WebViewScreen(
+                                    url = source.baseUrl.trim(),
+                                    initialTitle = source.name,
+                                    sourceId = source.id,
+                                ),
+                            )
+                        }
                     },
                     onInstallExtension = extensionsViewModel::installExtension,
                     onOpenExtension = { navigator.push(ExtensionDetailsScreen(it.pkgName)) },

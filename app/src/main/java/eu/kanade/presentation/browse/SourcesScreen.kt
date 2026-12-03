@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,17 +33,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BentoCard
-import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoCardIconWell
+import eu.kanade.presentation.browse.components.BentoCircularActionButton
+import eu.kanade.presentation.browse.components.BentoFilterChip
+import eu.kanade.presentation.browse.components.BentoFilterRail
+import eu.kanade.presentation.browse.components.BentoSheetBadgePill
+import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
 import eu.kanade.presentation.browse.components.SourceIcon
+import eu.kanade.presentation.browse.components.formatVersionTag
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.util.ProvideCascadeScrollDirection
 import eu.kanade.presentation.util.cascadeItemMotion
@@ -81,9 +83,7 @@ fun isPinnedSource(source: Source): Boolean {
 data class SourcesPartition(
     val pinned: List<Source>,
     val catalog: List<Source>,
-) {
-    val unpinned: List<Source> get() = catalog
-}
+)
 
 fun partitionSources(sources: List<Source>): SourcesPartition {
     val (pinned, catalog) = sources.partition { isPinnedSource(it) }
@@ -108,35 +108,7 @@ fun formatSourceLanguage(lang: String?, localizedFallback: String? = null): Stri
     }
 }
 
-fun formatSourceVersion(versionName: String?): String? {
-    if (versionName.isNullOrBlank()) return null
-    val trimmed = versionName.trim()
-    return if (trimmed.startsWith("v", ignoreCase = true)) {
-        trimmed
-    } else {
-        "v$trimmed"
-    }
-}
-
-fun formatSourceMetadata(
-    lang: String?,
-    version: String?,
-    isPinned: Boolean = true,
-): String {
-    return buildList {
-        if (isPinned) {
-            add("Pinned")
-        }
-        val langTag = formatSourceLanguage(lang)
-        if (langTag != null) {
-            add(langTag)
-        }
-        val versionTag = formatSourceVersion(version)
-        if (versionTag != null) {
-            add(versionTag)
-        }
-    }.joinToString(" • ")
-}
+fun formatSourceVersion(versionName: String?): String? = formatVersionTag(versionName)
 
 fun groupSourcesByLanguage(sources: List<Source>): Map<String, List<Source>> {
     val comparator = Comparator<String> { d1, d2 ->
@@ -154,12 +126,6 @@ fun groupSourcesByLanguage(sources: List<Source>): Map<String, List<Source>> {
     return sources.groupByTo(map) { it.lang }
 }
 
-data class SourceFilterChip(
-    val id: String,
-    val label: String,
-    val count: Int,
-)
-
 const val SOURCE_FILTER_ALL = "all"
 const val SOURCE_FILTER_PINNED = "pinned"
 const val SOURCE_FILTER_LAST_USED = "last_used"
@@ -168,11 +134,11 @@ fun buildSourceFilterChips(
     sources: List<Source>,
     context: Context? = null,
     languageNameResolver: (String) -> String = { it },
-): List<SourceFilterChip> {
-    val chips = mutableListOf<SourceFilterChip>()
+): List<BentoFilterChip> {
+    val chips = mutableListOf<BentoFilterChip>()
 
     chips.add(
-        SourceFilterChip(
+        BentoFilterChip(
             id = SOURCE_FILTER_ALL,
             label = "All (${sources.size})",
             count = sources.size,
@@ -182,7 +148,7 @@ fun buildSourceFilterChips(
     val pinnedCount = sources.count { isPinnedSource(it) }
     if (pinnedCount > 0) {
         chips.add(
-            SourceFilterChip(
+            BentoFilterChip(
                 id = SOURCE_FILTER_PINNED,
                 label = "Pinned ($pinnedCount)",
                 count = pinnedCount,
@@ -193,7 +159,7 @@ fun buildSourceFilterChips(
     val lastUsedCount = sources.count { it.isUsedLast }
     if (lastUsedCount > 0) {
         chips.add(
-            SourceFilterChip(
+            BentoFilterChip(
                 id = SOURCE_FILTER_LAST_USED,
                 label = "Last Used ($lastUsedCount)",
                 count = lastUsedCount,
@@ -217,7 +183,7 @@ fun buildSourceFilterChips(
         }
         val id = if (isMulti) "lang-multi" else "lang-${lang.lowercase(Locale.ROOT)}"
         chips.add(
-            SourceFilterChip(
+            BentoFilterChip(
                 id = id,
                 label = "$displayName (${langSources.size})",
                 count = langSources.size,
@@ -248,7 +214,6 @@ fun filterSources(
     }
 }
 
-private val SourcePillShape = RoundedCornerShape(9999.dp)
 private val SourcePinnedBorder = BorderStroke(1.dp, Color(0x40D2BD93))
 private val SourceDisableBorder = BorderStroke(1.dp, Color(0x40C99A90))
 
@@ -380,7 +345,8 @@ fun SourcesScreen(
         )
         else -> {
             val context = LocalContext.current
-            val loadedExtensions by context.appGraph.extensionManager.loadedExtensionsFlow.collectAsState(
+            val extensionManager = remember { runCatching { context.appGraph.extensionManager }.getOrNull() }
+            val loadedExtensions by (extensionManager?.loadedExtensionsFlow ?: emptyFlow()).collectAsState(
                 initial = emptyList(),
             )
             val sourceVersions = remember(loadedExtensions) {
@@ -436,7 +402,7 @@ fun SourcesScreen(
                             contentType = "filter-rail",
                             key = "source-filter-rail",
                         ) {
-                            SourcesFilterRail(
+                            BentoFilterRail(
                                 chips = filterChips,
                                 selectedFilterId = effectiveFilterId,
                                 onSelectFilter = { selectedFilterId = it.id },
@@ -500,43 +466,6 @@ private fun LazyListScope.bentoSourceSection(
             }
             if (row.size == 1) {
                 Spacer(modifier = Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun SourcesFilterRail(
-    chips: List<SourceFilterChip>,
-    selectedFilterId: String,
-    onSelectFilter: (SourceFilterChip) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(
-            items = chips,
-            key = { it.id },
-        ) { chip ->
-            val isSelected = chip.id == selectedFilterId
-            Surface(
-                onClick = { onSelectFilter(chip) },
-                shape = SourcePillShape,
-                color = if (isSelected) Color(0xFFF2F1EC) else Color(0x0AFFFFFF),
-                border = if (isSelected) null else BorderStroke(1.dp, Color(0x12FFFFFF)),
-            ) {
-                Text(
-                    text = chip.label,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (isSelected) Color(0xFF0A0A0B) else Color(0xFF8A8C92),
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
             }
         }
     }
@@ -636,36 +565,27 @@ private fun BentoSourceCard(
         },
         action = {
             if (isPinned && source.supportsLatest) {
-                BentoCardActionContainer(
+                BentoCircularActionButton(
+                    icon = MaterialSymbols.Rounded.Verified,
+                    contentDescription = stringResource(MR.strings.latest),
                     onClick = { onClickItem(source, Listing.Latest) },
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Verified,
-                        contentDescription = stringResource(MR.strings.latest),
-                        modifier = Modifier.size(15.dp),
-                        tint = Color(0xFFF2F1EC),
-                    )
-                }
+                )
             } else {
-                BentoCardActionContainer(
-                    onClick = { onClickPin(source) },
-                    color = if (isPinned) Color(0x1FD2BD93) else BentoCardDefaults.ActionContainerColor,
-                    border = if (isPinned) SourcePinnedBorder else BentoCardDefaults.ActionContainerBorder,
-                ) {
-                    val pinIcon = if (isPinned) {
-                        MaterialSymbols.RoundedFilled.Keep
-                    } else {
-                        MaterialSymbols.Rounded.Keep
-                    }
-                    Icon(
-                        imageVector = pinIcon,
-                        contentDescription = stringResource(
-                            if (isPinned) MR.strings.action_unpin else MR.strings.action_pin,
-                        ),
-                        modifier = Modifier.size(15.dp),
-                        tint = if (isPinned) Color(0xFFD2BD93) else Color(0xFF8A8C92),
-                    )
+                val pinIcon = if (isPinned) {
+                    MaterialSymbols.RoundedFilled.Keep
+                } else {
+                    MaterialSymbols.Rounded.Keep
                 }
+                BentoCircularActionButton(
+                    icon = pinIcon,
+                    contentDescription = stringResource(
+                        if (isPinned) MR.strings.action_unpin else MR.strings.action_pin,
+                    ),
+                    onClick = { onClickPin(source) },
+                    tint = if (isPinned) Color(0xFFD2BD93) else Color(0xFF8A8C92),
+                    containerColor = if (isPinned) Color(0x1FD2BD93) else BentoCardDefaults.ActionContainerColor,
+                    border = if (isPinned) SourcePinnedBorder else BentoCardDefaults.ActionContainerBorder,
+                )
             }
         },
         title = {
@@ -829,7 +749,7 @@ fun SourceOptionsDialog(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (langCode != null) {
-                        SourceSheetBadgePill(
+                        BentoSheetBadgePill(
                             text = langCode,
                             containerColor = Color(0x0AFFFFFF),
                             contentColor = Color(0xFF8A8C92),
@@ -837,7 +757,7 @@ fun SourceOptionsDialog(
                         )
                     }
                     if (versionTag != null) {
-                        SourceSheetBadgePill(
+                        BentoSheetBadgePill(
                             text = versionTag,
                             containerColor = Color(0x0AFFFFFF),
                             contentColor = Color(0xFF8A8C92),
@@ -845,7 +765,7 @@ fun SourceOptionsDialog(
                         )
                     }
                     if (isPinned) {
-                        SourceSheetBadgePill(
+                        BentoSheetBadgePill(
                             text = stringResource(MR.strings.pinned_sources),
                             containerColor = Color(0x1FD2BD93),
                             contentColor = Color(0xFFD2BD93),
@@ -853,7 +773,7 @@ fun SourceOptionsDialog(
                         )
                     }
                     if (source.isUsedLast) {
-                        SourceSheetBadgePill(
+                        BentoSheetBadgePill(
                             text = stringResource(MR.strings.last_used_source),
                             containerColor = Color(0x1FA9BFA9),
                             contentColor = Color(0xFFA9BFA9),
@@ -872,7 +792,7 @@ fun SourceOptionsDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (onClickPopular != null) {
-                            SourceSheetButton(
+                            BentoSheetButton(
                                 text = "Browse Popular",
                                 onClick = onClickPopular,
                                 containerColor = Color(0xFFF2F1EC),
@@ -882,7 +802,7 @@ fun SourceOptionsDialog(
                             )
                         }
                         if (showLatest) {
-                            SourceSheetButton(
+                            BentoSheetButton(
                                 text = "Browse Latest",
                                 onClick = onClickLatest,
                                 containerColor = Color(0xFF17181C),
@@ -905,7 +825,7 @@ fun SourceOptionsDialog(
                     } else {
                         MaterialSymbols.Rounded.Keep
                     }
-                    SourceSheetButton(
+                    BentoSheetButton(
                         text = stringResource(if (isPinned) MR.strings.action_unpin else MR.strings.action_pin),
                         onClick = onClickPin,
                         containerColor = if (isPinned) Color(0x1FD2BD93) else Color(0xFF17181C),
@@ -919,7 +839,7 @@ fun SourceOptionsDialog(
                         modifier = Modifier.weight(1f),
                     )
                     if (!isLocal) {
-                        SourceSheetButton(
+                        BentoSheetButton(
                             text = stringResource(MR.strings.action_disable),
                             onClick = onClickDisable,
                             containerColor = Color(0x21C99A90),
@@ -931,76 +851,6 @@ fun SourceOptionsDialog(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SourceSheetBadgePill(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    border: Color? = null,
-) {
-    Surface(
-        shape = SourcePillShape,
-        color = containerColor,
-        border = border?.let { BorderStroke(1.dp, it) },
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = contentColor,
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-            ),
-        )
-    }
-}
-
-@Composable
-private fun SourceSheetButton(
-    text: String,
-    onClick: () -> Unit,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-    border: BorderStroke? = null,
-    leadingIcon: ImageVector? = null,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        border = border,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = contentColor,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            Text(
-                text = text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    color = contentColor,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
         }
     }
 }

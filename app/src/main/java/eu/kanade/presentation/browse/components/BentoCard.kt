@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +57,7 @@ object BentoCardDefaults {
 
     val FooterDividerColor = Color(0x0AFFFFFF)
     val FooterDividerThickness = 1.dp
+    val PillShape = RoundedCornerShape(9999.dp)
 
     fun border(hasUpdate: Boolean): BorderStroke = BorderStroke(
         width = 1.dp,
@@ -196,54 +203,146 @@ fun BentoCard(
 }
 
 @Composable
-fun BentoCard(
-    title: String,
+fun BentoCircularActionButton(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    onClick: (() -> Unit)? = null,
-    onLongClick: (() -> Unit)? = null,
-    hasUpdate: Boolean = false,
-    icon: @Composable () -> Unit = {},
-    action: @Composable () -> Unit = {},
-    metadata: (@Composable () -> Unit)? = null,
-    content: (@Composable ColumnScope.() -> Unit)? = null,
-    footer: (@Composable RowScope.() -> Unit)? = null,
+    tint: Color = Color(0xFFF2F1EC),
+    containerColor: Color = BentoCardDefaults.ActionContainerColor,
+    border: BorderStroke? = BentoCardDefaults.ActionContainerBorder,
 ) {
-    BentoCard(
+    BentoCardActionContainer(
         modifier = modifier,
         onClick = onClick,
-        onLongClick = onLongClick,
-        hasUpdate = hasUpdate,
-        icon = icon,
-        action = action,
-        title = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = Color(0xFFF4F4F2),
-                    fontWeight = FontWeight.SemiBold,
-                ),
-            )
-        },
-        subtitle = {
-            if (subtitle != null) {
+        color = containerColor,
+        border = border,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(15.dp),
+            tint = tint,
+        )
+    }
+}
+
+data class BentoFilterChip(
+    val id: String,
+    val label: String,
+    val count: Int,
+)
+
+@Composable
+fun BentoFilterRail(
+    chips: List<BentoFilterChip>,
+    selectedFilterId: String,
+    onSelectFilter: (BentoFilterChip) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(
+            items = chips,
+            key = { it.id },
+        ) { chip ->
+            val isSelected = chip.id == selectedFilterId
+            Surface(
+                onClick = { onSelectFilter(chip) },
+                shape = BentoCardDefaults.PillShape,
+                color = if (isSelected) Color(0xFFF2F1EC) else Color(0x0AFFFFFF),
+                border = if (isSelected) null else BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
+            ) {
                 Text(
-                    text = subtitle,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color(0xFF8A8C92),
+                    text = chip.label,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = if (isSelected) Color(0xFF0A0A0B) else Color(0xFF8A8C92),
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         fontFeatureSettings = "tnum",
                     ),
                 )
             }
-            if (metadata != null) {
-                metadata()
+        }
+    }
+}
+
+@Composable
+fun BentoSheetBadgePill(
+    text: String,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    border: Color? = null,
+) {
+    Surface(
+        modifier = modifier,
+        shape = BentoCardDefaults.PillShape,
+        color = containerColor,
+        border = border?.let { BorderStroke(1.dp, it) },
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelSmall.copy(
+                color = contentColor,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum",
+            ),
+        )
+    }
+}
+
+@Composable
+fun BentoSheetButton(
+    text: String,
+    onClick: () -> Unit,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    border: BorderStroke? = null,
+    leadingIcon: ImageVector? = null,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = containerColor,
+        border = border,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = contentColor,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
             }
-        },
-        content = content,
-        footer = footer,
-    )
+            Text(
+                text = text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = contentColor,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+            )
+        }
+    }
+}
+
+fun formatVersionTag(rawVersion: String?): String? {
+    val trimmed = rawVersion?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return if (trimmed.startsWith("v", ignoreCase = true)) trimmed else "v$trimmed"
 }
