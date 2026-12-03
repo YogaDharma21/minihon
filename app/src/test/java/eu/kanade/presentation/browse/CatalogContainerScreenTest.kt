@@ -338,4 +338,39 @@ class CatalogContainerScreenTest {
             "lang-en",
         )
     }
+
+    @Test
+    fun `extractSourceHost strips www and handles invalid or blank urls`() {
+        extractSourceHost("https://www.mangadex.org/title/1") shouldBe "mangadex.org"
+        extractSourceHost("http://sub.example.com:8080/path") shouldBe "sub.example.com"
+        extractSourceHost("  ") shouldBe null
+        extractSourceHost(null) shouldBe null
+    }
+
+    @Test
+    fun `formatExtensionSublabel prioritizes notLoaded reason, multi-source count, then host and lang`() {
+        formatExtensionSublabel("Untrusted", 3, "example.com", "EN") shouldBe "Untrusted"
+        formatExtensionSublabel(null, 3, "example.com", "Multi") shouldBe "3 sources · Multi"
+        formatExtensionSublabel(null, 2, "example.com", null) shouldBe "2 sources"
+        formatExtensionSublabel(null, 1, "mangadex.org", "EN") shouldBe "mangadex.org · EN"
+        formatExtensionSublabel(null, 1, null, "EN") shouldBe "EN"
+        formatExtensionSublabel(null, 0, null, null) shouldBe null
+    }
+
+    @Test
+    fun `formatUpdatesReadyBanner handles singular and plural counts`() {
+        formatUpdatesReadyBanner(1) shouldBe "1 update ready"
+        formatUpdatesReadyBanner(3) shouldBe "3 updates ready"
+    }
+
+    @Test
+    fun `resolveLiveExtensionItem finds direct pkgName match and installed transition from split available pkgName`() {
+        val avail = createAvailable("MangaDex", "eu.kanade.tachiyomi.en.mangadex-12345", "en")
+        val installed = createInstalled("MangaDex", "eu.kanade.tachiyomi.en.mangadex")
+
+        resolveLiveExtensionItem(listOf(avail), "eu.kanade.tachiyomi.en.mangadex-12345") shouldBe avail
+        resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.mangadex-12345") shouldBe installed
+        resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.other") shouldBe null
+        resolveLiveExtensionItem(listOf(installed), null) shouldBe null
+    }
 }

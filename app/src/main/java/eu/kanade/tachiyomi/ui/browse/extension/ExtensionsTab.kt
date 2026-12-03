@@ -100,6 +100,15 @@ fun extensionsTab(
                             )
                         }
                     },
+                    onOpenSourceWebView = { source ->
+                        navigator.push(
+                            WebViewScreen(
+                                url = source.baseUrl,
+                                initialTitle = source.name,
+                                sourceId = source.id,
+                            ),
+                        )
+                    },
                     onInstallExtension = extensionsViewModel::installExtension,
                     onOpenExtension = { navigator.push(ExtensionDetailsScreen(it.pkgName)) },
                     onTrustExtension = { extensionsViewModel.trustExtension(it) },
