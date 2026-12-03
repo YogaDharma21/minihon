@@ -1,6 +1,12 @@
 package eu.kanade.presentation.reader.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -8,6 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.manga.model.readerOrientation
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
@@ -19,7 +28,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.HeadingItem
 import tachiyomi.presentation.core.components.SettingsChipRow
+import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.components.SliderItem
+import tachiyomi.presentation.core.components.material.IconToggleButton
+import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import java.text.NumberFormat
@@ -35,26 +47,16 @@ internal fun ColumnScope.ReadingModePage(viewModel: ReaderSettingsViewModel) {
     HeadingItem(MR.strings.pref_category_for_this_series)
     val manga by viewModel.mangaFlow.collectAsState()
     val readingMode = remember(manga) { ReadingMode.fromPreference(manga?.readingMode?.toInt()) }
-    SettingsChipRow(MR.strings.pref_category_reading_mode) {
-        ReadingMode.entries.map {
-            FilterChip(
-                selected = it == readingMode,
-                onClick = { viewModel.setReadingMode(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
+    ReadingModeGrid(
+        selected = readingMode,
+        onSelect = viewModel::setReadingMode,
+    )
 
     val orientation = remember(manga) { ReaderOrientation.fromPreference(manga?.readerOrientation?.toInt()) }
-    SettingsChipRow(MR.strings.rotation_type) {
-        ReaderOrientation.entries.map {
-            FilterChip(
-                selected = it == orientation,
-                onClick = { viewModel.setOrientation(it) },
-                label = { Text(stringResource(it.stringRes)) },
-            )
-        }
-    }
+    ReaderOrientationGrid(
+        selected = orientation,
+        onSelect = viewModel::setOrientation,
+    )
 
     val resolvedReadingMode by viewModel.readingMode.collectAsState()
     if (resolvedReadingMode.type is ReadingMode.ViewerType.Webtoon) {
@@ -234,6 +236,88 @@ internal fun TapZonesItems(
                     onClick = { onSelectInvertMode(it) },
                     label = { Text(stringResource(it.titleRes)) },
                 )
+            }
+        }
+    }
+}
+
+internal fun <T> chunkReaderGridRows(items: List<T>): List<List<T>> = items.chunked(2)
+
+@Composable
+internal fun ReadingModeGrid(
+    selected: ReadingMode,
+    onSelect: (ReadingMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ReaderOptionIconGrid(
+        labelRes = MR.strings.pref_category_reading_mode,
+        items = ReadingMode.entries,
+        selected = selected,
+        onSelect = onSelect,
+        icon = { it.icon },
+        label = { stringResource(it.stringRes) },
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun ReaderOrientationGrid(
+    selected: ReaderOrientation,
+    onSelect: (ReaderOrientation) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ReaderOptionIconGrid(
+        labelRes = MR.strings.rotation_type,
+        items = ReaderOrientation.entries,
+        selected = selected,
+        onSelect = onSelect,
+        icon = { it.icon },
+        label = { stringResource(it.stringRes) },
+        modifier = modifier,
+    )
+}
+
+// Non-lazy 2-column grid avoids nested vertical scrolling crashes inside ReaderSettingsDialog.
+@Composable
+internal fun <T> ReaderOptionIconGrid(
+    labelRes: StringResource,
+    items: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    icon: (T) -> ImageVector,
+    label: @Composable (T) -> String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        HeadingItem(labelRes)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = SettingsItemsPaddings.Horizontal,
+                    end = SettingsItemsPaddings.Horizontal,
+                    bottom = SettingsItemsPaddings.Vertical,
+                ),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        ) {
+            chunkReaderGridRows(items).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                ) {
+                    rowItems.forEach { item ->
+                        IconToggleButton(
+                            checked = item == selected,
+                            onCheckedChange = { onSelect(item) },
+                            imageVector = icon(item),
+                            title = label(item),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (rowItems.size == 1) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }

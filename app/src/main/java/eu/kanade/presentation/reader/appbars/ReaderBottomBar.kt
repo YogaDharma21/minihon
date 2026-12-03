@@ -16,17 +16,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
-import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
 import mihon.icons.materialsymbols.rounded.Settings
@@ -35,10 +38,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun ReaderBottomBar(
-    readingMode: ReadingMode,
-    onClickDisplayLayout: () -> Unit,
     onClickSettings: () -> Unit,
     onClickChapterList: (() -> Unit)? = null,
+    onOpenInWebView: (() -> Unit)? = null,
+    onOpenInBrowser: (() -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
     chapterNavigatorType: ChapterNavigatorType = ChapterNavigatorType.HORIZONTAL_LTR,
     onNextChapter: () -> Unit = {},
     enabledNext: Boolean = false,
@@ -50,6 +54,15 @@ fun ReaderBottomBar(
     onPageIndexChangeFinished: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val overflowActions = buildReaderOverflowActions(
+        onOpenInWebView = onOpenInWebView,
+        onOpenInBrowser = onOpenInBrowser,
+        onShare = onShare,
+        webViewTitle = stringResource(MR.strings.action_open_in_web_view),
+        browserTitle = stringResource(MR.strings.action_open_in_browser),
+        shareTitle = stringResource(MR.strings.action_share),
+    )
+
     if (chapterNavigatorType.isHorizontal()) {
         Box(
             modifier = modifier
@@ -98,31 +111,11 @@ fun ReaderBottomBar(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        if (onClickChapterList != null) {
-                            IconButton(onClick = onClickChapterList) {
-                                Icon(
-                                    imageVector = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
-                                    contentDescription = stringResource(MR.strings.chapters),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        IconButton(onClick = onClickDisplayLayout) {
-                            Icon(
-                                imageVector = readingMode.icon,
-                                contentDescription = stringResource(MR.strings.pref_category_display),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        IconButton(onClick = onClickSettings) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Settings,
-                                contentDescription = stringResource(MR.strings.action_settings),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        ReaderBottomBarActions(
+                            onClickChapterList = onClickChapterList,
+                            onClickSettings = onClickSettings,
+                            overflowActions = overflowActions,
+                        )
                     }
                 }
             }
@@ -148,33 +141,80 @@ fun ReaderBottomBar(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (onClickChapterList != null) {
-                        IconButton(onClick = onClickChapterList) {
-                            Icon(
-                                imageVector = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
-                                contentDescription = stringResource(MR.strings.chapters),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = onClickDisplayLayout) {
-                        Icon(
-                            imageVector = readingMode.icon,
-                            contentDescription = stringResource(MR.strings.pref_category_display),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    IconButton(onClick = onClickSettings) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Settings,
-                            contentDescription = stringResource(MR.strings.action_settings),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    ReaderBottomBarActions(
+                        onClickChapterList = onClickChapterList,
+                        onClickSettings = onClickSettings,
+                        overflowActions = overflowActions,
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReaderBottomBarActions(
+    onClickChapterList: (() -> Unit)?,
+    onClickSettings: () -> Unit,
+    overflowActions: List<AppBar.OverflowAction>,
+) {
+    if (onClickChapterList != null) {
+        IconButton(onClick = onClickChapterList) {
+            Icon(
+                imageVector = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
+                contentDescription = stringResource(MR.strings.chapters),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    IconButton(onClick = onClickSettings) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.Settings,
+            contentDescription = stringResource(MR.strings.action_settings),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    if (overflowActions.isNotEmpty()) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+        ) {
+            AppBarActions(actions = overflowActions)
+        }
+    }
+}
+
+internal fun buildReaderOverflowActions(
+    onOpenInWebView: (() -> Unit)?,
+    onOpenInBrowser: (() -> Unit)?,
+    onShare: (() -> Unit)?,
+    webViewTitle: String,
+    browserTitle: String,
+    shareTitle: String,
+): List<AppBar.OverflowAction> = buildList {
+    onOpenInWebView?.let {
+        add(
+            AppBar.OverflowAction(
+                title = webViewTitle,
+                onClick = it,
+            ),
+        )
+    }
+    onOpenInBrowser?.let {
+        add(
+            AppBar.OverflowAction(
+                title = browserTitle,
+                onClick = it,
+            ),
+        )
+    }
+    onShare?.let {
+        add(
+            AppBar.OverflowAction(
+                title = shareTitle,
+                onClick = it,
+            ),
+        )
     }
 }

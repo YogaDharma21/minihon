@@ -69,7 +69,6 @@ import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderChapterListSheet
 import eu.kanade.presentation.reader.ReaderContentOverlay
-import eu.kanade.presentation.reader.ReaderDisplayLayoutDialog
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
@@ -289,33 +288,6 @@ class ReaderActivity : BaseActivity() {
                         onShowMenus = { setMenuVisibility(true) },
                         onHideMenus = { setMenuVisibility(false) },
                         viewModel = settingsViewModel,
-                    )
-                }
-                is ReaderViewModel.Dialog.DisplayLayout -> {
-                    val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
-                    val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
-                    val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
-                    val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
-
-                    ReaderDisplayLayoutDialog(
-                        onDismissRequest = onDismissRequest,
-                        viewModel = settingsViewModel,
-                        cropEnabled = cropEnabled,
-                        onToggleCropBorder = {
-                            val enabled = viewModel.toggleCropBorders()
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
-                        },
-                        onChangeReadingModeString = { stringRes ->
-                            menuToggleToast?.cancel()
-                            if (!readerPreferences.showReadingMode.get()) {
-                                menuToggleToast = toast(stringRes)
-                            }
-                        },
-                        onChangeOrientationString = { stringRes ->
-                            menuToggleToast?.cancel()
-                            menuToggleToast = toast(stringRes)
-                        },
                     )
                 }
                 is ReaderViewModel.Dialog.ReadingModeSelect -> {
@@ -598,11 +570,6 @@ class ReaderActivity : BaseActivity() {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
-        val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
-        val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
-        val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
-        val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
-
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
         val verticalNavigator = verticalNavigatorModes.contains(readingMode)
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
@@ -650,10 +617,6 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = false
             },
 
-            readingMode = ReadingMode.fromPreference(
-                viewModel.getMangaReadingMode(resolveDefault = false),
-            ),
-            onClickDisplayLayout = viewModel::openDisplayLayoutDialog,
             onClickSettings = viewModel::openSettingsDialog,
         )
     }
