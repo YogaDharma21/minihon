@@ -650,10 +650,6 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = false
             },
 
-            readingMode = ReadingMode.fromPreference(
-                viewModel.getMangaReadingMode(resolveDefault = false),
-            ),
-            onClickDisplayLayout = viewModel::openDisplayLayoutDialog,
             onClickSettings = viewModel::openSettingsDialog,
         )
     }
