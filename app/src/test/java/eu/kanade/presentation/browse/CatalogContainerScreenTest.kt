@@ -69,16 +69,71 @@ class CatalogContainerScreenTest {
         return ExtensionUiModel.Item(ext, InstallStep.Idle)
     }
 
-    @Test
-    fun `formatCatalogMetadata joins provenance lang and version with dots`() {
-        formatCatalogMetadata("Keiyoushi", "EN", "v1.4.2") shouldBe "Keiyoushi • EN • v1.4.2"
-        formatCatalogMetadata("Official", null, "v2.0") shouldBe "Official • v2.0"
-        formatCatalogMetadata("Official", "Multi", null) shouldBe "Official • Multi"
-        formatCatalogMetadata("", "EN", "v1.0") shouldBe "EN • v1.0"
+    private fun createNotLoaded(
+        name: String,
+        pkgName: String,
+        lang: String? = "en",
+        hasUpdate: Boolean = false,
+    ): ExtensionUiModel.Item {
+        val ext = Extension.NotLoaded(
+            name = name,
+            pkgName = pkgName,
+            versionName = "1.0.0",
+            versionCode = 1L,
+            isShared = false,
+            contentWarning = ContentWarning.SAFE,
+            signatures = listOf("key123"),
+            lang = lang,
+            hasUpdate = hasUpdate,
+            store = testStore,
+            reason = Extension.NotLoaded.Reason.Untrusted("key123"),
+        )
+        return ExtensionUiModel.Item(ext, InstallStep.Idle)
     }
 
     @Test
-    fun `buildExtensionFilterChips creates all, updates, language, and 18+ chips`() {
+    fun `extensionSourceDotCount clamps multi-source counts between 0 and 5`() {
+        extensionSourceDotCount(-1) shouldBe 0
+        extensionSourceDotCount(0) shouldBe 0
+        extensionSourceDotCount(1) shouldBe 0
+        extensionSourceDotCount(2) shouldBe 2
+        extensionSourceDotCount(4) shouldBe 4
+        extensionSourceDotCount(5) shouldBe 5
+        extensionSourceDotCount(12) shouldBe 5
+    }
+
+    @Test
+    fun `resolveExtensionLangLabel handles NotLoaded with null lang without throwing`() {
+        val notLoadedNullLang = createNotLoaded("Broken", "pkg.null", lang = null).extension
+        val notLoadedEn = createNotLoaded("BrokenEn", "pkg.en", lang = "en").extension
+        val notLoadedAll = createNotLoaded("BrokenMulti", "pkg.all", lang = "all").extension
+        val notLoadedLong = createNotLoaded("BrokenLong", "pkg.zh", lang = "zh-Hans").extension
+
+        resolveExtensionLangLabel(notLoadedNullLang) shouldBe null
+        resolveExtensionLangLabel(notLoadedEn) shouldBe "EN"
+        resolveExtensionLangLabel(notLoadedAll) shouldBe "Multi"
+        resolveExtensionLangLabel(notLoadedLong) { "Chinese (Simplified)" } shouldBe "Chinese (Simplified)"
+    }
+
+    @Test
+    fun `isHttpWebUrl accepts http and https urls case-insensitively and rejects others`() {
+        isHttpWebUrl("https://mangadex.org") shouldBe true
+        isHttpWebUrl("http://example.com/path") shouldBe true
+        isHttpWebUrl("  HTTPS://EXAMPLE.COM  ") shouldBe true
+        isHttpWebUrl("Http://localhost:8080") shouldBe true
+
+        isHttpWebUrl(null) shouldBe false
+        isHttpWebUrl("") shouldBe false
+        isHttpWebUrl("   ") shouldBe false
+        isHttpWebUrl("javascript:alert(1)") shouldBe false
+        isHttpWebUrl("file:///etc/passwd") shouldBe false
+        isHttpWebUrl("ftp://example.com") shouldBe false
+        isHttpWebUrl("intent://example.com") shouldBe false
+        isHttpWebUrl("example.com") shouldBe false
+    }
+
+    @Test
+    fun `buildExtensionFilterChips creates all, installed, attention, language, and 18+ chips`() {
         val multiItem = createAvailable("MangaDex", "dex", "all")
         val enSafeItem = createAvailable("ReadManga", "rm", "en", ContentWarning.SAFE)
         val enNsfwItem = createAvailable("AdultManga", "am", "en", ContentWarning.NSFW)
@@ -91,11 +146,22 @@ class CatalogContainerScreenTest {
         val chips = buildExtensionFilterChips(
             catalogEntries = catalogEntries,
             updatesCount = 2,
+            installedCount = 4,
+            notLoadedCount = 1,
         )
 
+        chips.map { it.id } shouldContainExactly listOf(
+            FILTER_ALL,
+            FILTER_INSTALLED,
+            FILTER_ATTENTION,
+            "lang-multi",
+            "lang-en",
+            FILTER_NSFW,
+        )
         chips.map { it.label } shouldContainExactly listOf(
-            "All (3)",
-            "Updates (2)",
+            "All (8)",
+            "Installed (4)",
+            "Attention (3)",
             "Multi (1)",
             "English (2)",
             "18+ (1)",
@@ -103,7 +169,7 @@ class CatalogContainerScreenTest {
     }
 
     @Test
-    fun `buildExtensionFilterChips omits updates and 18+ when counts are zero`() {
+    fun `buildExtensionFilterChips omits installed, attention, and 18+ when counts are zero`() {
         val enSafeItem = createAvailable("ReadManga", "rm", "en", ContentWarning.SAFE)
 
         val catalogEntries = mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(
@@ -188,6 +254,35 @@ class CatalogContainerScreenTest {
     }
 
     @Test
+    fun `filterCatalogEntries handles FILTER_INSTALLED and FILTER_ATTENTION`() {
+        val installedItem = createInstalled("LoadedExt", "ld1")
+        val updateItem = createInstalled("UpdateExt", "up1", hasUpdate = true)
+        val notLoadedItem = createNotLoaded("UntrustedExt", "nl1")
+        val availItem = createAvailable("AvailExt", "av1", "en")
+
+        val entries = mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(
+            ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded) to listOf(notLoadedItem),
+            ExtensionUiModel.Header.Text("English") to listOf(availItem),
+        )
+
+        val installedFiltered = filterCatalogEntries(
+            catalogEntries = entries,
+            selectedFilterId = FILTER_INSTALLED,
+            installedItems = listOf(installedItem, updateItem),
+        )
+        installedFiltered.keys.single() shouldBe ExtensionUiModel.Header.Resource(MR.strings.ext_installed)
+        installedFiltered.values.single() shouldContainExactly listOf(installedItem, updateItem)
+
+        val attentionFiltered = filterCatalogEntries(
+            catalogEntries = entries,
+            selectedFilterId = FILTER_ATTENTION,
+            updateItems = listOf(updateItem),
+        )
+        attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending)] shouldBe listOf(updateItem)
+        attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded)] shouldBe listOf(notLoadedItem)
+    }
+
+    @Test
     fun `formatRepoProvenance respects badge label over store name and defaults to Official`() {
         formatRepoProvenance("KEI", "Keiyoushi") shouldBe "KEI"
         formatRepoProvenance("", "Keiyoushi") shouldBe "Keiyoushi"
@@ -241,5 +336,40 @@ class CatalogContainerScreenTest {
             FILTER_ALL,
             "lang-en",
         )
+    }
+
+    @Test
+    fun `extractSourceHost strips www and handles invalid or blank urls`() {
+        extractSourceHost("https://www.mangadex.org/title/1") shouldBe "mangadex.org"
+        extractSourceHost("http://sub.example.com:8080/path") shouldBe "sub.example.com"
+        extractSourceHost("  ") shouldBe null
+        extractSourceHost(null) shouldBe null
+    }
+
+    @Test
+    fun `formatExtensionSublabel prioritizes notLoaded reason, multi-source count, then host and lang`() {
+        formatExtensionSublabel("Untrusted", 3, "example.com", "EN") shouldBe "Untrusted"
+        formatExtensionSublabel(null, 3, "example.com", "Multi") shouldBe "3 sources · Multi"
+        formatExtensionSublabel(null, 2, "example.com", null) shouldBe "2 sources"
+        formatExtensionSublabel(null, 1, "mangadex.org", "EN") shouldBe "mangadex.org · EN"
+        formatExtensionSublabel(null, 1, null, "EN") shouldBe "EN"
+        formatExtensionSublabel(null, 0, null, null) shouldBe null
+    }
+
+    @Test
+    fun `formatUpdatesReadyBanner handles singular and plural counts`() {
+        formatUpdatesReadyBanner(1) shouldBe "1 update ready"
+        formatUpdatesReadyBanner(3) shouldBe "3 updates ready"
+    }
+
+    @Test
+    fun `resolveLiveExtensionItem finds direct pkgName match and installed transition from split available pkgName`() {
+        val avail = createAvailable("MangaDex", "eu.kanade.tachiyomi.en.mangadex-12345", "en")
+        val installed = createInstalled("MangaDex", "eu.kanade.tachiyomi.en.mangadex")
+
+        resolveLiveExtensionItem(listOf(avail), "eu.kanade.tachiyomi.en.mangadex-12345") shouldBe avail
+        resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.mangadex-12345") shouldBe installed
+        resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.other") shouldBe null
+        resolveLiveExtensionItem(listOf(installed), null) shouldBe null
     }
 }

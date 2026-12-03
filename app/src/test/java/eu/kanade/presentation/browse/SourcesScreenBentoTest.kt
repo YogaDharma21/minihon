@@ -44,7 +44,6 @@ class SourcesScreenBentoTest {
         val partition = partitionSources(listOf(s1, s2, s3, s4, s5))
         partition.pinned shouldContainExactly listOf(s1, s2, s3)
         partition.catalog shouldContainExactly listOf(s4, s5)
-        partition.unpinned shouldContainExactly listOf(s4, s5)
 
         val (pinned, catalog) = partitionSources(listOf(s1, s4))
         pinned shouldContainExactly listOf(s1)
@@ -57,23 +56,6 @@ class SourcesScreenBentoTest {
         formatPinnedEnginesHeader(1) shouldBe "Pinned Engines (1)"
         formatPinnedEnginesHeader(4) shouldBe "Pinned Engines (4)"
         formatPinnedEnginesHeader(12) shouldBe "Pinned Engines (12)"
-    }
-
-    @Test
-    fun `source metadata typography formats dot-separated pinned tags`() {
-        formatSourceMetadata("en", "1.4.2") shouldBe "Pinned • EN • v1.4.2"
-        formatSourceMetadata("en", "v1.4.2") shouldBe "Pinned • EN • v1.4.2"
-        formatSourceMetadata("ja", "2.0.0") shouldBe "Pinned • JA • v2.0.0"
-        formatSourceMetadata("all", "1.0.0") shouldBe "Pinned • Multi • v1.0.0"
-
-        formatSourceMetadata("en", null) shouldBe "Pinned • EN"
-        formatSourceMetadata(null, "1.4.2") shouldBe "Pinned • v1.4.2"
-        formatSourceMetadata(null, null) shouldBe "Pinned"
-
-        formatSourceMetadata("en", "1.4.2", isPinned = false) shouldBe "EN • v1.4.2"
-        formatSourceMetadata("en", null, isPinned = false) shouldBe "EN"
-        formatSourceMetadata(null, "1.4.2", isPinned = false) shouldBe "v1.4.2"
-        formatSourceMetadata(null, null, isPinned = false) shouldBe ""
     }
 
     @Test
@@ -98,5 +80,147 @@ class SourcesScreenBentoTest {
         grouped["en"]?.map { it.name } shouldBe listOf("MangaDex", "Webtoons")
         grouped["es"]?.map { it.name } shouldBe listOf("TuManga")
         grouped["ja"]?.map { it.name } shouldBe listOf("Jump+")
+    }
+
+    @Test
+    fun `buildSourceFilterChips creates all, pinned, last used, and language chips`() {
+        val s1 = createSource(id = 1L, lang = "all", name = "MangaDex", pin = Pins(Pin.Pinned))
+        val s2 = createSource(id = 2L, lang = "en", name = "Webtoons", isUsedLast = true)
+        val s3 = createSource(id = 3L, lang = "en", name = "MangaPlus", pin = Pins(Pin.Actual))
+        val s4 = createSource(id = 4L, lang = "ja", name = "Jump+")
+
+        val chips = buildSourceFilterChips(
+            sources = listOf(s1, s2, s3, s4),
+            languageNameResolver = { lang ->
+                when (lang) {
+                    "all" -> "Multi"
+                    "en" -> "English"
+                    "ja" -> "Japanese"
+                    else -> lang
+                }
+            },
+        )
+
+        chips.map { it.id } shouldContainExactly listOf(
+            SOURCE_FILTER_ALL,
+            SOURCE_FILTER_PINNED,
+            SOURCE_FILTER_LAST_USED,
+            "lang-multi",
+            "lang-en",
+            "lang-ja",
+        )
+        chips.map { it.label } shouldContainExactly listOf(
+            "All (4)",
+            "Pinned (2)",
+            "Last Used (1)",
+            "Multi (1)",
+            "English (2)",
+            "Japanese (1)",
+        )
+    }
+
+    @Test
+    fun `buildSourceFilterChips omits pinned and last used when zero and skips blank lang`() {
+        val s1 = createSource(id = 1L, lang = "en", name = "Webtoons")
+        val s2 = createSource(id = 2L, lang = "", name = "Local")
+
+        val chips = buildSourceFilterChips(sources = listOf(s1, s2))
+
+        chips.map { it.id } shouldContainExactly listOf(
+            SOURCE_FILTER_ALL,
+            "lang-en",
+        )
+        chips.map { it.label } shouldContainExactly listOf(
+            "All (2)",
+            "en (1)",
+        )
+    }
+
+    @Test
+    fun `filterSources filters by all, pinned, last used, and language`() {
+        val s1 = createSource(id = 1L, lang = "all", name = "MangaDex", pin = Pins(Pin.Pinned))
+        val s2 = createSource(id = 2L, lang = "en", name = "Webtoons", isUsedLast = true)
+        val s3 = createSource(id = 3L, lang = "en", name = "MangaPlus", pin = Pins(Pin.Actual))
+        val s4 = createSource(id = 4L, lang = "ja", name = "Jump+")
+        val all = listOf(s1, s2, s3, s4)
+
+        filterSources(all, SOURCE_FILTER_ALL) shouldContainExactly all
+        filterSources(all, SOURCE_FILTER_PINNED) shouldContainExactly listOf(s1, s3)
+        filterSources(all, SOURCE_FILTER_LAST_USED) shouldContainExactly listOf(s2)
+        filterSources(all, "lang-multi") shouldContainExactly listOf(s1)
+        filterSources(all, "lang-en") shouldContainExactly listOf(s2, s3)
+        filterSources(all, "lang-ja") shouldContainExactly listOf(s4)
+        filterSources(all, "lang-es") shouldContainExactly emptyList()
+    }
+
+    @Test
+    fun `formatLastUsedHeader and formatSourceSublabel cover local, pinned, and language states`() {
+        formatLastUsedHeader(2) shouldBe "Last Used (2)"
+
+        formatSourceSublabel("English", isLocal = false, isPinned = false) shouldBe "English"
+        formatSourceSublabel("English", isLocal = false, isPinned = true) shouldBe "Pinned · English"
+        formatSourceSublabel(null, isLocal = false, isPinned = true) shouldBe "Pinned"
+        formatSourceSublabel(null, isLocal = false, isPinned = false) shouldBe ""
+        formatSourceSublabel("English", isLocal = true, isPinned = false) shouldBe "Local"
+        formatSourceSublabel("English", isLocal = true, isPinned = true) shouldBe "Pinned · Local"
+    }
+
+    @Test
+    fun `resolveSourceStatusTone assigns amber for pinned and emerald for last used`() {
+        resolveSourceStatusTone(isPinned = true, isUsedLast = false) shouldBe SourceStatusTone.Pinned
+        resolveSourceStatusTone(isPinned = false, isUsedLast = true) shouldBe SourceStatusTone.LastUsed
+        resolveSourceStatusTone(
+            isPinned = true,
+            isUsedLast = true,
+            isLastUsedSection = false,
+        ) shouldBe SourceStatusTone.Pinned
+        resolveSourceStatusTone(
+            isPinned = true,
+            isUsedLast = true,
+            isLastUsedSection = true,
+        ) shouldBe SourceStatusTone.LastUsed
+        resolveSourceStatusTone(isPinned = false, isUsedLast = false) shouldBe null
+    }
+
+    @Test
+    fun `buildSourceSections orders last used, pinned, and language sections across filters`() {
+        val lastUsed = createSource(id = 1L, lang = "en", name = "Webtoons", isUsedLast = true)
+        val pinned = createSource(id = 2L, lang = "all", name = "MangaDex", pin = Pins(Pin.Pinned))
+        val catalogEn = createSource(id = 3L, lang = "en", name = "MangaPlus")
+        val catalogJa = createSource(id = 4L, lang = "ja", name = "Jump+")
+        val all = listOf(lastUsed, pinned, catalogEn, catalogJa)
+        val resolver: (String) -> String = { lang ->
+            when (lang) {
+                "all" -> "Multi"
+                "en" -> "English"
+                "ja" -> "Japanese"
+                else -> lang
+            }
+        }
+
+        val allSections = buildSourceSections(all, SOURCE_FILTER_ALL, resolver)
+        allSections.map { it.title } shouldContainExactly listOf(
+            "Last Used (1)",
+            "Pinned Engines (1)",
+            "English (2)",
+            "Japanese (1)",
+        )
+        allSections[0].isLastUsed shouldBe true
+        allSections[0].sources shouldContainExactly listOf(lastUsed)
+        allSections[1].sources shouldContainExactly listOf(pinned)
+        allSections[2].sources shouldContainExactly listOf(lastUsed, catalogEn)
+        allSections[3].sources shouldContainExactly listOf(catalogJa)
+
+        val pinnedSections = buildSourceSections(all, SOURCE_FILTER_PINNED, resolver)
+        pinnedSections.map { it.title } shouldContainExactly listOf("Pinned Engines (1)")
+        pinnedSections.single().sources shouldContainExactly listOf(pinned)
+
+        val lastUsedSections = buildSourceSections(all, SOURCE_FILTER_LAST_USED, resolver)
+        lastUsedSections.map { it.title } shouldContainExactly listOf("Last Used (1)")
+        lastUsedSections.single().isLastUsed shouldBe true
+
+        val enSections = buildSourceSections(all, "lang-en", resolver)
+        enSections.map { it.title } shouldContainExactly listOf("English (2)")
+        enSections.single().sources shouldContainExactly listOf(lastUsed, catalogEn)
     }
 }

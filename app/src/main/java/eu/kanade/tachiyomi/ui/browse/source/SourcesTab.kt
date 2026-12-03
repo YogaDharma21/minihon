@@ -19,6 +19,7 @@ import eu.kanade.presentation.util.LocalCascadeMotionTrigger
 import eu.kanade.presentation.util.rememberCascadeMotionTrigger
 import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
+import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import kotlinx.coroutines.flow.collectLatest
@@ -78,6 +79,18 @@ fun Screen.sourcesTab(): TabContent {
                     val source = dialog.source
                     SourceOptionsDialog(
                         source = source,
+                        onClickPopular = {
+                            viewModel.closeDialog()
+                            navigator.push(BrowseSourceScreen(source.id, Listing.Popular.query))
+                        },
+                        onClickLatest = if (source.supportsLatest) {
+                            {
+                                viewModel.closeDialog()
+                                navigator.push(BrowseSourceScreen(source.id, Listing.Latest.query))
+                            }
+                        } else {
+                            null
+                        },
                         onClickPin = {
                             viewModel.togglePin(source)
                             viewModel.closeDialog()
