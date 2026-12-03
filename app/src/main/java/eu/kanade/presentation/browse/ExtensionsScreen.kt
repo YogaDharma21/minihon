@@ -711,6 +711,8 @@ data class ExtensionFilterChip(
 )
 
 internal const val FILTER_ALL = "all"
+internal const val FILTER_INSTALLED = "installed"
+internal const val FILTER_ATTENTION = "attention"
 internal const val FILTER_UPDATES = "updates"
 internal const val FILTER_NSFW = "18+"
 
@@ -718,12 +720,19 @@ private const val EXTENSION_STREAM_INITIAL_BATCH = 25
 private const val EXTENSION_STREAM_BATCH_SIZE = 20
 private const val EXTENSION_STREAM_PREFETCH_DISTANCE = 8
 
+internal fun extensionSourceDotCount(sourceCount: Int): Int {
+    return if (sourceCount <= 1) 0 else sourceCount.coerceAtMost(5)
+}
+
 internal fun buildExtensionFilterChips(
     catalogEntries: Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>,
-    updatesCount: Int,
+    updatesCount: Int = 0,
+    installedCount: Int = 0,
+    notLoadedCount: Int = 0,
 ): List<ExtensionFilterChip> {
-    val allAvailable = catalogEntries.values.flatten().filter { it.extension is Extension.Available }
-    val totalCount = allAvailable.size
+    val allCatalogItems = catalogEntries.values.flatten()
+    val allAvailable = allCatalogItems.filter { it.extension is Extension.Available }
+    val totalCount = allAvailable.size + installedCount + notLoadedCount
 
     val chips = mutableListOf<ExtensionFilterChip>()
 
@@ -735,12 +744,23 @@ internal fun buildExtensionFilterChips(
         ),
     )
 
-    if (updatesCount > 0) {
+    if (installedCount > 0) {
         chips.add(
             ExtensionFilterChip(
-                id = FILTER_UPDATES,
-                label = "Updates ($updatesCount)",
-                count = updatesCount,
+                id = FILTER_INSTALLED,
+                label = "Installed ($installedCount)",
+                count = installedCount,
+            ),
+        )
+    }
+
+    val attentionCount = updatesCount + notLoadedCount
+    if (attentionCount > 0) {
+        chips.add(
+            ExtensionFilterChip(
+                id = FILTER_ATTENTION,
+                label = "Attention ($attentionCount)",
+                count = attentionCount,
             ),
         )
     }
@@ -763,7 +783,7 @@ internal fun buildExtensionFilterChips(
         }
     }
 
-    val nsfwCount = allAvailable.count { it.extension.contentWarning == ContentWarning.NSFW }
+    val nsfwCount = allCatalogItems.count { it.extension.contentWarning == ContentWarning.NSFW }
     if (nsfwCount > 0) {
         chips.add(
             ExtensionFilterChip(
@@ -781,9 +801,31 @@ internal fun filterCatalogEntries(
     catalogEntries: Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>,
     selectedFilterId: String,
     updateItems: List<ExtensionUiModel.Item> = emptyList(),
+    installedItems: List<ExtensionUiModel.Item> = emptyList(),
+    notLoadedItems: List<ExtensionUiModel.Item> = emptyList(),
 ): Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>> {
     return when (selectedFilterId) {
         FILTER_ALL -> catalogEntries
+        FILTER_INSTALLED -> {
+            if (installedItems.isNotEmpty()) {
+                mapOf(ExtensionUiModel.Header.Resource(MR.strings.ext_installed) to installedItems)
+            } else {
+                emptyMap()
+            }
+        }
+        FILTER_ATTENTION -> {
+            val resolvedNotLoaded = notLoadedItems.ifEmpty {
+                catalogEntries.values.flatten().filter { it.extension is Extension.NotLoaded }
+            }
+            buildMap {
+                if (updateItems.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending), updateItems)
+                }
+                if (resolvedNotLoaded.isNotEmpty()) {
+                    put(ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded), resolvedNotLoaded)
+                }
+            }
+        }
         FILTER_UPDATES -> {
             if (updateItems.isNotEmpty()) {
                 mapOf(ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending) to updateItems)
@@ -815,6 +857,35 @@ internal fun filterCatalogEntries(
                 }
             }
         }
+    }
+}
+
+internal fun filterExtensionItems(
+    items: List<ExtensionUiModel.Item>,
+    selectedFilterId: String,
+): List<ExtensionUiModel.Item> {
+    return when {
+        selectedFilterId == FILTER_ALL -> items
+        selectedFilterId == FILTER_INSTALLED -> items.filter { it.extension is Extension.Installed }
+        selectedFilterId == FILTER_ATTENTION -> items.filter {
+            (it.extension as? Extension.Installed)?.hasUpdate == true ||
+                it.extension is Extension.NotLoaded
+        }
+        selectedFilterId == FILTER_UPDATES -> items.filter {
+            (it.extension as? Extension.Installed)?.hasUpdate == true
+        }
+        selectedFilterId == FILTER_NSFW -> items.filter {
+            it.extension.contentWarning == ContentWarning.NSFW
+        }
+        selectedFilterId.startsWith("lang-") -> {
+            val targetLang = selectedFilterId.removePrefix("lang-")
+            if (targetLang.equals("multi", ignoreCase = true)) {
+                items.filter { it.extension.lang.equals("all", ignoreCase = true) }
+            } else {
+                items.filter { it.extension.lang.equals(targetLang, ignoreCase = true) }
+            }
+        }
+        else -> emptyList()
     }
 }
 

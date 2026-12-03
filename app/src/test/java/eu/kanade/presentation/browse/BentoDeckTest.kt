@@ -1,6 +1,11 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -50,5 +55,26 @@ class BentoDeckTest {
 
         (normalBorder.brush as SolidColor).value shouldBe BentoCardDefaults.HairlineBorderColor
         (updateBorder.brush as SolidColor).value shouldBe BentoCardDefaults.UpdateAccentBorderColor
+    }
+
+    @Test
+    fun `bento card C1 chrome defaults match recessed well and circular action tokens`() {
+        BentoCardDefaults.SurfaceColor shouldBe Color(0xFF121316)
+        BentoCardDefaults.HairlineBorderColor shouldBe Color(0x12FFFFFF)
+        BentoCardDefaults.UpdateAccentBorderColor shouldBe Color(0x59D2BD93)
+        BentoCardDefaults.Shape shouldBe RoundedCornerShape(12.dp)
+
+        BentoCardDefaults.IconWellColor shouldBe Color(0xFF17181C)
+        BentoCardDefaults.IconWellSize shouldBe 38.dp
+        BentoCardDefaults.IconWellShape shouldBe RoundedCornerShape(10.dp)
+        BentoCardDefaults.IconWellBorder shouldBe BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
+
+        BentoCardDefaults.ActionContainerSize shouldBe 28.dp
+        BentoCardDefaults.ActionContainerShape shouldBe CircleShape
+        BentoCardDefaults.ActionContainerColor shouldBe Color(0x0AFFFFFF)
+        BentoCardDefaults.ActionContainerBorder shouldBe BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
+
+        BentoCardDefaults.FooterDividerColor shouldBe Color(0x0AFFFFFF)
+        BentoCardDefaults.FooterDividerThickness shouldBe 1.dp
     }
 }

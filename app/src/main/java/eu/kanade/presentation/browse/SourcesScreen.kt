@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -138,6 +139,100 @@ fun groupSourcesByLanguage(sources: List<Source>): Map<String, List<Source>> {
     }
     val map = TreeMap<String, MutableList<Source>>(comparator)
     return sources.groupByTo(map) { it.lang }
+}
+
+data class SourceFilterChip(
+    val id: String,
+    val label: String,
+    val count: Int,
+)
+
+const val SOURCE_FILTER_ALL = "all"
+const val SOURCE_FILTER_PINNED = "pinned"
+const val SOURCE_FILTER_LAST_USED = "last_used"
+
+fun buildSourceFilterChips(
+    sources: List<Source>,
+    context: Context? = null,
+    languageNameResolver: (String) -> String = { it },
+): List<SourceFilterChip> {
+    val chips = mutableListOf<SourceFilterChip>()
+
+    chips.add(
+        SourceFilterChip(
+            id = SOURCE_FILTER_ALL,
+            label = "All (${sources.size})",
+            count = sources.size,
+        ),
+    )
+
+    val pinnedCount = sources.count { isPinnedSource(it) }
+    if (pinnedCount > 0) {
+        chips.add(
+            SourceFilterChip(
+                id = SOURCE_FILTER_PINNED,
+                label = "Pinned ($pinnedCount)",
+                count = pinnedCount,
+            ),
+        )
+    }
+
+    val lastUsedCount = sources.count { it.isUsedLast }
+    if (lastUsedCount > 0) {
+        chips.add(
+            SourceFilterChip(
+                id = SOURCE_FILTER_LAST_USED,
+                label = "Last Used ($lastUsedCount)",
+                count = lastUsedCount,
+            ),
+        )
+    }
+
+    groupSourcesByLanguage(sources).forEach { (lang, langSources) ->
+        if (lang.isBlank() || langSources.isEmpty()) return@forEach
+        val isMulti = lang.equals("all", ignoreCase = true)
+        val displayName = if (context != null) {
+            LocaleHelper.getSourceDisplayName(lang, context)
+        } else {
+            val resolved = languageNameResolver(lang)
+            when {
+                resolved != lang -> resolved
+                isMulti -> "Multi"
+                lang.equals("other", ignoreCase = true) -> "Other"
+                else -> resolved
+            }
+        }
+        val id = if (isMulti) "lang-multi" else "lang-${lang.lowercase(Locale.ROOT)}"
+        chips.add(
+            SourceFilterChip(
+                id = id,
+                label = "$displayName (${langSources.size})",
+                count = langSources.size,
+            ),
+        )
+    }
+
+    return chips.distinctBy { it.id }
+}
+
+fun filterSources(
+    sources: List<Source>,
+    selectedFilterId: String,
+): List<Source> {
+    return when {
+        selectedFilterId == SOURCE_FILTER_ALL -> sources
+        selectedFilterId == SOURCE_FILTER_PINNED -> sources.filter { isPinnedSource(it) }
+        selectedFilterId == SOURCE_FILTER_LAST_USED -> sources.filter { it.isUsedLast }
+        selectedFilterId.startsWith("lang-") -> {
+            val targetLang = selectedFilterId.removePrefix("lang-")
+            if (targetLang.equals("multi", ignoreCase = true)) {
+                sources.filter { it.lang.equals("all", ignoreCase = true) }
+            } else {
+                sources.filter { it.lang.equals(targetLang, ignoreCase = true) }
+            }
+        }
+        else -> emptyList()
+    }
 }
 
 @Composable

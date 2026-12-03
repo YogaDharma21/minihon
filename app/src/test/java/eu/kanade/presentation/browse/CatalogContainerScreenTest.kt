@@ -69,6 +69,39 @@ class CatalogContainerScreenTest {
         return ExtensionUiModel.Item(ext, InstallStep.Idle)
     }
 
+    private fun createNotLoaded(
+        name: String,
+        pkgName: String,
+        lang: String? = "en",
+        hasUpdate: Boolean = false,
+    ): ExtensionUiModel.Item {
+        val ext = Extension.NotLoaded(
+            name = name,
+            pkgName = pkgName,
+            versionName = "1.0.0",
+            versionCode = 1L,
+            isShared = false,
+            contentWarning = ContentWarning.SAFE,
+            signatures = listOf("key123"),
+            lang = lang,
+            hasUpdate = hasUpdate,
+            store = testStore,
+            reason = Extension.NotLoaded.Reason.Untrusted("key123"),
+        )
+        return ExtensionUiModel.Item(ext, InstallStep.Idle)
+    }
+
+    @Test
+    fun `extensionSourceDotCount clamps multi-source counts between 0 and 5`() {
+        extensionSourceDotCount(-1) shouldBe 0
+        extensionSourceDotCount(0) shouldBe 0
+        extensionSourceDotCount(1) shouldBe 0
+        extensionSourceDotCount(2) shouldBe 2
+        extensionSourceDotCount(4) shouldBe 4
+        extensionSourceDotCount(5) shouldBe 5
+        extensionSourceDotCount(12) shouldBe 5
+    }
+
     @Test
     fun `formatCatalogMetadata joins provenance lang and version with dots`() {
         formatCatalogMetadata("Keiyoushi", "EN", "v1.4.2") shouldBe "Keiyoushi • EN • v1.4.2"
@@ -78,7 +111,7 @@ class CatalogContainerScreenTest {
     }
 
     @Test
-    fun `buildExtensionFilterChips creates all, updates, language, and 18+ chips`() {
+    fun `buildExtensionFilterChips creates all, installed, attention, language, and 18+ chips`() {
         val multiItem = createAvailable("MangaDex", "dex", "all")
         val enSafeItem = createAvailable("ReadManga", "rm", "en", ContentWarning.SAFE)
         val enNsfwItem = createAvailable("AdultManga", "am", "en", ContentWarning.NSFW)
@@ -91,11 +124,22 @@ class CatalogContainerScreenTest {
         val chips = buildExtensionFilterChips(
             catalogEntries = catalogEntries,
             updatesCount = 2,
+            installedCount = 4,
+            notLoadedCount = 1,
         )
 
+        chips.map { it.id } shouldContainExactly listOf(
+            FILTER_ALL,
+            FILTER_INSTALLED,
+            FILTER_ATTENTION,
+            "lang-multi",
+            "lang-en",
+            FILTER_NSFW,
+        )
         chips.map { it.label } shouldContainExactly listOf(
-            "All (3)",
-            "Updates (2)",
+            "All (8)",
+            "Installed (4)",
+            "Attention (3)",
             "Multi (1)",
             "English (2)",
             "18+ (1)",
@@ -103,7 +147,7 @@ class CatalogContainerScreenTest {
     }
 
     @Test
-    fun `buildExtensionFilterChips omits updates and 18+ when counts are zero`() {
+    fun `buildExtensionFilterChips omits installed, attention, and 18+ when counts are zero`() {
         val enSafeItem = createAvailable("ReadManga", "rm", "en", ContentWarning.SAFE)
 
         val catalogEntries = mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(
@@ -185,6 +229,58 @@ class CatalogContainerScreenTest {
         val filteredMulti = filterCatalogEntries(entries, "lang-multi")
         filteredMulti shouldBe
             mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(multiHeader to listOf(multiItem))
+    }
+
+    @Test
+    fun `filterCatalogEntries handles FILTER_INSTALLED and FILTER_ATTENTION`() {
+        val installedItem = createInstalled("LoadedExt", "ld1")
+        val updateItem = createInstalled("UpdateExt", "up1", hasUpdate = true)
+        val notLoadedItem = createNotLoaded("UntrustedExt", "nl1")
+        val availItem = createAvailable("AvailExt", "av1", "en")
+
+        val entries = mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(
+            ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded) to listOf(notLoadedItem),
+            ExtensionUiModel.Header.Text("English") to listOf(availItem),
+        )
+
+        val installedFiltered = filterCatalogEntries(
+            catalogEntries = entries,
+            selectedFilterId = FILTER_INSTALLED,
+            installedItems = listOf(installedItem, updateItem),
+        )
+        installedFiltered.keys.single() shouldBe ExtensionUiModel.Header.Resource(MR.strings.ext_installed)
+        installedFiltered.values.single() shouldContainExactly listOf(installedItem, updateItem)
+
+        val attentionFiltered = filterCatalogEntries(
+            catalogEntries = entries,
+            selectedFilterId = FILTER_ATTENTION,
+            updateItems = listOf(updateItem),
+        )
+        attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending)] shouldBe listOf(updateItem)
+        attentionFiltered[ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded)] shouldBe listOf(notLoadedItem)
+    }
+
+    @Test
+    fun `filterExtensionItems filters unified list for all C1 chip ids`() {
+        val installedSafe = createInstalled("Installed", "inst1", hasUpdate = false)
+        val installedUpdate = createInstalled("UpdateMe", "upd1", hasUpdate = true)
+        val notLoaded = createNotLoaded("Broken", "brk1", lang = "ja")
+        val availMulti = createAvailable("MultiExt", "m1", "all", ContentWarning.SAFE)
+        val availNsfw = createAvailable("AdultExt", "n1", "en", ContentWarning.NSFW)
+        val all = listOf(installedSafe, installedUpdate, notLoaded, availMulti, availNsfw)
+
+        filterExtensionItems(all, FILTER_ALL) shouldContainExactly all
+        filterExtensionItems(all, FILTER_INSTALLED) shouldContainExactly listOf(
+            installedSafe,
+            installedUpdate,
+            notLoaded,
+        )
+        filterExtensionItems(all, FILTER_ATTENTION) shouldContainExactly listOf(installedUpdate, notLoaded)
+        filterExtensionItems(all, FILTER_UPDATES) shouldContainExactly listOf(installedUpdate)
+        filterExtensionItems(all, FILTER_NSFW) shouldContainExactly listOf(availNsfw)
+        filterExtensionItems(all, "lang-multi") shouldContainExactly listOf(availMulti)
+        filterExtensionItems(all, "lang-ja") shouldContainExactly listOf(notLoaded)
+        filterExtensionItems(all, "lang-en") shouldContainExactly listOf(installedSafe, installedUpdate, availNsfw)
     }
 
     @Test

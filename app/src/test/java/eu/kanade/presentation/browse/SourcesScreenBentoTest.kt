@@ -99,4 +99,75 @@ class SourcesScreenBentoTest {
         grouped["es"]?.map { it.name } shouldBe listOf("TuManga")
         grouped["ja"]?.map { it.name } shouldBe listOf("Jump+")
     }
+
+    @Test
+    fun `buildSourceFilterChips creates all, pinned, last used, and language chips`() {
+        val s1 = createSource(id = 1L, lang = "all", name = "MangaDex", pin = Pins(Pin.Pinned))
+        val s2 = createSource(id = 2L, lang = "en", name = "Webtoons", isUsedLast = true)
+        val s3 = createSource(id = 3L, lang = "en", name = "MangaPlus", pin = Pins(Pin.Actual))
+        val s4 = createSource(id = 4L, lang = "ja", name = "Jump+")
+
+        val chips = buildSourceFilterChips(
+            sources = listOf(s1, s2, s3, s4),
+            languageNameResolver = { lang ->
+                when (lang) {
+                    "all" -> "Multi"
+                    "en" -> "English"
+                    "ja" -> "Japanese"
+                    else -> lang
+                }
+            },
+        )
+
+        chips.map { it.id } shouldContainExactly listOf(
+            SOURCE_FILTER_ALL,
+            SOURCE_FILTER_PINNED,
+            SOURCE_FILTER_LAST_USED,
+            "lang-multi",
+            "lang-en",
+            "lang-ja",
+        )
+        chips.map { it.label } shouldContainExactly listOf(
+            "All (4)",
+            "Pinned (2)",
+            "Last Used (1)",
+            "Multi (1)",
+            "English (2)",
+            "Japanese (1)",
+        )
+    }
+
+    @Test
+    fun `buildSourceFilterChips omits pinned and last used when zero and skips blank lang`() {
+        val s1 = createSource(id = 1L, lang = "en", name = "Webtoons")
+        val s2 = createSource(id = 2L, lang = "", name = "Local")
+
+        val chips = buildSourceFilterChips(sources = listOf(s1, s2))
+
+        chips.map { it.id } shouldContainExactly listOf(
+            SOURCE_FILTER_ALL,
+            "lang-en",
+        )
+        chips.map { it.label } shouldContainExactly listOf(
+            "All (2)",
+            "en (1)",
+        )
+    }
+
+    @Test
+    fun `filterSources filters by all, pinned, last used, and language`() {
+        val s1 = createSource(id = 1L, lang = "all", name = "MangaDex", pin = Pins(Pin.Pinned))
+        val s2 = createSource(id = 2L, lang = "en", name = "Webtoons", isUsedLast = true)
+        val s3 = createSource(id = 3L, lang = "en", name = "MangaPlus", pin = Pins(Pin.Actual))
+        val s4 = createSource(id = 4L, lang = "ja", name = "Jump+")
+        val all = listOf(s1, s2, s3, s4)
+
+        filterSources(all, SOURCE_FILTER_ALL) shouldContainExactly all
+        filterSources(all, SOURCE_FILTER_PINNED) shouldContainExactly listOf(s1, s3)
+        filterSources(all, SOURCE_FILTER_LAST_USED) shouldContainExactly listOf(s2)
+        filterSources(all, "lang-multi") shouldContainExactly listOf(s1)
+        filterSources(all, "lang-en") shouldContainExactly listOf(s2, s3)
+        filterSources(all, "lang-ja") shouldContainExactly listOf(s4)
+        filterSources(all, "lang-es") shouldContainExactly emptyList()
+    }
 }
