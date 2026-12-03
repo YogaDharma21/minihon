@@ -231,4 +231,89 @@ class LogicalChapterQueriesTest {
             duplicates[dupEmptyId] shouldBe 0L
         }
     }
+
+    @Test
+    fun `getChapterSummaryByMangaId keeps null scanlator chapters when excluded scanlators exist`() = runTest {
+        createInMemoryDriver().use { driver ->
+            val database = DatabaseBindings.providesDatabase(driver)
+            val repository = ChapterRepositoryImpl(database)
+            val mangaId = insertManga(database, url = "/manga/null-scanlator", title = "Null Scanlator")
+
+            insertChapter(database, mangaId, url = "/ch1-null", chapterNumber = 1.0, scanlator = null)
+            insertChapter(database, mangaId, url = "/ch2-excluded", chapterNumber = 2.0, scanlator = "Excluded")
+            database.excluded_scanlatorQueries.insert(mangaId, "Excluded")
+
+            repository.getChapterSummaryByMangaId(mangaId) shouldBe ChapterSummary(
+                chapterCount = 1L,
+                latestChapterNumber = 1.0,
+            )
+        }
+    }
+
+    @Test
+    fun `getDuplicateLibraryManga matches via track_dupes with logical chapter count`() = runTest {
+        createInMemoryDriver().use { driver ->
+            val database = DatabaseBindings.providesDatabase(driver)
+            val targetId = insertManga(
+                database = database,
+                sourceId = 1L,
+                url = "/target",
+                title = "Target Title",
+                favoriteAt = null,
+            )
+            val trackDupId = insertManga(
+                database = database,
+                sourceId = 2L,
+                url = "/track-dup",
+                title = "Unrelated Track Match",
+            )
+            val unrelatedId = insertManga(
+                database = database,
+                sourceId = 3L,
+                url = "/unrelated",
+                title = "Another Unrelated",
+            )
+
+            val now = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+            listOf(targetId, trackDupId).forEach { mangaId ->
+                database.manga_trackQueries.upsert(
+                    mangaId = mangaId,
+                    trackerId = 1L,
+                    remoteId = 42L,
+                    remoteUrl = "https://tracker.example/42",
+                    libraryId = null,
+                    title = "Tracked Title",
+                    lastChapterRead = 0.0,
+                    totalChapters = 0L,
+                    status = 0L,
+                    score = 0.0,
+                    startDate = now,
+                    finishDate = null,
+                    private = false,
+                )
+            }
+            insertChapter(database, unrelatedId, url = "/unrelated-ch1", chapterNumber = 1.0, scanlator = "A")
+
+            repeat(3) { idx ->
+                insertChapter(
+                    database = database,
+                    mangaId = trackDupId,
+                    url = "/track-dup-ch1-$idx",
+                    chapterNumber = 1.0,
+                    scanlator = "Group $idx",
+                )
+            }
+            insertChapter(database, trackDupId, url = "/track-dup-ch2-drop", chapterNumber = 2.0, scanlator = "Drop")
+            insertChapter(database, trackDupId, url = "/track-dup-ch3-null", chapterNumber = 3.0, scanlator = null)
+            database.excluded_scanlatorQueries.insert(trackDupId, "Drop")
+
+            val duplicates = database.mangaQueries
+                .getDuplicateLibraryManga(targetId, "Target Title", MangaMapper::mapMangaWithChapterCount)
+                .awaitAsList()
+                .associate { it.manga.id to it.chapterCount }
+
+            duplicates.keys shouldBe setOf(trackDupId)
+            duplicates[trackDupId] shouldBe 2L
+        }
+    }
 }

@@ -309,6 +309,7 @@ class MangaViewModel(
             it.selectedChapters
             it.hasUnreadChapters
             it.unreadChapterCount
+            it.totalChapterCount
             it.hasReadChapters
             it.missingChapterCount
         }

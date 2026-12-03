@@ -207,6 +207,73 @@ class LibraryViewLogicalChapterTest {
     }
 
     @Test
+    fun `null scanlator chapters are not dropped when manga has excluded scanlators`() = runTest {
+        createInMemoryDriver().use { driver ->
+            val database = DatabaseBindings.providesDatabase(driver)
+            val mangaId = insertLibraryManga(database)
+
+            insertChapter(
+                database = database,
+                mangaId = mangaId,
+                url = "/ch1-null",
+                chapterNumber = 1.0,
+                scanlator = null,
+                read = true,
+                bookmark = true,
+            )
+            insertChapter(
+                database = database,
+                mangaId = mangaId,
+                url = "/ch2-excluded",
+                chapterNumber = 2.0,
+                scanlator = "Excluded",
+                read = false,
+            )
+            database.excluded_scanlatorQueries.insert(mangaId, "Excluded")
+
+            val rows = database.libraryViewQueries.library(MangaMapper::mapLibraryManga).awaitAsList()
+            rows shouldHaveSize 1
+            rows[0].totalChapters shouldBe 1L
+            rows[0].readCount shouldBe 1L
+            rows[0].unreadCount shouldBe 0L
+            rows[0].bookmarkCount shouldBe 1L
+        }
+    }
+
+    @Test
+    fun `zero-chapter and all-excluded favorite manga return zero counts in libraryView`() = runTest {
+        createInMemoryDriver().use { driver ->
+            val database = DatabaseBindings.providesDatabase(driver)
+            val emptyMangaId = insertLibraryManga(database, id = 1L, url = "/manga/empty")
+            val allExcludedMangaId = insertLibraryManga(database, id = 2L, url = "/manga/all-excluded")
+
+            insertChapter(
+                database = database,
+                mangaId = allExcludedMangaId,
+                url = "/ch1-excluded",
+                chapterNumber = 1.0,
+                scanlator = "Excluded",
+                read = true,
+                bookmark = true,
+            )
+            database.excluded_scanlatorQueries.insert(allExcludedMangaId, "Excluded")
+
+            val byId = database.libraryViewQueries.library(MangaMapper::mapLibraryManga)
+                .awaitAsList()
+                .associateBy { it.manga.id }
+
+            byId.keys shouldBe setOf(emptyMangaId, allExcludedMangaId)
+            listOf(emptyMangaId, allExcludedMangaId).forEach { id ->
+                val row = byId.getValue(id)
+                row.totalChapters shouldBe 0L
+                row.readCount shouldBe 0L
+                row.unreadCount shouldBe 0L
+                row.bookmarkCount shouldBe 0L
+            }
+        }
+    }
+
+    @Test
     fun `migrating from version 20 to 21 updates libraryView`(@TempDir tempDir: Path) = runTest {
         val dbFile = tempDir.resolve("migration_20_to_21.db").toFile()
         val url = "jdbc:sqlite:${dbFile.absolutePath}"
