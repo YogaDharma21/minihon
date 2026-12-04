@@ -36,12 +36,17 @@ import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.manga.DownloadAction
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.EditNote
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -189,14 +194,18 @@ fun MangaToolbar(
                             add(
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_webview_refresh),
+                                    icon = MaterialSymbols.Rounded.Refresh,
                                     onClick = onClickRefresh,
+                                    group = 0,
                                 ),
                             )
                             if (onClickEditCategory != null) {
                                 add(
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_edit_categories),
+                                        icon = MaterialSymbols.AutoMirroredRounded.Label,
                                         onClick = onClickEditCategory,
+                                        group = 0,
                                     ),
                                 )
                             }
@@ -204,7 +213,9 @@ fun MangaToolbar(
                                 add(
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_migrate),
+                                        icon = MaterialSymbols.Rounded.SwapCalls,
                                         onClick = onClickMigrate,
+                                        group = 0,
                                     ),
                                 )
                             }
@@ -212,14 +223,18 @@ fun MangaToolbar(
                                 add(
                                     AppBar.OverflowAction(
                                         title = stringResource(MR.strings.action_share),
+                                        icon = MaterialSymbols.Rounded.Share,
                                         onClick = onClickShare,
+                                        group = 1,
                                     ),
                                 )
                             }
                             add(
                                 AppBar.OverflowAction(
                                     title = stringResource(MR.strings.action_notes),
+                                    icon = MaterialSymbols.Rounded.EditNote,
                                     onClick = onClickEditNotes,
+                                    group = 1,
                                 ),
                             )
                         },

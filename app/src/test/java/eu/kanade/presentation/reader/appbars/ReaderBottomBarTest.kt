@@ -3,6 +3,10 @@ package eu.kanade.presentation.reader.appbars
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.rounded.Share
 import org.junit.jupiter.api.Test
 
 class ReaderBottomBarTest {
@@ -34,7 +38,11 @@ class ReaderBottomBarTest {
 
         actions shouldHaveSize 2
         actions[0].title shouldBe "Open in browser"
+        actions[0].icon shouldBe MaterialSymbols.AutoMirroredRounded.OpenInNew
+        actions[0].group shouldBe 0
         actions[1].title shouldBe "Share"
+        actions[1].icon shouldBe MaterialSymbols.Rounded.Share
+        actions[1].group shouldBe 1
     }
 
     @Test
@@ -54,6 +62,12 @@ class ReaderBottomBarTest {
 
         actions shouldHaveSize 3
         actions.map { it.title } shouldBe listOf("Open in WebView", "Open in browser", "Share")
+        actions.map { it.icon } shouldBe listOf(
+            MaterialSymbols.Rounded.Public,
+            MaterialSymbols.AutoMirroredRounded.OpenInNew,
+            MaterialSymbols.Rounded.Share,
+        )
+        actions.map { it.group } shouldBe listOf(0, 0, 1)
 
         actions[0].onClick()
         webViewClicks shouldBe 1

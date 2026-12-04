@@ -22,6 +22,7 @@ import mihon.icons.materialsymbols.rounded.FlipToBack
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.SelectAll
 import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.materialsymbols.rounded.Sync
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -124,13 +125,15 @@ private fun LibraryRegularToolbar(
                             title = stringResource(MR.strings.action_update_library),
                             icon = MaterialSymbols.Rounded.Refresh,
                             onClick = onClickGlobalUpdate,
+                            group = 0,
                         ),
                     )
                     add(
                         AppBar.OverflowAction(
                             title = stringResource(MR.strings.action_update_category),
-                            icon = MaterialSymbols.Rounded.Refresh,
+                            icon = MaterialSymbols.Rounded.Sync,
                             onClick = onClickRefresh,
+                            group = 0,
                         ),
                     )
                     add(
@@ -138,6 +141,7 @@ private fun LibraryRegularToolbar(
                             title = stringResource(MR.strings.action_open_random_manga),
                             icon = MaterialSymbols.Rounded.Explore,
                             onClick = onClickOpenRandomManga,
+                            group = 1,
                         ),
                     )
                 },
