@@ -73,6 +73,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -149,17 +150,29 @@ fun MangaInfoBox(
     }
 
     Box(modifier = modifier.fillMaxWidth()) {
+        val context = LocalContext.current
         val canvasColor = MaterialTheme.colorScheme.background
+        val backdropRequest = remember(context, manga) {
+            ImageRequest.Builder(context)
+                .data(manga)
+                .crossfade(true)
+                .build()
+        }
+        val backdropScrim = remember(canvasColor) {
+            Brush.verticalGradient(
+                0.0f to canvasColor.copy(alpha = 0.18f),
+                0.32f to canvasColor.copy(alpha = 0.12f),
+                0.76f to canvasColor.copy(alpha = 0.85f),
+                1.0f to canvasColor,
+            )
+        }
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .clipToBounds(),
         ) {
             AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(manga)
-                    .crossfade(true)
-                    .build(),
+                model = backdropRequest,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -170,14 +183,7 @@ fun MangaInfoBox(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .background(
-                        brush = Brush.verticalGradient(
-                            0.0f to canvasColor.copy(alpha = 0.18f),
-                            0.32f to canvasColor.copy(alpha = 0.12f),
-                            0.76f to canvasColor.copy(alpha = 0.85f),
-                            1.0f to canvasColor,
-                        ),
-                    ),
+                    .background(brush = backdropScrim),
             )
         }
 
@@ -411,6 +417,13 @@ private fun MangaCardContentSmall(
     coverModifier: Modifier = Modifier,
     titlesModifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val coverRequest = remember(context, manga) {
+        ImageRequest.Builder(context)
+            .data(manga)
+            .crossfade(true)
+            .build()
+    }
     val coverShape = RoundedCornerShape(CoverRadius)
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -432,10 +445,7 @@ private fun MangaCardContentSmall(
                     BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                     shape = coverShape,
                 ),
-            data = ImageRequest.Builder(LocalContext.current)
-                .data(manga)
-                .crossfade(true)
-                .build(),
+            data = coverRequest,
             contentDescription = stringResource(MR.strings.manga_cover),
             shape = coverShape,
             onClick = onCoverClick,
@@ -487,6 +497,13 @@ private fun MangaCardContentLarge(
     coverModifier: Modifier = Modifier,
     titlesModifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val coverRequest = remember(context, manga) {
+        ImageRequest.Builder(context)
+            .data(manga)
+            .crossfade(true)
+            .build()
+    }
     val coverShape = RoundedCornerShape(CoverRadius)
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -508,10 +525,7 @@ private fun MangaCardContentLarge(
                     BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                     shape = coverShape,
                 ),
-            data = ImageRequest.Builder(LocalContext.current)
-                .data(manga)
-                .crossfade(true)
-                .build(),
+            data = coverRequest,
             contentDescription = stringResource(MR.strings.manga_cover),
             shape = coverShape,
             onClick = onCoverClick,
@@ -602,6 +616,7 @@ private fun MangaHeaderEyebrow(
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             ),
+            modifier = Modifier.clearAndSetSemantics {},
         )
 
         val sourceLabel: @Composable () -> Unit = {
@@ -615,7 +630,7 @@ private fun MangaHeaderEyebrow(
                 if (isStubSource) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Warning,
-                        contentDescription = stringResource(MR.strings.source_not_installed, sourceName),
+                        contentDescription = stringResource(MR.strings.not_installed),
                         tint = sourceColor,
                         modifier = Modifier.size(12.dp),
                     )
@@ -808,14 +823,36 @@ private fun MangaChapterProgressFooter(
         ) {
             val totalColor = MaterialTheme.colorScheme.onBackground
             val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
+            val totalLabel = pluralStringResource(
+                MR.plurals.manga_num_chapters,
+                count = progress.total,
+                progress.total,
+            )
+            val unreadLabel = if (progress.showUnreadRemaining) {
+                pluralStringResource(
+                    MR.plurals.chapters_unread_count,
+                    count = progress.unread,
+                    progress.unread,
+                )
+            } else {
+                null
+            }
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = totalColor, fontWeight = FontWeight.SemiBold)) {
-                        append(progress.total.toString())
+                    val totalText = progress.total.toString()
+                    val numberStart = totalLabel.indexOf(totalText)
+                    if (numberStart >= 0) {
+                        append(totalLabel.substring(0, numberStart))
+                        withStyle(SpanStyle(color = totalColor, fontWeight = FontWeight.SemiBold)) {
+                            append(totalText)
+                        }
+                        append(totalLabel.substring(numberStart + totalText.length))
+                    } else {
+                        append(totalLabel)
                     }
-                    append(" ch")
-                    if (progress.showUnreadRemaining) {
-                        append(" · ${progress.unread} left")
+                    if (unreadLabel != null) {
+                        append(" · ")
+                        append(unreadLabel)
                     }
                 },
                 style = MaterialTheme.typography.bodySmall.copy(
@@ -825,7 +862,9 @@ private fun MangaChapterProgressFooter(
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = if (progress.showProgressBar) 8.dp else 0.dp),
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(end = if (progress.showProgressBar) 8.dp else 0.dp),
             )
 
             if (progress.showProgressBar) {

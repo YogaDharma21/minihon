@@ -126,7 +126,8 @@ class MangaInfoHeaderTest {
 
     @Test
     fun `splitLeadingMetadataLines preserves plain prose description unchanged`() {
-        val prose = "Baek Yu-seol, a hopeless dropout with zero mana in a world of prodigies, awakens a single impossible skill: Blink."
+        val prose = "Baek Yu-seol, a hopeless dropout with zero mana in a world of prodigies, " +
+            "awakens a single impossible skill: Blink."
         val result = splitLeadingMetadataLines(prose)
         result.body shouldBe prose
         result.leadingMetadata shouldBe null
