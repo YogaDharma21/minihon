@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader
 
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -45,10 +47,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -68,10 +70,16 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -212,6 +220,22 @@ fun ReaderChapterListSheet(
         }.coerceAtLeast(0)
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = currentPageIndex.coerceAtLeast(0))
+    var lastGridChapterId by remember { mutableStateOf(currentChapterId) }
+    LaunchedEffect(currentChapterId) {
+        if (lastGridChapterId != currentChapterId) {
+            lastGridChapterId = currentChapterId
+            gridState.scrollToItem(0)
+        }
+    }
+    val thumbnailCache = remember {
+        object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: ImageBitmap): Int {
+                return (value.width * value.height * 4).coerceAtLeast(1)
+            }
+        }
+    }
+    val decodeSemaphore = remember { Semaphore(4) }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Surface(
@@ -597,6 +621,7 @@ fun ReaderChapterListSheet(
                                     }
                                 } else {
                                     LazyVerticalGrid(
+                                        state = gridState,
                                         columns = GridCells.Adaptive(minSize = 92.dp),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -605,11 +630,14 @@ fun ReaderChapterListSheet(
                                     ) {
                                         items(
                                             items = pages,
-                                            key = { it.index },
+                                            key = { "${currentChapterId ?: -1L}:${it.index}" },
                                         ) { page ->
                                             PageThumbnailItem(
                                                 page = page,
+                                                chapterId = currentChapterId,
                                                 isCurrent = page.index == currentPageIndex,
+                                                thumbnailCache = thumbnailCache,
+                                                decodeSemaphore = decodeSemaphore,
                                                 onClick = { onPageClicked(page.index) },
                                             )
                                         }
@@ -944,22 +972,69 @@ private fun ChapterVersionRow(
 @Composable
 private fun PageThumbnailItem(
     page: ReaderPage,
+    chapterId: Long?,
     isCurrent: Boolean,
+    thumbnailCache: LruCache<String, ImageBitmap>,
+    decodeSemaphore: Semaphore,
     onClick: () -> Unit,
 ) {
-    val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = page) {
-        val streamFn = page.stream
-        if (streamFn != null) {
-            withContext(Dispatchers.IO) {
-                try {
-                    val stream = streamFn()
-                    val options = BitmapFactory.Options().apply {
-                        inSampleSize = 2
+    val cacheKey = remember(chapterId, page.index, page.imageUrl) {
+        thumbnailCacheKey(chapterId, page)
+    }
+    var bitmap by remember(cacheKey) {
+        mutableStateOf(thumbnailCache.get(cacheKey))
+    }
+
+    LaunchedEffect(cacheKey, page) {
+        if (bitmap != null) return@LaunchedEffect
+
+        supervisorScope {
+            if (page.status != Page.State.Ready || page.stream == null) {
+                launch(Dispatchers.IO) {
+                    try {
+                        page.chapter.pageLoader?.ensurePageLoaded(page)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
                     }
-                    val bmp = BitmapFactory.decodeStream(stream, null, options)
-                    value = bmp?.asImageBitmap()
+                }
+            }
+
+            page.statusFlow.collectLatest { status ->
+                if (status != Page.State.Ready) return@collectLatest
+
+                val resolvedKey = thumbnailCacheKey(chapterId, page)
+                val cached = thumbnailCache.get(resolvedKey) ?: thumbnailCache.get(cacheKey)
+                if (cached != null) {
+                    bitmap = cached
+                    return@collectLatest
+                }
+
+                val streamFn = page.stream ?: return@collectLatest
+                try {
+                    val decodedBitmap = withContext(Dispatchers.IO) {
+                        decodeSemaphore.withPermit {
+                            val boundsOpts = BitmapFactory.Options().apply {
+                                inJustDecodeBounds = true
+                            }
+                            streamFn().use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+                            val sampleSize = calculateThumbnailSampleSize(
+                                width = boundsOpts.outWidth,
+                                height = boundsOpts.outHeight,
+                            )
+                            val decodeOpts = BitmapFactory.Options().apply {
+                                inSampleSize = sampleSize
+                            }
+                            streamFn().use { BitmapFactory.decodeStream(it, null, decodeOpts) }?.asImageBitmap()
+                        }
+                    }
+                    if (decodedBitmap != null) {
+                        thumbnailCache.put(resolvedKey, decodedBitmap)
+                        bitmap = decodedBitmap
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
-                    value = null
                 }
             }
         }
@@ -980,7 +1055,7 @@ private fun PageThumbnailItem(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val bmp = bitmapState.value
+        val bmp = bitmap
         if (bmp != null) {
             Image(
                 bitmap = bmp,
@@ -1020,6 +1095,27 @@ private fun PageThumbnailItem(
             )
         }
     }
+}
+
+internal fun calculateThumbnailSampleSize(
+    width: Int,
+    height: Int,
+    targetWidth: Int = 280,
+    maxHeight: Int = 2000,
+): Int {
+    if (width <= 0 || height <= 0 || targetWidth <= 0 || maxHeight <= 0) return 1
+    var sampleSize = 1
+    while (
+        (width / (sampleSize * 2)) >= targetWidth ||
+        ((height / sampleSize) > maxHeight && (width / (sampleSize * 2)) >= 120)
+    ) {
+        sampleSize *= 2
+    }
+    return sampleSize
+}
+
+internal fun thumbnailCacheKey(chapterId: Long?, page: ReaderPage): String {
+    return "${chapterId ?: -1L}:${page.index}:${page.imageUrl.orEmpty()}"
 }
 
 internal fun shouldDimReaderVersion(

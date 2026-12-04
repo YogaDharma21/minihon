@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader
 
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
@@ -353,5 +354,32 @@ class ReaderChapterListSheetTest {
 
         result.size shouldBe 2
         result.all { it is ReaderChapterListItem.Chapter } shouldBe true
+    }
+
+    // 5. Thumbnail sample size and cache key helpers
+
+    @Test
+    fun `calculateThumbnailSampleSize returns 1 for non-positive dimensions`() {
+        calculateThumbnailSampleSize(width = 0, height = 1000) shouldBe 1
+        calculateThumbnailSampleSize(width = 1000, height = 0) shouldBe 1
+        calculateThumbnailSampleSize(width = -100, height = -200) shouldBe 1
+    }
+
+    @Test
+    fun `calculateThumbnailSampleSize computes power-of-2 sample sizes with width and height bounds`() {
+        calculateThumbnailSampleSize(width = 200, height = 300) shouldBe 1
+        calculateThumbnailSampleSize(width = 560, height = 1000) shouldBe 2
+        calculateThumbnailSampleSize(width = 1080, height = 1500) shouldBe 2
+        calculateThumbnailSampleSize(width = 800, height = 10000) shouldBe 4
+        calculateThumbnailSampleSize(width = 1200, height = 12000) shouldBe 8
+    }
+
+    @Test
+    fun `thumbnailCacheKey formats chapterId, page index, and imageUrl`() {
+        val pageWithUrl = ReaderPage(index = 3, imageUrl = "https://example.com/p3.jpg")
+        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3:https://example.com/p3.jpg"
+
+        val pageWithoutUrl = ReaderPage(index = 0, imageUrl = null)
+        thumbnailCacheKey(chapterId = null, page = pageWithoutUrl) shouldBe "-1:0:"
     }
 }
