@@ -73,6 +73,7 @@ import eu.kanade.presentation.manga.components.ChapterGroupHeader
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.resolveAdjacentReaderChapters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -498,10 +499,10 @@ fun ReaderChapterListSheet(
                         }
                         1 -> {
                             // Pages Scrub Preview with Chapter Switcher
-                            val currentChapterIndex = chapters.indexOfFirst { it.chapter.id == currentChapterId }
-                            val currChapter = chapters.getOrNull(currentChapterIndex)
-                            val hasPrev = currentChapterIndex > 0
-                            val hasNext = currentChapterIndex in 0 until chapters.lastIndex
+                            val currChapter = chapters.firstOrNull { it.chapter.id == currentChapterId }
+                            val (prevChapter, nextChapter) = remember(chapters, currChapter) {
+                                currChapter?.let { resolveAdjacentReaderChapters(chapters, it) } ?: (null to null)
+                            }
                             var chapterPickerOpen by remember { mutableStateOf(false) }
                             val pickerGroupedChapters = remember(chapters) { groupReaderChapters(chapters) }
 
@@ -520,17 +521,17 @@ fun ReaderChapterListSheet(
                                 ) {
                                     IconButton(
                                         onClick = {
-                                            if (hasPrev) {
-                                                onSelectChapterForPreview?.invoke(chapters[currentChapterIndex - 1])
+                                            if (prevChapter != null) {
+                                                onSelectChapterForPreview?.invoke(prevChapter)
                                             }
                                         },
-                                        enabled = hasPrev,
+                                        enabled = prevChapter != null,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Icon(
                                             imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
                                             contentDescription = "Previous Chapter",
-                                            tint = if (hasPrev) {
+                                            tint = if (prevChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
@@ -584,17 +585,17 @@ fun ReaderChapterListSheet(
 
                                     IconButton(
                                         onClick = {
-                                            if (hasNext) {
-                                                onSelectChapterForPreview?.invoke(chapters[currentChapterIndex + 1])
+                                            if (nextChapter != null) {
+                                                onSelectChapterForPreview?.invoke(nextChapter)
                                             }
                                         },
-                                        enabled = hasNext,
+                                        enabled = nextChapter != null,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Icon(
                                             imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                                             contentDescription = "Next Chapter",
-                                            tint = if (hasNext) {
+                                            tint = if (nextChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)

@@ -382,11 +382,11 @@ class ReaderViewModel(
     ): ViewerChapters {
         loader.loadChapter(chapter)
 
-        val chapterPos = chapterList.indexOf(chapter)
+        val (prevChapter, nextChapter) = resolveAdjacentReaderChapters(chapterList, chapter)
         val newChapters = ViewerChapters(
             chapter,
-            chapterList.getOrNull(chapterPos - 1),
-            chapterList.getOrNull(chapterPos + 1),
+            prevChapter,
+            nextChapter,
         )
         preloadNextChapterAfter(newChapters)
 
