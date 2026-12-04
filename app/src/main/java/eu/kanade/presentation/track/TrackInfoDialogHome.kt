@@ -45,10 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.MenuDivider
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.track.components.TrackLogoIcon
 import eu.kanade.tachiyomi.data.track.Tracker
@@ -58,7 +60,11 @@ import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.toJavaLocalDate
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
+import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.materialsymbols.roundedfilled.Visibility
 import mihon.icons.materialsymbols.roundedfilled.VisibilityOff
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -341,9 +347,17 @@ private fun TrackInfoItemMenu(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            offset = DpOffset(0.dp, 4.dp),
         ) {
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_open_in_browser)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     onOpenInBrowser()
                     expanded = false
@@ -351,6 +365,13 @@ private fun TrackInfoItemMenu(
             )
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_copy_link)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.ContentCopy,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     onCopyLink()
                     expanded = false
@@ -369,18 +390,38 @@ private fun TrackInfoItemMenu(
                             ),
                         )
                     },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (private) {
+                                MaterialSymbols.RoundedFilled.Visibility
+                            } else {
+                                MaterialSymbols.RoundedFilled.VisibilityOff
+                            },
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     onClick = {
                         onTogglePrivate()
                         expanded = false
                     },
                 )
             }
+            MenuDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_remove)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     onRemoved()
                     expanded = false
                 },
+                isDestructive = true,
             )
         }
     }

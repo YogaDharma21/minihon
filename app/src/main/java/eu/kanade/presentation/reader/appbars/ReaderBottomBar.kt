@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -32,7 +33,10 @@ import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
+import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
+import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.materialsymbols.rounded.Share
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -180,7 +184,10 @@ private fun ReaderBottomBarActions(
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
-            AppBarActions(actions = overflowActions)
+            AppBarActions(
+                actions = overflowActions,
+                overflowMenuOffset = DpOffset(0.dp, (-4).dp),
+            )
         }
     }
 }
@@ -198,6 +205,8 @@ internal fun buildReaderOverflowActions(
             AppBar.OverflowAction(
                 title = webViewTitle,
                 onClick = it,
+                icon = MaterialSymbols.Rounded.Public,
+                group = 0,
             ),
         )
     }
@@ -206,6 +215,8 @@ internal fun buildReaderOverflowActions(
             AppBar.OverflowAction(
                 title = browserTitle,
                 onClick = it,
+                icon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                group = 0,
             ),
         )
     }
@@ -214,6 +225,8 @@ internal fun buildReaderOverflowActions(
             AppBar.OverflowAction(
                 title = shareTitle,
                 onClick = it,
+                icon = MaterialSymbols.Rounded.Share,
+                group = 1,
             ),
         )
     }
