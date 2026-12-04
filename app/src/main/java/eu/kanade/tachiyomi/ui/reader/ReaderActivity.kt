@@ -340,9 +340,7 @@ class ReaderActivity : BaseActivity() {
                         onToggleBookmark = { chapter ->
                             viewModel.toggleChapterBookmark(chapter)
                         },
-                        onSelectChapterForPreview = { chapter ->
-                            launchChapterLoad { viewModel.loadChapter(chapter) }
-                        },
+                        onSelectChapterForPreview = ::loadChapter,
                     )
                 }
                 null -> {}

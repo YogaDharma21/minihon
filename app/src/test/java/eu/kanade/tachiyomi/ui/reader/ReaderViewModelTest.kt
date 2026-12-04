@@ -226,4 +226,185 @@ class ReaderViewModelTest {
             targetChapter.requestedPage shouldBe 0
         }
     }
+
+    @Test
+    fun `loadNextChapter and loadPreviousChapter open unread chapters with lastPageRead at page 0`() {
+        runBlocking {
+            val manga = Manga.create().copy(id = 1L, source = 10L, title = "Manga")
+            val ch1 = Chapter.create().copy(
+                id = 1L,
+                mangaId = 1L,
+                name = "Ch 1",
+                chapterNumber = 1.0,
+                url = "/ch1",
+                read = false,
+                lastPageRead = 4,
+            )
+            val ch2 = Chapter.create().copy(
+                id = 2L,
+                mangaId = 1L,
+                name = "Ch 2",
+                chapterNumber = 2.0,
+                url = "/ch2",
+                read = false,
+                lastPageRead = 3,
+            )
+
+            val source = mockk<HttpSource>(relaxed = true)
+            val sourceManager = mockk<SourceManager>(relaxed = true) {
+                coEvery { getOrStub(10L) } returns source
+            }
+            val downloadManager = mockk<DownloadManager>(relaxed = true) {
+                coEvery { isChapterDownloadedOnDisk(any(), any(), any(), any(), any()) } returns false
+                coEvery { getQueuedDownloadOrNull(any()) } returns null
+            }
+            val readerPreferences = mockk<ReaderPreferences>(relaxed = true) {
+                every { skipRead.get() } returns false
+                every { skipFiltered.get() } returns false
+                every { skipDupe.get() } returns false
+                every { loadAheadOnlyOverWifi.get() } returns false
+            }
+            val basePreferences = mockk<BasePreferences>(relaxed = true) {
+                every { downloadedOnly.get() } returns false
+            }
+            val trackPreferences = mockk<TrackPreferences>(relaxed = true) {
+                every { autoUpdateTrack.get() } returns false
+            }
+            val getManga = mockk<GetManga>(relaxed = true) {
+                coEvery { await(1L) } returns manga
+            }
+            val getChaptersByMangaId = mockk<GetChaptersByMangaId>(relaxed = true) {
+                coEvery { await(1L, applyScanlatorFilter = true) } returns listOf(ch1, ch2)
+            }
+            val getIncognitoState = mockk<GetIncognitoState>(relaxed = true) {
+                coEvery { await(10L) } returns true
+            }
+            val chapterCache = mockk<ChapterCache>(relaxed = true) {
+                coEvery { getPageList(any()) } returns List(6) { index ->
+                    Page(index, imageUrl = "https://example.com/$index.jpg")
+                }
+            }
+            val savedState = SavedStateHandle(mapOf("manga" to 1L, "chapter" to 1L))
+
+            val viewModel = createViewModel(
+                savedState = savedState,
+                sourceManager = sourceManager,
+                downloadManager = downloadManager,
+                readerPreferences = readerPreferences,
+                basePreferences = basePreferences,
+                trackPreferences = trackPreferences,
+                getManga = getManga,
+                getChaptersByMangaId = getChaptersByMangaId,
+                getIncognitoState = getIncognitoState,
+                chapterCache = chapterCache,
+            )
+
+            val loadedState = withTimeout(5_000) {
+                viewModel.state.first { it.viewerChapters != null || it.initError != null }
+            }
+            loadedState.initError?.let { throw it }
+
+            // Initial open restores lastPageRead for ch1
+            loadedState.currentChapter?.chapter?.id shouldBe 1L
+            loadedState.currentChapter?.requestedPage shouldBe 4
+
+            // Jump forward to unread ch2 (which has lastPageRead = 3): must open at page 0 / currentPage 1
+            viewModel.loadNextChapter() shouldBe true
+            val ch2Loaded = viewModel.state.value.currentChapter!!
+            ch2Loaded.chapter.id shouldBe 2L
+            ch2Loaded.requestedPage shouldBe 0
+            viewModel.state.value.currentPage shouldBe 1
+            savedState.get<Int>("page_index") shouldBe -1
+
+            // Simulate reading page index 2 of ch2, then jump back to unread ch1 (which has lastPageRead = 4)
+            viewModel.onPageSelected(ch2Loaded.pages!![2])
+            viewModel.state.value.currentPage shouldBe 3
+
+            viewModel.loadPreviousChapter() shouldBe true
+            val ch1Loaded = viewModel.state.value.currentChapter!!
+            ch1Loaded.chapter.id shouldBe 1L
+            ch1Loaded.requestedPage shouldBe 0
+            viewModel.state.value.currentPage shouldBe 1
+            savedState.get<Int>("page_index") shouldBe -1
+        }
+    }
+
+    @Test
+    fun `explicit loadChapter on unread chapter with lastPageRead keeps requestedPage at 0`() {
+        runBlocking {
+            val manga = Manga.create().copy(id = 1L, source = 10L, title = "Manga")
+            val ch1 = Chapter.create().copy(id = 1L, mangaId = 1L, name = "Ch 1", chapterNumber = 1.0, url = "/ch1")
+            val ch2 = Chapter.create().copy(
+                id = 2L,
+                mangaId = 1L,
+                name = "Ch 2",
+                chapterNumber = 2.0,
+                url = "/ch2",
+                read = false,
+                lastPageRead = 5,
+            )
+
+            val source = mockk<HttpSource>(relaxed = true)
+            val sourceManager = mockk<SourceManager>(relaxed = true) {
+                coEvery { getOrStub(10L) } returns source
+            }
+            val downloadManager = mockk<DownloadManager>(relaxed = true) {
+                coEvery { isChapterDownloadedOnDisk(any(), any(), any(), any(), any()) } returns false
+                coEvery { getQueuedDownloadOrNull(any()) } returns null
+            }
+            val readerPreferences = mockk<ReaderPreferences>(relaxed = true) {
+                every { skipRead.get() } returns false
+                every { skipFiltered.get() } returns false
+                every { skipDupe.get() } returns false
+                every { loadAheadOnlyOverWifi.get() } returns false
+            }
+            val basePreferences = mockk<BasePreferences>(relaxed = true) {
+                every { downloadedOnly.get() } returns false
+            }
+            val trackPreferences = mockk<TrackPreferences>(relaxed = true) {
+                every { autoUpdateTrack.get() } returns false
+            }
+            val getManga = mockk<GetManga>(relaxed = true) {
+                coEvery { await(1L) } returns manga
+            }
+            val getChaptersByMangaId = mockk<GetChaptersByMangaId>(relaxed = true) {
+                coEvery { await(1L, applyScanlatorFilter = true) } returns listOf(ch1, ch2)
+            }
+            val getIncognitoState = mockk<GetIncognitoState>(relaxed = true) {
+                coEvery { await(10L) } returns true
+            }
+            val chapterCache = mockk<ChapterCache>(relaxed = true) {
+                coEvery { getPageList(any()) } returns List(6) { index ->
+                    Page(index, imageUrl = "https://example.com/$index.jpg")
+                }
+            }
+            val savedState = SavedStateHandle(mapOf("manga" to 1L, "chapter" to 1L))
+
+            val viewModel = createViewModel(
+                savedState = savedState,
+                sourceManager = sourceManager,
+                downloadManager = downloadManager,
+                readerPreferences = readerPreferences,
+                basePreferences = basePreferences,
+                trackPreferences = trackPreferences,
+                getManga = getManga,
+                getChaptersByMangaId = getChaptersByMangaId,
+                getIncognitoState = getIncognitoState,
+                chapterCache = chapterCache,
+            )
+
+            val loadedState = withTimeout(5_000) {
+                viewModel.state.first { it.viewerChapters != null || it.initError != null }
+            }
+            loadedState.initError?.let { throw it }
+
+            val targetChapter = viewModel.getChapters().first { it.chapter.id == 2L }
+            viewModel.loadChapter(targetChapter) shouldBe true
+
+            viewModel.state.value.currentChapter?.chapter?.id shouldBe 2L
+            viewModel.state.value.currentPage shouldBe 1
+            targetChapter.requestedPage shouldBe 0
+            savedState.get<Int>("page_index") shouldBe -1
+        }
+    }
 }

@@ -7,6 +7,7 @@ import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuous
 import ca.mpreg.webgpuviewer.viewer.ImageViewerContinuousState
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.viewer.mouseWheelPaging
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -96,6 +97,16 @@ class WebGpuViewerContinuous(activity: ReaderActivity, val useGap: Boolean = fal
     override fun moveRight() = scrollByHalfPage(1)
 
     override fun moveLeft() = scrollByHalfPage(-1)
+
+    override fun setChapters(chapters: ViewerChapters) {
+        val previousPage = currentPage
+        super.setChapters(chapters)
+        if (previousPage != null && currentPage !== previousPage) {
+            wasAtEdge = null
+            lastReadThrough = null
+            state.resetScroll()
+        }
+    }
 
     override fun moveToPage(page: ReaderPage) {
         super.moveToPage(page)
