@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -42,6 +43,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.MenuDivider
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
@@ -55,6 +57,8 @@ import mihon.icons.materialsymbols.rounded.ContentCopy
 import mihon.icons.materialsymbols.rounded.CopyAll
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Badge
@@ -343,25 +347,32 @@ private fun MigrationListItemAction(
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = closeMenu,
-                    offset = DpOffset(8.dp, (-56).dp),
+                    offset = DpOffset(0.dp, 4.dp),
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(MR.strings.migrationListScreen_searchManuallyActionLabel)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
                         onClick = {
                             closeMenu()
                             onSearchManually()
                         },
                     )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(MR.strings.migrationListScreen_skipActionLabel)) },
-                        onClick = {
-                            closeMenu()
-                            onSkip()
-                        },
-                    )
                     if (result is MigratingManga.SearchResult.Success) {
                         DropdownMenuItem(
                             text = { Text(stringResource(MR.strings.migrationListScreen_migrateNowActionLabel)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.SwapCalls,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
                             onClick = {
                                 closeMenu()
                                 onMigrate()
@@ -369,12 +380,35 @@ private fun MigrationListItemAction(
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(MR.strings.migrationListScreen_copyNowActionLabel)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.ContentCopy,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
                             onClick = {
                                 closeMenu()
                                 onCopy()
                             },
                         )
                     }
+                    MenuDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(MR.strings.migrationListScreen_skipActionLabel)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Close,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        onClick = {
+                            closeMenu()
+                            onSkip()
+                        },
+                        isDestructive = true,
+                    )
                 }
             }
         }

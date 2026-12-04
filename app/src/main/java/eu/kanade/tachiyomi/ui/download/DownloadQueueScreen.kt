@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.download
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,11 @@ import eu.kanade.presentation.download.DownloadQueueList
 import eu.kanade.presentation.util.Screen
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Sort
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.CalendarMonth
 import mihon.icons.materialsymbols.rounded.DeleteSweep
+import mihon.icons.materialsymbols.rounded.Numbers
 import mihon.icons.materialsymbols.roundedfilled.Pause
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
@@ -116,12 +122,27 @@ object DownloadQueueScreen : Screen() {
                             DropdownMenu(
                                 expanded = sortExpanded,
                                 onDismissRequest = onDismissRequest,
+                                offset = DpOffset(0.dp, 4.dp),
                             ) {
                                 NestedMenuItem(
                                     text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.CalendarMonth,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     children = { closeMenu ->
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_newest)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
                                             onClick = {
                                                 viewModel.reorderQueue(
                                                     { it.chapter.dateUpload },
@@ -132,6 +153,13 @@ object DownloadQueueScreen : Screen() {
                                         )
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_oldest)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = MaterialSymbols.Rounded.ArrowUpward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
                                             onClick = {
                                                 viewModel.reorderQueue(
                                                     { it.chapter.dateUpload },
@@ -144,9 +172,23 @@ object DownloadQueueScreen : Screen() {
                                 )
                                 NestedMenuItem(
                                     text = { Text(text = stringResource(MR.strings.action_order_by_chapter_number)) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.Numbers,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
                                     children = { closeMenu ->
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_asc)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = MaterialSymbols.Rounded.ArrowUpward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
                                             onClick = {
                                                 viewModel.reorderQueue(
                                                     { it.chapter.chapterNumber },
@@ -157,6 +199,13 @@ object DownloadQueueScreen : Screen() {
                                         )
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_desc)) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp),
+                                                )
+                                            },
                                             onClick = {
                                                 viewModel.reorderQueue(
                                                     { it.chapter.chapterNumber },
