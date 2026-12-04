@@ -1,43 +1,54 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
-import tachiyomi.presentation.core.util.secondaryItemAlpha
+
+private val MissingChapterPillShape = RoundedCornerShape(8.dp)
+private val MissingChapterPillFillColor = Color(0x21C2857B)
+private val MissingChapterPillBorderColor = Color(0x33C99A90)
+private val MissingChapterPillTextColor = Color(0xFFC99A90)
 
 @Composable
 fun MissingChapterCountListItem(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Box(
         modifier = modifier
-            .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
-            )
-            .secondaryItemAlpha(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f))
-        Text(
-            text = pluralStringResource(MR.plurals.missing_chapters, count = count, count),
-            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f))
+        Surface(
+            shape = MissingChapterPillShape,
+            color = MissingChapterPillFillColor,
+            border = BorderStroke(1.dp, MissingChapterPillBorderColor),
+        ) {
+            Text(
+                text = pluralStringResource(MR.plurals.missing_chapters, count = count, count),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                color = MissingChapterPillTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
 }
 

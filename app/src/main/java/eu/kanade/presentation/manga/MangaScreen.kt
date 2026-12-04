@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,15 +31,18 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -52,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -98,7 +103,9 @@ import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.shouldExpandFAB
+import kotlin.math.floor
 
 @Composable
 fun MangaScreen(
@@ -352,28 +359,13 @@ private fun MangaScreenSmallImpl(
         )
     }
 
-    var streamingVisibleCount by remember(state.manga.id, state.searchQuery, state.filterActive) {
-        mutableIntStateOf(CHAPTER_STREAM_INITIAL_BATCH)
-    }
-    LaunchedEffect(chapterListState, listItem.size) {
-        snapshotFlow {
-            val layoutInfo = chapterListState.layoutInfo
-            val total = layoutInfo.totalItemsCount
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            total to lastVisible
-        }.collect { (total, lastVisible) ->
-            if (streamingVisibleCount < listItem.size && lastVisible >= total - CHAPTER_STREAM_PREFETCH_DISTANCE) {
-                streamingVisibleCount = (streamingVisibleCount + CHAPTER_STREAM_BATCH_SIZE).coerceAtMost(listItem.size)
-            }
-        }
-    }
-    val streamedChapterListItems = remember(listItem, streamingVisibleCount) {
-        if (listItem.size <= CHAPTER_STREAM_INITIAL_BATCH) {
-            listItem
-        } else {
-            listItem.take(streamingVisibleCount)
-        }
-    }
+    val (streamedDisplayEntries, hasPendingItems) = rememberStreamedChapterDisplayEntries(
+        listItems = listItem,
+        chapterListState = chapterListState,
+        mangaId = state.manga.id,
+        searchQuery = state.searchQuery,
+        filterActive = state.filterActive,
+    )
 
     BackHandler(enabled = isAnySelected) {
         onAllChapterSelected(false)
@@ -440,7 +432,7 @@ private fun MangaScreenSmallImpl(
             val layoutDirection = LocalLayoutDirection.current
             ObserveScrollChromeBoundary(
                 state = chapterListState,
-                hasPendingItems = { streamingVisibleCount < listItem.size },
+                hasPendingItems = { hasPendingItems },
             )
             ProvideCascadeScrollDirection(resetKey = state.manga.id) { cascadeScrollModifier ->
                 VerticalFastScroller(
@@ -530,7 +522,7 @@ private fun MangaScreenSmallImpl(
 
                         sharedChapterItems(
                             manga = state.manga,
-                            chapters = streamedChapterListItems,
+                            entries = streamedDisplayEntries,
                             isAnyChapterSelected = isAnySelected,
                             chapterSwipeStartAction = chapterSwipeStartAction,
                             chapterSwipeEndAction = chapterSwipeEndAction,
@@ -612,28 +604,13 @@ fun MangaScreenLargeImpl(
 
     val chapterListState = rememberLazyListState()
 
-    var streamingVisibleCount by remember(state.manga.id, state.searchQuery, state.filterActive) {
-        mutableIntStateOf(CHAPTER_STREAM_INITIAL_BATCH)
-    }
-    LaunchedEffect(chapterListState, listItem.size) {
-        snapshotFlow {
-            val layoutInfo = chapterListState.layoutInfo
-            val total = layoutInfo.totalItemsCount
-            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            total to lastVisible
-        }.collect { (total, lastVisible) ->
-            if (streamingVisibleCount < listItem.size && lastVisible >= total - CHAPTER_STREAM_PREFETCH_DISTANCE) {
-                streamingVisibleCount = (streamingVisibleCount + CHAPTER_STREAM_BATCH_SIZE).coerceAtMost(listItem.size)
-            }
-        }
-    }
-    val streamedChapterListItems = remember(listItem, streamingVisibleCount) {
-        if (listItem.size <= CHAPTER_STREAM_INITIAL_BATCH) {
-            listItem
-        } else {
-            listItem.take(streamingVisibleCount)
-        }
-    }
+    val (streamedDisplayEntries, hasPendingItems) = rememberStreamedChapterDisplayEntries(
+        listItems = listItem,
+        chapterListState = chapterListState,
+        mangaId = state.manga.id,
+        searchQuery = state.searchQuery,
+        filterActive = state.filterActive,
+    )
 
     val insetPadding = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues()
     var topBarHeight by remember { mutableIntStateOf(0) }
@@ -752,7 +729,7 @@ fun MangaScreenLargeImpl(
                 endContent = {
                     ObserveScrollChromeBoundary(
                         state = chapterListState,
-                        hasPendingItems = { streamingVisibleCount < listItem.size },
+                        hasPendingItems = { hasPendingItems },
                     )
                     ProvideCascadeScrollDirection(resetKey = state.manga.id) { cascadeScrollModifier ->
                         VerticalFastScroller(
@@ -789,7 +766,7 @@ fun MangaScreenLargeImpl(
 
                                 sharedChapterItems(
                                     manga = state.manga,
-                                    chapters = streamedChapterListItems,
+                                    entries = streamedDisplayEntries,
                                     isAnyChapterSelected = isAnySelected,
                                     chapterSwipeStartAction = chapterSwipeStartAction,
                                     chapterSwipeEndAction = chapterSwipeEndAction,
@@ -946,9 +923,137 @@ private fun SharedMangaBottomActionMenu(
     )
 }
 
+internal sealed interface MangaChapterDisplayEntry {
+    val key: Any
+    val contentType: Any
+
+    data class Single(
+        val item: ChapterList,
+    ) : MangaChapterDisplayEntry {
+        override val key: Any
+            get() = when (item) {
+                is ChapterList.MissingCount -> "missing-count-${item.id}"
+                is ChapterList.GroupHeader -> item.id
+                is ChapterList.Item -> "chapter-${item.id}"
+            }
+
+        override val contentType: Any
+            get() = when (item) {
+                is ChapterList.GroupHeader -> MangaScreenItem.CHAPTER_GROUP_HEADER
+                else -> MangaScreenItem.CHAPTER
+            }
+    }
+
+    data class SplitGroup(
+        val header: ChapterList.GroupHeader,
+        val items: List<ChapterList.Item>,
+    ) : MangaChapterDisplayEntry {
+        override val key: Any
+            get() = header.id
+
+        override val contentType: Any
+            get() = MangaScreenItem.CHAPTER_GROUP_HEADER
+    }
+}
+
+internal fun buildMangaChapterDisplayEntries(
+    chapters: List<ChapterList>,
+): List<MangaChapterDisplayEntry> {
+    if (chapters.isEmpty()) return emptyList()
+
+    val entries = ArrayList<MangaChapterDisplayEntry>(chapters.size)
+    var index = 0
+    while (index < chapters.size) {
+        when (val current = chapters[index]) {
+            is ChapterList.GroupHeader -> {
+                val groupItems = mutableListOf<ChapterList.Item>()
+                var cursor = index + 1
+                while (cursor < chapters.size) {
+                    val candidate = chapters[cursor]
+                    if (
+                        candidate is ChapterList.Item &&
+                        candidate.chapter.chapterNumber > 0.0 &&
+                        floor(candidate.chapter.chapterNumber) == current.baseNumber
+                    ) {
+                        groupItems.add(candidate)
+                        cursor++
+                    } else {
+                        break
+                    }
+                }
+                if (groupItems.isNotEmpty()) {
+                    entries.add(
+                        MangaChapterDisplayEntry.SplitGroup(
+                            header = current,
+                            items = groupItems,
+                        ),
+                    )
+                }
+                index = cursor
+            }
+            is ChapterList.Item, is ChapterList.MissingCount -> {
+                entries.add(MangaChapterDisplayEntry.Single(current))
+                index++
+            }
+        }
+    }
+    return entries
+}
+
+internal fun takeStreamedChapterDisplayEntries(
+    entries: List<MangaChapterDisplayEntry>,
+    visibleCount: Int,
+    initialBatch: Int = CHAPTER_STREAM_INITIAL_BATCH,
+): List<MangaChapterDisplayEntry> {
+    return if (entries.size <= initialBatch) {
+        entries
+    } else {
+        entries.take(visibleCount)
+    }
+}
+
+@Composable
+private fun rememberStreamedChapterDisplayEntries(
+    listItems: List<ChapterList>,
+    chapterListState: LazyListState,
+    mangaId: Long,
+    searchQuery: String,
+    filterActive: Boolean,
+): Pair<List<MangaChapterDisplayEntry>, Boolean> {
+    val displayEntries = remember(listItems) {
+        buildMangaChapterDisplayEntries(listItems)
+    }
+
+    var streamingVisibleCount by remember(mangaId, searchQuery, filterActive) {
+        mutableIntStateOf(CHAPTER_STREAM_INITIAL_BATCH)
+    }
+    LaunchedEffect(chapterListState, displayEntries.size) {
+        snapshotFlow {
+            val layoutInfo = chapterListState.layoutInfo
+            val total = layoutInfo.totalItemsCount
+            val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+            total to lastVisible
+        }.collect { (total, lastVisible) ->
+            if (streamingVisibleCount < displayEntries.size &&
+                lastVisible >= total - CHAPTER_STREAM_PREFETCH_DISTANCE
+            ) {
+                streamingVisibleCount = (streamingVisibleCount + CHAPTER_STREAM_BATCH_SIZE)
+                    .coerceAtMost(displayEntries.size)
+            }
+        }
+    }
+    val streamedEntries = remember(displayEntries, streamingVisibleCount) {
+        takeStreamedChapterDisplayEntries(
+            entries = displayEntries,
+            visibleCount = streamingVisibleCount,
+        )
+    }
+    return streamedEntries to (streamingVisibleCount < displayEntries.size)
+}
+
 private fun LazyListScope.sharedChapterItems(
     manga: Manga,
-    chapters: List<ChapterList>,
+    entries: List<MangaChapterDisplayEntry>,
     isAnyChapterSelected: Boolean,
     chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
     chapterSwipeEndAction: LibraryPreferences.ChapterSwipeAction,
@@ -960,97 +1065,157 @@ private fun LazyListScope.sharedChapterItems(
     itemModifier: Modifier = Modifier,
 ) {
     itemsIndexed(
-        items = chapters,
-        key = { _, item ->
-            when (item) {
-                is ChapterList.MissingCount -> "missing-count-${item.id}"
-                is ChapterList.GroupHeader -> item.id
-                is ChapterList.Item -> "chapter-${item.id}"
-            }
-        },
-        contentType = { _, item ->
-            when (item) {
-                is ChapterList.GroupHeader -> MangaScreenItem.CHAPTER_GROUP_HEADER
-                else -> MangaScreenItem.CHAPTER
-            }
-        },
-    ) { index, item ->
+        items = entries,
+        key = { _, entry -> entry.key },
+        contentType = { _, entry -> entry.contentType },
+    ) { index, entry ->
         val haptic = LocalHapticFeedback.current
         val motionModifier = itemModifier.cascadeItemMotion(index = index)
 
-        when (item) {
-            is ChapterList.MissingCount -> {
-                MissingChapterCountListItem(
-                    count = item.count,
-                    modifier = motionModifier,
-                )
-            }
-            is ChapterList.GroupHeader -> {
-                ChapterGroupHeader(
-                    title = item.label,
-                    modifier = motionModifier,
-                )
-            }
-            is ChapterList.Item -> {
-                val isExpanded = item.id in expandedDuplicateChapterIds
-                MangaChapterListItem(
-                    title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
-                        stringResource(
-                            MR.strings.display_mode_chapter,
-                            formatChapterNumber(item.chapter.chapterNumber),
+        when (entry) {
+            is MangaChapterDisplayEntry.Single -> {
+                when (val item = entry.item) {
+                    is ChapterList.MissingCount -> {
+                        MissingChapterCountListItem(
+                            count = item.count,
+                            modifier = motionModifier,
                         )
-                    } else {
-                        item.chapter.name
-                    },
-                    date = relativeDateText(item.chapter.dateUpload),
-                    readProgress = item.chapter.lastPageRead
-                        .takeIf { !item.isStoryRead && it > 0 }
-                        ?.let { "p.${it + 1}" },
-                    scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
-                    read = item.isStoryRead,
-                    bookmark = item.chapter.bookmark,
-                    selected = item.selected,
-                    downloadStateProvider = { item.downloadState },
-                    chapterSwipeStartAction = chapterSwipeStartAction,
-                    chapterSwipeEndAction = chapterSwipeEndAction,
-                    onLongClick = {
-                        onChapterSelected(item, !item.selected, true)
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    onClick = {
-                        onChapterItemClick(
-                            chapterItem = item,
+                    }
+                    is ChapterList.GroupHeader -> {
+                        ChapterGroupHeader(
+                            title = item.label,
+                            partCount = item.partCount,
+                            modifier = motionModifier,
+                        )
+                    }
+                    is ChapterList.Item -> {
+                        MangaChapterRow(
+                            manga = manga,
+                            item = item,
                             isAnyChapterSelected = isAnyChapterSelected,
-                            onToggleSelection = { onChapterSelected(item, !item.selected, false) },
+                            chapterSwipeStartAction = chapterSwipeStartAction,
+                            chapterSwipeEndAction = chapterSwipeEndAction,
+                            isExpanded = item.id in expandedDuplicateChapterIds,
+                            onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
                             onChapterClicked = onChapterClicked,
+                            onChapterSelected = onChapterSelected,
+                            onChapterSwipe = onChapterSwipe,
+                            haptic = haptic,
+                            modifier = motionModifier,
                         )
-                    },
-                    onChapterSwipe = {
-                        onChapterSwipe(item, it)
-                    },
-                    previewData = ChapterPreview(manga = manga, chapter = item.chapter),
-                    fallbackPreviewData = manga,
-                    lastPageRead = item.chapter.lastPageRead,
-                    versions = item.versions,
-                    isExpanded = isExpanded,
-                    onToggleExpand = { onToggleDuplicateChapterExpanded(item.id) },
-                    onVersionClick = { version ->
-                        onChapterItemClick(
-                            chapterItem = version,
-                            isAnyChapterSelected = isAnyChapterSelected,
-                            onToggleSelection = { onChapterSelected(version, !version.selected, false) },
-                            onChapterClicked = onChapterClicked,
+                    }
+                }
+            }
+            is MangaChapterDisplayEntry.SplitGroup -> {
+                Surface(
+                    modifier = motionModifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ChapterGroupHeader(
+                            title = entry.header.label,
+                            partCount = entry.header.partCount,
                         )
-                    },
-                    onVersionLongClick = { version ->
-                        onChapterSelected(version, !version.selected, true)
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    },
-                    modifier = motionModifier,
-                )
+                        entry.items.forEach { childItem ->
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.borderHairline,
+                            )
+                            MangaChapterRow(
+                                manga = manga,
+                                item = childItem,
+                                isAnyChapterSelected = isAnyChapterSelected,
+                                chapterSwipeStartAction = chapterSwipeStartAction,
+                                chapterSwipeEndAction = chapterSwipeEndAction,
+                                isExpanded = childItem.id in expandedDuplicateChapterIds,
+                                onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
+                                onChapterClicked = onChapterClicked,
+                                onChapterSelected = onChapterSelected,
+                                onChapterSwipe = onChapterSwipe,
+                                haptic = haptic,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun MangaChapterRow(
+    manga: Manga,
+    item: ChapterList.Item,
+    isAnyChapterSelected: Boolean,
+    chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
+    chapterSwipeEndAction: LibraryPreferences.ChapterSwipeAction,
+    isExpanded: Boolean,
+    onToggleDuplicateChapterExpanded: (Long) -> Unit,
+    onChapterClicked: (Chapter) -> Unit,
+    onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
+    onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
+    haptic: HapticFeedback,
+    modifier: Modifier = Modifier,
+) {
+    MangaChapterListItem(
+        title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
+            stringResource(
+                MR.strings.display_mode_chapter,
+                formatChapterNumber(item.chapter.chapterNumber),
+            )
+        } else {
+            item.chapter.name
+        },
+        date = relativeDateText(item.chapter.dateUpload),
+        readProgress = item.chapter.lastPageRead
+            .takeIf { !item.isStoryRead && it > 0 }
+            ?.let { "p.${it + 1}" },
+        scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
+        read = item.isStoryRead,
+        bookmark = item.chapter.bookmark,
+        selected = item.selected,
+        downloadStateProvider = { item.downloadState },
+        chapterSwipeStartAction = chapterSwipeStartAction,
+        chapterSwipeEndAction = chapterSwipeEndAction,
+        onLongClick = {
+            onChapterSelected(item, !item.selected, true)
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        },
+        onClick = {
+            onChapterItemClick(
+                chapterItem = item,
+                isAnyChapterSelected = isAnyChapterSelected,
+                onToggleSelection = { onChapterSelected(item, !item.selected, false) },
+                onChapterClicked = onChapterClicked,
+            )
+        },
+        onChapterSwipe = {
+            onChapterSwipe(item, it)
+        },
+        previewData = ChapterPreview(manga = manga, chapter = item.chapter),
+        fallbackPreviewData = manga,
+        lastPageRead = item.chapter.lastPageRead,
+        versions = item.versions,
+        isExpanded = isExpanded,
+        onToggleExpand = { onToggleDuplicateChapterExpanded(item.id) },
+        onVersionClick = { version ->
+            onChapterItemClick(
+                chapterItem = version,
+                isAnyChapterSelected = isAnyChapterSelected,
+                onToggleSelection = { onChapterSelected(version, !version.selected, false) },
+                onChapterClicked = onChapterClicked,
+            )
+        },
+        onVersionLongClick = { version ->
+            onChapterSelected(version, !version.selected, true)
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        },
+        modifier = modifier,
+    )
 }
 
 private fun onChapterItemClick(
