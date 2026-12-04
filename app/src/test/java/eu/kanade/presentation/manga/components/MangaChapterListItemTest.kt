@@ -1,93 +1,99 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.manga.ChapterList
+import io.kotest.matchers.floats.shouldBeBetween
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 class MangaChapterListItemTest {
 
     @Test
-    fun `shouldShowInnerUnreadDot returns false when isSubChapter is true regardless of read status`() {
-        shouldShowInnerUnreadDot(read = false, isSubChapter = true) shouldBe false
-        shouldShowInnerUnreadDot(read = true, isSubChapter = true) shouldBe false
+    fun `computeChapterPreviewProgress returns 0 when read or not started`() {
+        computeChapterPreviewProgress(read = true, lastPageRead = 5, totalPages = 10) shouldBe 0f
+        computeChapterPreviewProgress(read = true, lastPageRead = 5, totalPages = 0) shouldBe 0f
+        computeChapterPreviewProgress(read = false, lastPageRead = 0, totalPages = 10) shouldBe 0f
+        computeChapterPreviewProgress(read = false, lastPageRead = -1, totalPages = 0) shouldBe 0f
     }
 
     @Test
-    fun `shouldShowInnerUnreadDot returns true only when unread and not sub-chapter`() {
-        shouldShowInnerUnreadDot(read = false, isSubChapter = false) shouldBe true
-        shouldShowInnerUnreadDot(read = true, isSubChapter = false) shouldBe false
+    fun `computeChapterPreviewProgress uses totalPages when positive`() {
+        computeChapterPreviewProgress(read = false, lastPageRead = 4, totalPages = 20) shouldBe 0.25f
+        computeChapterPreviewProgress(read = false, lastPageRead = 19, totalPages = 20) shouldBe 1f
+        computeChapterPreviewProgress(read = false, lastPageRead = 25, totalPages = 20) shouldBe 1f
     }
 
     @Test
-    fun `sub-chapter node sizing constants match specification`() {
-        SUB_CHAPTER_NODE_UNREAD_SIZE shouldBe 6.5.dp
-        SUB_CHAPTER_NODE_READ_SIZE shouldBe 6.dp
-        SUB_CHAPTER_NODE_READ_BORDER_WIDTH shouldBe 1.5.dp
+    fun `computeChapterPreviewProgress clamps fallback between 0_15 and 0_92 when totalPages unknown`() {
+        computeChapterPreviewProgress(read = false, lastPageRead = 1, totalPages = 0) shouldBe 0.15f
+        computeChapterPreviewProgress(read = false, lastPageRead = 5, totalPages = 0)
+            .shouldBeBetween(0.15f, 0.92f, 0.0001f)
+        computeChapterPreviewProgress(read = false, lastPageRead = 100, totalPages = 0) shouldBe 0.92f
     }
 
     @Test
-    fun `sub-chapter unread node has solid fill and correct dimensions`() {
-        val properties = getSubChapterNodeProperties(read = false)
-        properties.isSolidFill shouldBe true
-        properties.isHollowOutline shouldBe false
-        properties.size shouldBe 6.5.dp
-        properties.borderWidth shouldBe 0.dp
+    fun `resolveChapterThumbnailDotState distinguishes unread, in-progress, and read`() {
+        resolveChapterThumbnailDotState(read = false, lastPageRead = 0) shouldBe ChapterThumbnailDotState.UNREAD
+        resolveChapterThumbnailDotState(read = false, lastPageRead = 3) shouldBe ChapterThumbnailDotState.IN_PROGRESS
+        resolveChapterThumbnailDotState(read = false, lastPageRead = 0, readProgress = "p.2") shouldBe
+            ChapterThumbnailDotState.IN_PROGRESS
+        resolveChapterThumbnailDotState(read = true, lastPageRead = 0) shouldBe ChapterThumbnailDotState.HIDDEN
+        resolveChapterThumbnailDotState(read = true, lastPageRead = 5, readProgress = "p.6") shouldBe
+            ChapterThumbnailDotState.HIDDEN
     }
 
     @Test
-    fun `sub-chapter read node has hollow outline and correct dimensions`() {
-        val properties = getSubChapterNodeProperties(read = true)
-        properties.isSolidFill shouldBe false
-        properties.isHollowOutline shouldBe true
-        properties.size shouldBe 6.dp
-        properties.borderWidth shouldBe 1.5.dp
+    fun `formatChapterPageProgress formats p_N only when unread and started`() {
+        formatChapterPageProgress(read = false, lastPageRead = 0) shouldBe null
+        formatChapterPageProgress(read = false, lastPageRead = 4) shouldBe "p.5"
+        formatChapterPageProgress(read = true, lastPageRead = 4) shouldBe null
     }
 
     @Test
-    fun `subChapterNode helper object mirrors properties correctly`() {
-        SubChapterNode.UNREAD_SIZE shouldBe SUB_CHAPTER_NODE_UNREAD_SIZE
-        SubChapterNode.READ_SIZE shouldBe SUB_CHAPTER_NODE_READ_SIZE
-        SubChapterNode.READ_BORDER_WIDTH shouldBe SUB_CHAPTER_NODE_READ_BORDER_WIDTH
-
-        SubChapterNode.properties(read = false) shouldBe getSubChapterNodeProperties(read = false)
-        SubChapterNode.properties(read = true) shouldBe getSubChapterNodeProperties(read = true)
+    fun `formatScanlatorSummaryPill appends plus extra count for multi-version chapters`() {
+        formatScanlatorSummaryPill("QI", versionCount = 4, fallbackScanlator = "Unknown") shouldBe "QI +3"
+        formatScanlatorSummaryPill("Asura", versionCount = 2, fallbackScanlator = "Unknown") shouldBe "Asura +1"
+        formatScanlatorSummaryPill("Solo", versionCount = 1, fallbackScanlator = "Unknown") shouldBe "Solo"
+        formatScanlatorSummaryPill(null, versionCount = 3, fallbackScanlator = "Unknown") shouldBe "Unknown +2"
+        formatScanlatorSummaryPill("  ", versionCount = 2, fallbackScanlator = "Unknown") shouldBe "Unknown +1"
     }
 
     @Test
-    fun `version story-read state hides dot, hides progress, and dims text even when chapter read is false`() {
+    fun `formatVersionAge formats compact ages and omits unset dates`() {
+        val now = Instant.fromEpochSeconds(1_700_000_000L)
+
+        formatVersionAge(null, now = now) shouldBe ""
+        formatVersionAge(Instant.fromEpochMilliseconds(0L), now = now) shouldBe ""
+        formatVersionAge(now - 20.seconds, now = now) shouldBe "now"
+        formatVersionAge(now - 15.minutes, now = now) shouldBe "15m"
+        formatVersionAge(now - 4.hours, now = now) shouldBe "4h"
+        formatVersionAge(now - 3.days, now = now) shouldBe "3d"
+        formatVersionAge(now - 14.days, now = now) shouldBe "2w"
+        formatVersionAge(now - 60.days, now = now) shouldBe "2mo"
+        formatVersionAge(now - 400.days, now = now) shouldBe "1y"
+    }
+
+    @Test
+    fun `versionTitleAlpha dims story-read versions even when chapter read is false`() {
         val storyUnread = ChapterList.Item(
-            chapter = Chapter.create().copy(id = 1L, read = false, lastPageRead = 4),
+            chapter = Chapter.create().copy(id = 1L, read = false),
             downloadState = Download.State.NOT_DOWNLOADED,
             isStoryRead = false,
         )
-        shouldShowVersionUnreadDot(storyUnread) shouldBe true
-        shouldShowVersionReadProgress(storyUnread) shouldBe true
         versionTitleAlpha(storyUnread) shouldBe 1f
-        versionSubtitleAlpha(storyUnread) shouldBe SECONDARY_ALPHA
 
         val storyReadMirror = ChapterList.Item(
-            chapter = Chapter.create().copy(id = 2L, read = false, lastPageRead = 4),
+            chapter = Chapter.create().copy(id = 2L, read = false),
             downloadState = Download.State.NOT_DOWNLOADED,
             isStoryRead = true,
         )
-        shouldShowVersionUnreadDot(storyReadMirror) shouldBe false
-        shouldShowVersionReadProgress(storyReadMirror) shouldBe false
         versionTitleAlpha(storyReadMirror) shouldBe DISABLED_ALPHA
-        versionSubtitleAlpha(storyReadMirror) shouldBe DISABLED_ALPHA
-
-        val directlyRead = ChapterList.Item(
-            chapter = Chapter.create().copy(id = 3L, read = true, lastPageRead = 4),
-            downloadState = Download.State.NOT_DOWNLOADED,
-            isStoryRead = true,
-        )
-        shouldShowVersionUnreadDot(directlyRead) shouldBe false
-        shouldShowVersionReadProgress(directlyRead) shouldBe false
-        versionTitleAlpha(directlyRead) shouldBe DISABLED_ALPHA
-        versionSubtitleAlpha(directlyRead) shouldBe DISABLED_ALPHA
     }
 }

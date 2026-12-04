@@ -78,6 +78,7 @@ import eu.kanade.presentation.manga.components.MissingChapterCountListItem
 import eu.kanade.presentation.util.ProvideCascadeScrollDirection
 import eu.kanade.presentation.util.cascadeItemMotion
 import eu.kanade.presentation.util.formatChapterNumber
+import eu.kanade.tachiyomi.data.coil.ChapterPreview
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
@@ -98,7 +99,6 @@ import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPa
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.shouldExpandFAB
-import tachiyomi.source.local.isLocal
 
 @Composable
 fun MangaScreen(
@@ -537,8 +537,6 @@ private fun MangaScreenSmallImpl(
                             expandedDuplicateChapterIds = state.expandedDuplicateChapterIds,
                             onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
                             onChapterClicked = onChapterClicked,
-                            onDownloadChapter = onDownloadChapter,
-                            downloadProgressProvider = downloadProgressProvider,
                             onChapterSelected = onChapterSelected,
                             onChapterSwipe = onChapterSwipe,
                             itemModifier = assemblyState.chaptersModifier,
@@ -798,8 +796,6 @@ fun MangaScreenLargeImpl(
                                     expandedDuplicateChapterIds = state.expandedDuplicateChapterIds,
                                     onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
                                     onChapterClicked = onChapterClicked,
-                                    onDownloadChapter = onDownloadChapter,
-                                    downloadProgressProvider = downloadProgressProvider,
                                     onChapterSelected = onChapterSelected,
                                     onChapterSwipe = onChapterSwipe,
                                 )
@@ -959,8 +955,6 @@ private fun LazyListScope.sharedChapterItems(
     expandedDuplicateChapterIds: Set<Long>,
     onToggleDuplicateChapterExpanded: (Long) -> Unit,
     onChapterClicked: (Chapter) -> Unit,
-    onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
-    downloadProgressProvider: (chapterId: Long) -> Int,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     itemModifier: Modifier = Modifier,
@@ -1010,20 +1004,13 @@ private fun LazyListScope.sharedChapterItems(
                     },
                     date = relativeDateText(item.chapter.dateUpload),
                     readProgress = item.chapter.lastPageRead
-                        .takeIf { !item.isStoryRead && it > 0L }
-                        ?.let {
-                            stringResource(
-                                MR.strings.chapter_progress,
-                                it + 1,
-                            )
-                        },
+                        .takeIf { !item.isStoryRead && it > 0 }
+                        ?.let { "p.${it + 1}" },
                     scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
                     read = item.isStoryRead,
                     bookmark = item.chapter.bookmark,
                     selected = item.selected,
-                    downloadIndicatorEnabled = !isAnyChapterSelected && !manga.isLocal(),
                     downloadStateProvider = { item.downloadState },
-                    downloadProgressProvider = { downloadProgressProvider(item.id) },
                     chapterSwipeStartAction = chapterSwipeStartAction,
                     chapterSwipeEndAction = chapterSwipeEndAction,
                     onLongClick = {
@@ -1038,14 +1025,12 @@ private fun LazyListScope.sharedChapterItems(
                             onChapterClicked = onChapterClicked,
                         )
                     },
-                    onDownloadClick = if (onDownloadChapter != null) {
-                        { onDownloadChapter(listOf(item), it) }
-                    } else {
-                        null
-                    },
                     onChapterSwipe = {
                         onChapterSwipe(item, it)
                     },
+                    previewData = ChapterPreview(manga = manga, chapter = item.chapter),
+                    fallbackPreviewData = manga,
+                    lastPageRead = item.chapter.lastPageRead,
                     versions = item.versions,
                     isExpanded = isExpanded,
                     onToggleExpand = { onToggleDuplicateChapterExpanded(item.id) },
@@ -1061,13 +1046,6 @@ private fun LazyListScope.sharedChapterItems(
                         onChapterSelected(version, !version.selected, true)
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     },
-                    onVersionDownloadClick = if (onDownloadChapter != null) {
-                        { version, action -> onDownloadChapter(listOf(version), action) }
-                    } else {
-                        null
-                    },
-                    versionDownloadProgressProvider = downloadProgressProvider,
-                    isSubChapter = item.isSubChapter,
                     modifier = motionModifier,
                 )
             }
