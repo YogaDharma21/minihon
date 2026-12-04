@@ -190,14 +190,7 @@ fun ReaderChapterListSheet(
     var expandedGroupIds by remember { mutableStateOf(setOf<Long>()) }
 
     val filteredChapters = remember(chapters, searchQuery) {
-        if (searchQuery.isBlank()) {
-            chapters
-        } else {
-            chapters.filter {
-                it.chapter.name.contains(searchQuery, ignoreCase = true) ||
-                    it.chapter.scanlator?.contains(searchQuery, ignoreCase = true) == true
-            }
-        }
+        filterReaderChapters(chapters, searchQuery)
     }
 
     val groupedChapters = remember(filteredChapters) {
@@ -348,63 +341,11 @@ fun ReaderChapterListSheet(
                     when (page) {
                         0 -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Inset Search Field
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0x09FFFFFF))
-                                        .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp))
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Search,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        BasicTextField(
-                                            value = searchQuery,
-                                            onValueChange = { searchQuery = it },
-                                            modifier = Modifier.weight(1f),
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                            ),
-                                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                            singleLine = true,
-                                            decorationBox = { innerTextField ->
-                                                if (searchQuery.isEmpty()) {
-                                                    Text(
-                                                        text = stringResource(MR.strings.action_search_hint),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                            alpha = 0.6f,
-                                                        ),
-                                                    )
-                                                }
-                                                innerTextField()
-                                            },
-                                        )
-                                        if (searchQuery.isNotEmpty()) {
-                                            IconButton(
-                                                onClick = { searchQuery = "" },
-                                                modifier = Modifier.size(20.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MaterialSymbols.Rounded.Close,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                ChapterSearchBar(
+                                    query = searchQuery,
+                                    onQueryChange = { searchQuery = it },
+                                    modifier = Modifier.padding(horizontal = 20.dp),
+                                )
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -504,7 +445,6 @@ fun ReaderChapterListSheet(
                                 currChapter?.let { resolveAdjacentReaderChapters(chapters, it) } ?: (null to null)
                             }
                             var chapterPickerOpen by remember { mutableStateOf(false) }
-                            val pickerGroupedChapters = remember(chapters) { groupReaderChapters(chapters) }
 
                             Column(
                                 modifier = Modifier
@@ -572,7 +512,7 @@ fun ReaderChapterListSheet(
 
                                         if (chapterPickerOpen) {
                                             ChapterPickerDialog(
-                                                groupedChapters = pickerGroupedChapters,
+                                                chapters = chapters,
                                                 currentChapterId = currentChapterId,
                                                 onDismissRequest = { chapterPickerOpen = false },
                                                 onSelectChapter = { chapter ->
@@ -1238,14 +1178,96 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
     }
 }
 
+internal fun filterReaderChapters(
+    chapters: List<ReaderChapter>,
+    query: String,
+): List<ReaderChapter> {
+    if (query.isBlank()) return chapters
+    return chapters.filter {
+        it.chapter.name.contains(query, ignoreCase = true) ||
+            it.chapter.scanlator?.contains(query, ignoreCase = true) == true
+    }
+}
+
+@Composable
+private fun ChapterSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x09FFFFFF))
+            .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                singleLine = true,
+                decorationBox = { innerTextField ->
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(MR.strings.action_search_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.6f,
+                            ),
+                        )
+                    }
+                    innerTextField()
+                },
+            )
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(20.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChapterPickerDialog(
-    groupedChapters: List<ReaderChapterGroup>,
+    chapters: List<ReaderChapter>,
     currentChapterId: Long?,
     onDismissRequest: () -> Unit,
     onSelectChapter: (ReaderChapter) -> Unit,
 ) {
+    var searchQuery by remember { mutableStateOf("") }
     var pickerExpandedGroupIds by remember { mutableStateOf(emptySet<Long>()) }
+
+    val filteredChapters = remember(chapters, searchQuery) {
+        filterReaderChapters(chapters, searchQuery)
+    }
+    val groupedChapters = remember(filteredChapters) {
+        groupReaderChapters(filteredChapters)
+    }
 
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
@@ -1265,7 +1287,12 @@ private fun ChapterPickerDialog(
                     text = stringResource(MR.strings.chapters),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+                ChapterSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    modifier = Modifier.padding(bottom = 10.dp),
                 )
                 val pickerInitialIndex = remember {
                     groupedChapters.indexOfFirst { group ->

@@ -94,10 +94,34 @@ class ReaderChapterNavigationTest {
     fun `version selection prioritizes read then in-progress then matching scanlator then first`() {
         val current = readerChapter(id = 1L, chapterNumber = 1.0, scanlator = "Preferred")
 
-        val unreadOther = readerChapter(id = 2L, chapterNumber = 2.0, scanlator = "Other", read = false, lastPageRead = 0)
-        val unreadMatching = readerChapter(id = 3L, chapterNumber = 2.0, scanlator = "Preferred", read = false, lastPageRead = 0)
-        val inProgressOther = readerChapter(id = 4L, chapterNumber = 2.0, scanlator = "Other", read = false, lastPageRead = 5)
-        val readOther = readerChapter(id = 5L, chapterNumber = 2.0, scanlator = "Other", read = true, lastPageRead = 0)
+        val unreadOther = readerChapter(
+            id = 2L,
+            chapterNumber = 2.0,
+            scanlator = "Other",
+            read = false,
+            lastPageRead = 0,
+        )
+        val unreadMatching = readerChapter(
+            id = 3L,
+            chapterNumber = 2.0,
+            scanlator = "Preferred",
+            read = false,
+            lastPageRead = 0,
+        )
+        val inProgressOther = readerChapter(
+            id = 4L,
+            chapterNumber = 2.0,
+            scanlator = "Other",
+            read = false,
+            lastPageRead = 5,
+        )
+        val readOther = readerChapter(
+            id = 5L,
+            chapterNumber = 2.0,
+            scanlator = "Other",
+            read = true,
+            lastPageRead = 0,
+        )
 
         resolveAdjacentReaderChapters(
             listOf(current, unreadOther, unreadMatching, inProgressOther, readOther),

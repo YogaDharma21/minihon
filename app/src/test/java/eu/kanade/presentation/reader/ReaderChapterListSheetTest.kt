@@ -382,4 +382,43 @@ class ReaderChapterListSheetTest {
         val pageWithoutUrl = ReaderPage(index = 0, imageUrl = null)
         thumbnailCacheKey(chapterId = null, page = pageWithoutUrl) shouldBe "-1:0:"
     }
+
+    // 6. filterReaderChapters
+
+    @Test
+    fun `filterReaderChapters returns all chapters when query is blank`() {
+        val chapters = listOf(
+            createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Alpha"),
+            createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = "Beta"),
+        )
+
+        filterReaderChapters(chapters, "") shouldBe chapters
+        filterReaderChapters(chapters, "   ") shouldBe chapters
+    }
+
+    @Test
+    fun `filterReaderChapters matches chapter name case-insensitively`() {
+        val ch1 = createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Prologue", scanlator = "Alpha")
+        val ch2 = createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Awakening", scanlator = "Beta")
+
+        filterReaderChapters(listOf(ch1, ch2), "awak") shouldBe listOf(ch2)
+    }
+
+    @Test
+    fun `filterReaderChapters matches scanlator case-insensitively`() {
+        val ch1 = createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Asura Scans")
+        val ch2 = createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = null)
+
+        filterReaderChapters(listOf(ch1, ch2), "asura") shouldBe listOf(ch1)
+    }
+
+    @Test
+    fun `filterReaderChapters returns empty list when nothing matches`() {
+        val chapters = listOf(
+            createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Alpha"),
+            createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = null),
+        )
+
+        filterReaderChapters(chapters, "nonexistent") shouldBe emptyList()
+    }
 }
