@@ -3,6 +3,7 @@ package eu.kanade.presentation.manga.components
 import io.kotest.matchers.floats.shouldBeWithinPercentageOf
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 
 class MangaInfoHeaderTest {
 
@@ -70,5 +71,49 @@ class MangaInfoHeaderTest {
         progress.fraction shouldBe 0f
         progress.showProgressBar shouldBe false
         progress.showUnreadRemaining shouldBe false
+    }
+
+    @Test
+    fun `resolveActionButtonStyleTokens returns emerald mineral tint when active and enabled`() {
+        val tokens = resolveActionButtonStyleTokens(isActive = true, isEnabled = true)
+        tokens.containerRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.containerAlpha.shouldBeWithinPercentageOf(0.12f, 0.01)
+        tokens.contentRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.contentAlpha shouldBe 1f
+        tokens.borderRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.borderAlpha.shouldBeWithinPercentageOf(0.22f, 0.01)
+    }
+
+    @Test
+    fun `resolveActionButtonStyleTokens returns neutral surface tokens when inactive and enabled`() {
+        val tokens = resolveActionButtonStyleTokens(isActive = false, isEnabled = true)
+        tokens.containerRole shouldBe ActionButtonColorRole.SURFACE_CONTAINER_HIGH
+        tokens.containerAlpha shouldBe 1f
+        tokens.contentRole shouldBe ActionButtonColorRole.ON_SURFACE
+        tokens.contentAlpha shouldBe 1f
+        tokens.borderRole shouldBe ActionButtonColorRole.BORDER_HAIRLINE
+        tokens.borderAlpha shouldBe 1f
+    }
+
+    @Test
+    fun `resolveActionButtonStyleTokens preserves muted alpha when inactive and disabled`() {
+        val tokens = resolveActionButtonStyleTokens(isActive = false, isEnabled = false)
+        tokens.containerRole shouldBe ActionButtonColorRole.SURFACE_CONTAINER_HIGH
+        tokens.containerAlpha.shouldBeWithinPercentageOf(DISABLED_ALPHA, 0.01)
+        tokens.contentRole shouldBe ActionButtonColorRole.ON_SURFACE
+        tokens.contentAlpha.shouldBeWithinPercentageOf(DISABLED_ALPHA, 0.01)
+        tokens.borderRole shouldBe ActionButtonColorRole.BORDER_HAIRLINE
+        tokens.borderAlpha.shouldBeWithinPercentageOf(DISABLED_ALPHA, 0.01)
+    }
+
+    @Test
+    fun `resolveActionButtonStyleTokens scales emerald tint by disabled alpha when active and disabled`() {
+        val tokens = resolveActionButtonStyleTokens(isActive = true, isEnabled = false)
+        tokens.containerRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.containerAlpha.shouldBeWithinPercentageOf(0.12f * DISABLED_ALPHA, 0.01)
+        tokens.contentRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.contentAlpha.shouldBeWithinPercentageOf(DISABLED_ALPHA, 0.01)
+        tokens.borderRole shouldBe ActionButtonColorRole.EMERALD
+        tokens.borderAlpha.shouldBeWithinPercentageOf(0.22f * DISABLED_ALPHA, 0.01)
     }
 }

@@ -114,6 +114,7 @@ import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -1056,6 +1057,56 @@ private fun TagsChip(
     }
 }
 
+internal enum class ActionButtonColorRole {
+    EMERALD,
+    SURFACE_CONTAINER_HIGH,
+    ON_SURFACE,
+    BORDER_HAIRLINE,
+}
+
+internal data class ActionButtonStyleTokens(
+    val containerRole: ActionButtonColorRole,
+    val containerAlpha: Float,
+    val contentRole: ActionButtonColorRole,
+    val contentAlpha: Float,
+    val borderRole: ActionButtonColorRole,
+    val borderAlpha: Float,
+)
+
+internal fun resolveActionButtonStyleTokens(
+    isActive: Boolean,
+    isEnabled: Boolean,
+): ActionButtonStyleTokens {
+    val enabledFactor = if (isEnabled) 1f else DISABLED_ALPHA
+    return if (isActive) {
+        ActionButtonStyleTokens(
+            containerRole = ActionButtonColorRole.EMERALD,
+            containerAlpha = 0.12f * enabledFactor,
+            contentRole = ActionButtonColorRole.EMERALD,
+            contentAlpha = enabledFactor,
+            borderRole = ActionButtonColorRole.EMERALD,
+            borderAlpha = 0.22f * enabledFactor,
+        )
+    } else {
+        ActionButtonStyleTokens(
+            containerRole = ActionButtonColorRole.SURFACE_CONTAINER_HIGH,
+            containerAlpha = enabledFactor,
+            contentRole = ActionButtonColorRole.ON_SURFACE,
+            contentAlpha = enabledFactor,
+            borderRole = ActionButtonColorRole.BORDER_HAIRLINE,
+            borderAlpha = enabledFactor,
+        )
+    }
+}
+
+@Composable
+private fun ActionButtonColorRole.toColor(): Color = when (this) {
+    ActionButtonColorRole.EMERALD -> MaterialTheme.colorScheme.emerald
+    ActionButtonColorRole.SURFACE_CONTAINER_HIGH -> MaterialTheme.colorScheme.surfaceContainerHigh
+    ActionButtonColorRole.ON_SURFACE -> MaterialTheme.colorScheme.onSurface
+    ActionButtonColorRole.BORDER_HAIRLINE -> MaterialTheme.colorScheme.borderHairline
+}
+
 @Composable
 private fun RowScope.MangaActionButton(
     title: String,
@@ -1076,23 +1127,16 @@ private fun RowScope.MangaActionButton(
         label = "pill_scale",
     )
 
-    val containerColor = if (active) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        Color(0xFF17181C)
+    val styleTokens = remember(active, enabled) {
+        resolveActionButtonStyleTokens(isActive = active, isEnabled = enabled)
     }
-    val contentColor = if (active) {
-        MaterialTheme.colorScheme.onPrimary
-    } else if (!enabled) {
-        Color(0xFF5F6065)
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val border = if (active) {
-        null
-    } else {
-        BorderStroke(1.dp, Color(0x12FFFFFF))
-    }
+    val baseContainerColor = styleTokens.containerRole.toColor()
+    val baseContentColor = styleTokens.contentRole.toColor()
+    val baseBorderColor = styleTokens.borderRole.toColor()
+
+    val containerColor = baseContainerColor.copy(alpha = baseContainerColor.alpha * styleTokens.containerAlpha)
+    val contentColor = baseContentColor.copy(alpha = baseContentColor.alpha * styleTokens.contentAlpha)
+    val borderColor = baseBorderColor.copy(alpha = baseBorderColor.alpha * styleTokens.borderAlpha)
 
     TachiyomiSurface(
         onClick = onClick,
@@ -1101,11 +1145,12 @@ private fun RowScope.MangaActionButton(
         interactionSource = interactionSource,
         modifier = Modifier
             .weight(1f)
-            .height(48.dp)
+            .height(44.dp)
             .scale(scale),
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
-        border = border,
+        contentColor = contentColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Row(
             modifier = Modifier
