@@ -369,18 +369,20 @@ class ReaderChapterListSheetTest {
     fun `calculateThumbnailSampleSize computes power-of-2 sample sizes with width and height bounds`() {
         calculateThumbnailSampleSize(width = 200, height = 300) shouldBe 1
         calculateThumbnailSampleSize(width = 560, height = 1000) shouldBe 2
-        calculateThumbnailSampleSize(width = 1080, height = 1500) shouldBe 2
+        calculateThumbnailSampleSize(width = 1080, height = 1500) shouldBe 4
         calculateThumbnailSampleSize(width = 800, height = 10000) shouldBe 4
         calculateThumbnailSampleSize(width = 1200, height = 12000) shouldBe 8
     }
 
     @Test
-    fun `thumbnailCacheKey formats chapterId, page index, and imageUrl`() {
+    fun `thumbnailCacheKey formats stable chapterId and page index without mutable imageUrl`() {
         val pageWithUrl = ReaderPage(index = 3, imageUrl = "https://example.com/p3.jpg")
-        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3:https://example.com/p3.jpg"
+        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3"
+        pageWithUrl.imageUrl = "https://cdn.example.com/resolved.jpg"
+        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3"
 
         val pageWithoutUrl = ReaderPage(index = 0, imageUrl = null)
-        thumbnailCacheKey(chapterId = null, page = pageWithoutUrl) shouldBe "-1:0:"
+        thumbnailCacheKey(chapterId = null, page = pageWithoutUrl) shouldBe "-1:0"
     }
 
     // 6. filterReaderChapters

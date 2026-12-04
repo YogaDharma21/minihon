@@ -1,5 +1,6 @@
 package eu.kanade.presentation.reader
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
@@ -60,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +76,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.resolveAdjacentReaderChapters
+import eu.kanade.tachiyomi.ui.reader.selectPreferredChapterVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -205,7 +208,7 @@ fun ReaderChapterListSheet(
         chapters.filter { it.chapter.bookmark }
     }
 
-    val initialIndex = remember {
+    val initialIndex = remember(readerChapterListItems, currentChapterId) {
         readerChapterListItems.indexOfFirst { item ->
             item is ReaderChapterListItem.Chapter && (
                 item.group.primary.chapter.id == currentChapterId ||
@@ -214,6 +217,13 @@ fun ReaderChapterListSheet(
         }.coerceAtLeast(0)
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    var previousSearchQuery by remember { mutableStateOf(searchQuery) }
+    LaunchedEffect(searchQuery) {
+        if (previousSearchQuery != searchQuery) {
+            previousSearchQuery = searchQuery
+            listState.scrollToItem(0)
+        }
+    }
     val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = currentPageIndex.coerceAtLeast(0))
     var lastGridChapterId by remember { mutableStateOf(currentChapterId) }
     LaunchedEffect(currentChapterId) {
@@ -223,13 +233,14 @@ fun ReaderChapterListSheet(
         }
     }
     val thumbnailCache = remember {
-        object : LruCache<String, ImageBitmap>(24 * 1024 * 1024) {
+        object : LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
             override fun sizeOf(key: String, value: ImageBitmap): Int {
-                return (value.width * value.height * 4).coerceAtLeast(1)
+                return value.asAndroidBitmap().allocationByteCount.coerceAtLeast(1)
             }
         }
     }
     val decodeSemaphore = remember { Semaphore(4) }
+    val loadSemaphore = remember { Semaphore(4) }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Surface(
@@ -517,6 +528,7 @@ fun ReaderChapterListSheet(
                                                 onDismissRequest = { chapterPickerOpen = false },
                                                 onSelectChapter = { chapter ->
                                                     chapterPickerOpen = false
+                                                    scope.launch { gridState.scrollToItem(0) }
                                                     onSelectChapterForPreview?.invoke(chapter)
                                                 },
                                             )
@@ -579,6 +591,7 @@ fun ReaderChapterListSheet(
                                                 isCurrent = page.index == currentPageIndex,
                                                 thumbnailCache = thumbnailCache,
                                                 decodeSemaphore = decodeSemaphore,
+                                                loadSemaphore = loadSemaphore,
                                                 onClick = { onPageClicked(page.index) },
                                             )
                                         }
@@ -917,26 +930,30 @@ private fun PageThumbnailItem(
     isCurrent: Boolean,
     thumbnailCache: LruCache<String, ImageBitmap>,
     decodeSemaphore: Semaphore,
+    loadSemaphore: Semaphore,
     onClick: () -> Unit,
 ) {
-    val cacheKey = remember(chapterId, page.index, page.imageUrl) {
+    val cacheKey = remember(chapterId, page.index) {
         thumbnailCacheKey(chapterId, page)
     }
-    var bitmap by remember(cacheKey) {
+    var bitmap by remember(cacheKey, page) {
         mutableStateOf(thumbnailCache.get(cacheKey))
     }
 
-    LaunchedEffect(cacheKey, page) {
+    LaunchedEffect(chapterId, page.index, page) {
         if (bitmap != null) return@LaunchedEffect
 
         supervisorScope {
             if (page.status != Page.State.Ready || page.stream == null) {
                 launch(Dispatchers.IO) {
-                    try {
-                        page.chapter.pageLoader?.ensurePageLoaded(page)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Throwable) {
+                    loadSemaphore.withPermit {
+                        if (page.status == Page.State.Ready && page.stream != null) return@withPermit
+                        try {
+                            page.chapter.pageLoader?.ensurePageLoaded(page)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                        }
                     }
                 }
             }
@@ -944,8 +961,7 @@ private fun PageThumbnailItem(
             page.statusFlow.collectLatest { status ->
                 if (status != Page.State.Ready) return@collectLatest
 
-                val resolvedKey = thumbnailCacheKey(chapterId, page)
-                val cached = thumbnailCache.get(resolvedKey) ?: thumbnailCache.get(cacheKey)
+                val cached = thumbnailCache.get(cacheKey)
                 if (cached != null) {
                     bitmap = cached
                     return@collectLatest
@@ -965,12 +981,13 @@ private fun PageThumbnailItem(
                             )
                             val decodeOpts = BitmapFactory.Options().apply {
                                 inSampleSize = sampleSize
+                                inPreferredConfig = Bitmap.Config.RGB_565
                             }
                             streamFn().use { BitmapFactory.decodeStream(it, null, decodeOpts) }?.asImageBitmap()
                         }
                     }
                     if (decodedBitmap != null) {
-                        thumbnailCache.put(resolvedKey, decodedBitmap)
+                        thumbnailCache.put(cacheKey, decodedBitmap)
                         bitmap = decodedBitmap
                     }
                 } catch (e: CancellationException) {
@@ -1041,7 +1058,7 @@ private fun PageThumbnailItem(
 internal fun calculateThumbnailSampleSize(
     width: Int,
     height: Int,
-    targetWidth: Int = 280,
+    targetWidth: Int = 240,
     maxHeight: Int = 2000,
 ): Int {
     if (width <= 0 || height <= 0 || targetWidth <= 0 || maxHeight <= 0) return 1
@@ -1056,7 +1073,7 @@ internal fun calculateThumbnailSampleSize(
 }
 
 internal fun thumbnailCacheKey(chapterId: Long?, page: ReaderPage): String {
-    return "${chapterId ?: -1L}:${page.index}:${page.imageUrl.orEmpty()}"
+    return "${chapterId ?: -1L}:${page.index}"
 }
 
 internal fun shouldDimReaderVersion(
@@ -1091,15 +1108,7 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
 
         if (handledNumbers.add(number)) {
             val group = duplicatesByNumber.getValue(number)
-            val primary = group.maxByOrNull {
-                var score = 0
-                if (it.chapter.read) {
-                    score += 4
-                } else if (it.chapter.lastPageRead > 0) {
-                    score += 2
-                }
-                score
-            } ?: rc
+            val primary = selectPreferredChapterVersion(group) ?: rc
             val orderedVersions = listOf(primary) + group.filter { it.chapter.id != primary.chapter.id }
             val isStoryRead = primary.chapter.read || orderedVersions.any { it.chapter.read }
             deduplicated.add(
@@ -1294,7 +1303,7 @@ private fun ChapterPickerDialog(
                     onQueryChange = { searchQuery = it },
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
-                val pickerInitialIndex = remember {
+                val pickerInitialIndex = remember(groupedChapters, currentChapterId) {
                     groupedChapters.indexOfFirst { group ->
                         group.primary.chapter.id == currentChapterId ||
                             group.versions.any { it.chapter.id == currentChapterId }
@@ -1303,6 +1312,13 @@ private fun ChapterPickerDialog(
                 val pickerListState = rememberLazyListState(
                     initialFirstVisibleItemIndex = pickerInitialIndex,
                 )
+                var previousSearchQuery by remember { mutableStateOf(searchQuery) }
+                LaunchedEffect(searchQuery) {
+                    if (previousSearchQuery != searchQuery) {
+                        previousSearchQuery = searchQuery
+                        pickerListState.scrollToItem(0)
+                    }
+                }
                 LazyColumn(
                     state = pickerListState,
                     modifier = Modifier

@@ -49,9 +49,9 @@ internal fun resolveAdjacentReaderChapters(
     return prevChapter to nextChapter
 }
 
-private fun selectPreferredChapterVersion(
+internal fun selectPreferredChapterVersion(
     candidates: List<ReaderChapter>,
-    currentScanlator: String?,
+    currentScanlator: String? = null,
 ): ReaderChapter? {
     return candidates.maxByOrNull { candidate ->
         val chapter = candidate.chapter

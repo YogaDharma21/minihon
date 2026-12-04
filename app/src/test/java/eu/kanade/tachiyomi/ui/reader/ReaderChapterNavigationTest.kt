@@ -183,4 +183,27 @@ class ReaderChapterNavigationTest {
         resolveAdjacentReaderChapters(chapters, missing) shouldBe (null to null)
         resolveAdjacentReaderChapters(emptyList(), ch0a) shouldBe (null to null)
     }
+
+    @Test
+    fun `selectPreferredChapterVersion applies read, in-progress, and optional scanlator priority`() {
+        val unread = readerChapter(id = 1L, chapterNumber = 2.0, scanlator = "Group A")
+        val unreadMatch = readerChapter(id = 2L, chapterNumber = 2.0, scanlator = "Preferred")
+        val inProgress = readerChapter(id = 3L, chapterNumber = 2.0, scanlator = "Group B", lastPageRead = 4)
+        val read = readerChapter(id = 4L, chapterNumber = 2.0, scanlator = "Group C", read = true)
+
+        selectPreferredChapterVersion(listOf(unread, unreadMatch))?.chapter?.id shouldBe unread.chapter.id
+        selectPreferredChapterVersion(
+            listOf(unread, unreadMatch),
+            currentScanlator = "Preferred",
+        )?.chapter?.id shouldBe unreadMatch.chapter.id
+        selectPreferredChapterVersion(
+            listOf(unread, unreadMatch, inProgress),
+            currentScanlator = "Preferred",
+        )?.chapter?.id shouldBe inProgress.chapter.id
+        selectPreferredChapterVersion(
+            listOf(unread, unreadMatch, inProgress, read),
+            currentScanlator = "Preferred",
+        )?.chapter?.id shouldBe read.chapter.id
+        selectPreferredChapterVersion(emptyList()) shouldBe null
+    }
 }
