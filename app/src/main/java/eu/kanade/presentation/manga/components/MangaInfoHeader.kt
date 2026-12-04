@@ -45,7 +45,6 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -116,7 +115,6 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.TextButton
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
@@ -276,94 +274,95 @@ fun ExpandableMangaDescription(
     onEditNotes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        color = Color(0xFF121316),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+    val synopsis = remember(description) { splitLeadingMetadataLines(description) }
+    val bodyDescription = synopsis.body ?: stringResource(MR.strings.description_placeholder)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 6.dp),
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
-        ) {
-            val (expanded, onExpanded) = rememberSaveable {
-                mutableStateOf(defaultExpandState)
-            }
-            val desc =
-                description.takeIf { !it.isNullOrBlank() } ?: stringResource(MR.strings.description_placeholder)
+                .padding(horizontal = 16.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.borderHairline),
+        )
+        val (expanded, onExpanded) = rememberSaveable {
+            mutableStateOf(defaultExpandState)
+        }
 
-            MangaSummary(
-                description = desc,
-                expanded = expanded,
-                notes = notes,
-                onEditNotesClicked = onEditNotes,
+        MangaSummary(
+            description = bodyDescription,
+            leadingMetadata = synopsis.leadingMetadata,
+            expanded = expanded,
+            notes = notes,
+            onEditNotesClicked = onEditNotes,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, top = 10.dp, end = 16.dp)
+                .clickableNoIndication { onExpanded(!expanded) },
+        )
+        val tags = tagsProvider()
+        if (!tags.isNullOrEmpty()) {
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .clickableNoIndication { onExpanded(!expanded) },
-            )
-            val tags = tagsProvider()
-            if (!tags.isNullOrEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .padding(vertical = 4.dp)
-                        .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-                        .fillMaxWidth(),
+                    .padding(top = 8.dp, bottom = 4.dp)
+                    .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
+                    .fillMaxWidth(),
+            ) {
+                var showMenu by remember { mutableStateOf(false) }
+                var tagSelected by remember { mutableStateOf("") }
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
                 ) {
-                    var showMenu by remember { mutableStateOf(false) }
-                    var tagSelected by remember { mutableStateOf("") }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(MR.strings.action_search)) },
+                        onClick = {
+                            onTagSearch(tagSelected)
+                            showMenu = false
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(text = stringResource(MR.strings.action_copy_to_clipboard)) },
+                        onClick = {
+                            onCopyTagToClipboard(tagSelected)
+                            showMenu = false
+                        },
+                    )
+                }
+                if (expanded) {
+                    FlowRow(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_search)) },
-                            onClick = {
-                                onTagSearch(tagSelected)
-                                showMenu = false
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(text = stringResource(MR.strings.action_copy_to_clipboard)) },
-                            onClick = {
-                                onCopyTagToClipboard(tagSelected)
-                                showMenu = false
-                            },
-                        )
-                    }
-                    if (expanded) {
-                        FlowRow(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            tags.forEach {
-                                TagsChip(
-                                    modifier = DefaultTagChipModifier,
-                                    text = it,
-                                    onClick = {
-                                        tagSelected = it
-                                        showMenu = true
-                                    },
-                                )
-                            }
+                        tags.forEach {
+                            TagsChip(
+                                modifier = DefaultTagChipModifier,
+                                text = it,
+                                onClick = {
+                                    tagSelected = it
+                                    showMenu = true
+                                },
+                            )
                         }
-                    } else {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                        ) {
-                            items(items = tags) {
-                                TagsChip(
-                                    modifier = DefaultTagChipModifier,
-                                    text = it,
-                                    onClick = {
-                                        tagSelected = it
-                                        showMenu = true
-                                    },
-                                )
-                            }
+                    }
+                } else {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(items = tags) {
+                            TagsChip(
+                                modifier = DefaultTagChipModifier,
+                                text = it,
+                                onClick = {
+                                    tagSelected = it
+                                    showMenu = true
+                                },
+                            )
                         }
                     }
                 }
@@ -937,9 +936,137 @@ private fun descriptionAnnotator(loadImages: Boolean, linkStyle: SpanStyle) = re
     )
 }
 
+internal data class MangaSynopsisSplit(
+    val body: String?,
+    val leadingMetadata: String?,
+)
+
+private val METADATA_STAR_REGEX = Regex("[★☆⭐]")
+private val METADATA_KEY_VALUE_REGEX = Regex(
+    """^(?:year|views?|rank(?:ing)?|status|alternative(?:\s+(?:titles?|names?))?|alt\.?(?:\s+(?:titles?|names?))?|authors?|artists?|score|rating|type|genres?|tags?|serialization|magazine|published|released?|demographic|original\s+(?:title|work)|raw|source|chapters?)\s*[:：]\s*\S.*$""",
+    RegexOption.IGNORE_CASE,
+)
+private val METADATA_SCORE_REGEX =
+    Regex("""^(?:\d+\.\d+(?:\s*/\s*\d+(?:\.\d+)?)?|\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?)$""")
+private val METADATA_DELIM_REGEX = Regex("""\s*[·•|]\s*|\s+/\s+""")
+private val METADATA_INLINE_DELIM_REGEX = Regex("""\s*[·•|]\s*""")
+private val METADATA_TOKEN_SIMPLE_REGEX = Regex(
+    """^(?:#?\d+(?:\.\d+)?[kKmMbB]?|\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?|(?:19|20)\d{2}|ongoing|completed|hiatus|on\s+hiatus|cancelled|canceled|licensed)$""",
+    RegexOption.IGNORE_CASE,
+)
+private val WHITESPACE_REGEX = Regex("""\s+""")
+
+private fun isStrongMetadataToken(token: String): Boolean {
+    val trimmed = token.trim()
+    if (trimmed.isEmpty() || trimmed.length > 80) return false
+    return METADATA_STAR_REGEX.containsMatchIn(trimmed) ||
+        METADATA_KEY_VALUE_REGEX.matches(trimmed) ||
+        METADATA_SCORE_REGEX.matches(trimmed)
+}
+
+private fun isMetadataToken(token: String): Boolean {
+    val trimmed = token.trim()
+    if (trimmed.isEmpty() || trimmed.length > 80) return false
+    return isStrongMetadataToken(trimmed) || METADATA_TOKEN_SIMPLE_REGEX.matches(trimmed)
+}
+
+private fun isMetadataLine(line: String): Boolean {
+    val trimmed = line.trim()
+    if (trimmed.isEmpty() || trimmed.length > 240) return false
+    val parts = trimmed.split(METADATA_DELIM_REGEX)
+    if (parts.size >= 2) {
+        return parts.all(::isMetadataToken) && parts.any(::isStrongMetadataToken)
+    }
+    val isCompactStarLine = METADATA_STAR_REGEX.containsMatchIn(trimmed) &&
+        trimmed.length <= 60 &&
+        trimmed.split(WHITESPACE_REGEX).size <= 6
+    return METADATA_KEY_VALUE_REGEX.matches(trimmed) ||
+        METADATA_SCORE_REGEX.matches(trimmed) ||
+        isCompactStarLine
+}
+
+private fun splitInlineMetadataPrefix(text: String): MangaSynopsisSplit? {
+    if ('\n' in text) return null
+    val delimiters = METADATA_INLINE_DELIM_REGEX.findAll(text).toList()
+    if (delimiters.isEmpty()) return null
+
+    val parts = mutableListOf<String>()
+    var cursor = 0
+    for (match in delimiters) {
+        parts.add(text.substring(cursor, match.range.first))
+        cursor = match.range.last + 1
+    }
+    parts.add(text.substring(cursor))
+
+    var metadataCount = 0
+    while (metadataCount < parts.size && isMetadataToken(parts[metadataCount])) {
+        metadataCount++
+    }
+    if (metadataCount == 0 || metadataCount >= parts.size) return null
+
+    val leadingParts = parts.subList(0, metadataCount)
+    if (leadingParts.none(::isStrongMetadataToken)) return null
+
+    val bodyStart = delimiters[metadataCount - 1].range.last + 1
+    val body = text.substring(bodyStart).trimStart()
+    if (body.isBlank()) return null
+
+    return MangaSynopsisSplit(
+        body = body,
+        leadingMetadata = leadingParts.joinToString(" · ") { it.trim() },
+    )
+}
+
+internal fun splitLeadingMetadataLines(description: String?): MangaSynopsisSplit {
+    if (description.isNullOrBlank()) {
+        return MangaSynopsisSplit(body = null, leadingMetadata = null)
+    }
+
+    val normalized = description.replace("\r\n", "\n").replace('\r', '\n')
+    val lines = normalized.split('\n')
+
+    val metadataLines = mutableListOf<String>()
+    var index = 0
+    while (index < lines.size) {
+        val current = lines[index]
+        if (current.isBlank()) {
+            index++
+            continue
+        }
+        if (isMetadataLine(current)) {
+            metadataLines.add(current.trim())
+            index++
+        } else {
+            break
+        }
+    }
+
+    if (metadataLines.isNotEmpty() && index < lines.size) {
+        val remainingBody = lines.subList(index, lines.size)
+            .joinToString("\n")
+            .trimStart('\n')
+        if (remainingBody.isNotBlank()) {
+            return MangaSynopsisSplit(
+                body = remainingBody,
+                leadingMetadata = metadataLines.joinToString("\n"),
+            )
+        }
+    }
+
+    if (metadataLines.isEmpty()) {
+        val inlineSplit = splitInlineMetadataPrefix(normalized.trim())
+        if (inlineSplit != null) {
+            return inlineSplit
+        }
+    }
+
+    return MangaSynopsisSplit(body = description, leadingMetadata = null)
+}
+
 @Composable
 private fun MangaSummary(
     description: String,
+    leadingMetadata: String?,
     notes: String,
     expanded: Boolean,
     onEditNotesClicked: () -> Unit,
@@ -987,10 +1114,24 @@ private fun MangaSummary(
                             loadImages = loadImages,
                         )
                     }
+                    if (!leadingMetadata.isNullOrBlank() && (expanded || animProgress > 0f)) {
+                        Text(
+                            text = leadingMetadata,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp,
+                                fontFeatureSettings = "tnum",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                            ),
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .alpha(animProgress),
+                        )
+                    }
                 }
             },
             {
-                val colors = listOf(Color.Transparent, Color(0xFF121316))
+                val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
                 Box(
                     modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
                     contentAlignment = Alignment.Center,
@@ -1044,15 +1185,18 @@ private fun TagsChip(
             label = {
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 11.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
                 )
             },
-            shape = CircleShape,
+            shape = RoundedCornerShape(6.dp),
             colors = SuggestionChipDefaults.suggestionChipColors(
-                containerColor = Color(0x09FFFFFF),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
-            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+            border = null,
         )
     }
 }

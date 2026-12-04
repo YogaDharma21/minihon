@@ -116,4 +116,59 @@ class MangaInfoHeaderTest {
         tokens.borderRole shouldBe ActionButtonColorRole.EMERALD
         tokens.borderAlpha.shouldBeWithinPercentageOf(0.22f * DISABLED_ALPHA, 0.01)
     }
+
+    @Test
+    fun `splitLeadingMetadataLines returns null fields for null or blank input`() {
+        splitLeadingMetadataLines(null) shouldBe MangaSynopsisSplit(body = null, leadingMetadata = null)
+        splitLeadingMetadataLines("") shouldBe MangaSynopsisSplit(body = null, leadingMetadata = null)
+        splitLeadingMetadataLines("   \n\t  ") shouldBe MangaSynopsisSplit(body = null, leadingMetadata = null)
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines preserves plain prose description unchanged`() {
+        val prose = "Baek Yu-seol, a hopeless dropout with zero mana in a world of prodigies, awakens a single impossible skill: Blink."
+        val result = splitLeadingMetadataLines(prose)
+        result.body shouldBe prose
+        result.leadingMetadata shouldBe null
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines extracts leading star rating and key-value line`() {
+        val input = "★★★★★☆ 7.69 · Year: 2024 · Views: 4.7M\nBaek Yu-seol, a hopeless dropout with zero mana."
+        val result = splitLeadingMetadataLines(input)
+        result.body shouldBe "Baek Yu-seol, a hopeless dropout with zero mana."
+        result.leadingMetadata shouldBe "★★★★★☆ 7.69 · Year: 2024 · Views: 4.7M"
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines extracts multiple leading metadata lines and skips separator blanks`() {
+        val input = "Score: 8.5\nStatus: Ongoing\n\nActual synopsis begins here."
+        val result = splitLeadingMetadataLines(input)
+        result.body shouldBe "Actual synopsis begins here."
+        result.leadingMetadata shouldBe "Score: 8.5\nStatus: Ongoing"
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines extracts structured single-line metadata prefix before prose`() {
+        val input = "★★★★★☆ 7.69 · Year: 2024 · Views: 4.7M | Baek Yu-seol, a hopeless dropout with zero mana."
+        val result = splitLeadingMetadataLines(input)
+        result.body shouldBe "Baek Yu-seol, a hopeless dropout with zero mana."
+        result.leadingMetadata shouldBe "★★★★★☆ 7.69 · Year: 2024 · Views: 4.7M"
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines falls back to original text when description is metadata only`() {
+        val metadataOnly = "Score: 8.5\nStatus: Ongoing"
+        val result = splitLeadingMetadataLines(metadataOnly)
+        result.body shouldBe metadataOnly
+        result.leadingMetadata shouldBe null
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines does not strip prose lines with colons`() {
+        val proseWithColon = "Prologue: The boy with zero mana entered the academy.\nHe survived every duel."
+        val result = splitLeadingMetadataLines(proseWithColon)
+        result.body shouldBe proseWithColon
+        result.leadingMetadata shouldBe null
+    }
 }
