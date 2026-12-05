@@ -3,7 +3,6 @@ package eu.kanade.presentation.manga.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +60,7 @@ import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
@@ -76,7 +76,6 @@ import kotlin.time.Instant
 fun MangaChapterListItem(
     title: String,
     date: String?,
-    readProgress: String?,
     scanlator: String?,
     read: Boolean,
     bookmark: Boolean,
@@ -137,7 +136,6 @@ fun MangaChapterListItem(
     val dotState = resolveChapterThumbnailDotState(
         read = read,
         lastPageRead = lastPageRead,
-        readProgress = readProgress,
     )
     val progressFraction = computeChapterPreviewProgress(
         read = read,
@@ -147,7 +145,7 @@ fun MangaChapterListItem(
     val progressLabel = formatChapterPageProgress(
         read = read,
         lastPageRead = lastPageRead,
-    ) ?: readProgress?.takeIf { !read && it.isNotBlank() }
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -300,24 +298,26 @@ private fun ChapterPreviewThumbnail(
     progressFraction: Float,
     modifier: Modifier = Modifier,
 ) {
-    val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga
+    val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga?.asMangaCover()
     var previewFailed by remember(previewData) { mutableStateOf(false) }
     var fallbackFailed by remember(resolvedFallbackData) { mutableStateOf(false) }
     val imageAlpha = if (read) READ_THUMBNAIL_ALPHA else 1f
+    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val dotHaloColor = MaterialTheme.colorScheme.background.copy(alpha = 0.8f)
 
     Box(
         modifier = modifier
             .size(width = PREVIEW_WIDTH, height = PREVIEW_HEIGHT)
             .clip(PreviewThumbnailShape)
-            .background(PreviewPlaceholderColor)
+            .background(placeholderColor)
             .border(1.dp, MaterialTheme.colorScheme.borderHairline, PreviewThumbnailShape),
     ) {
         when {
             previewData != null && !previewFailed -> {
                 AsyncImage(
                     model = previewData,
-                    placeholder = ColorPainter(PreviewPlaceholderColor),
-                    error = ColorPainter(PreviewPlaceholderColor),
+                    placeholder = ColorPainter(placeholderColor),
+                    error = ColorPainter(placeholderColor),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = { previewFailed = false },
@@ -330,8 +330,8 @@ private fun ChapterPreviewThumbnail(
             resolvedFallbackData != null && !fallbackFailed -> {
                 AsyncImage(
                     model = resolvedFallbackData,
-                    placeholder = ColorPainter(PreviewPlaceholderColor),
-                    error = ColorPainter(PreviewPlaceholderColor),
+                    placeholder = ColorPainter(placeholderColor),
+                    error = ColorPainter(placeholderColor),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     onSuccess = { fallbackFailed = false },
@@ -370,7 +370,7 @@ private fun ChapterPreviewThumbnail(
                     .padding(6.dp)
                     .size(8.dp)
                     .background(color = dotColor, shape = CircleShape)
-                    .border(1.dp, ThumbnailDotHaloColor, CircleShape),
+                    .border(1.dp, dotHaloColor, CircleShape),
             )
         }
 
@@ -380,7 +380,7 @@ private fun ChapterPreviewThumbnail(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .height(3.dp)
-                    .background(Color.Black.copy(alpha = 0.6f)),
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
             ) {
                 Box(
                     modifier = Modifier
@@ -420,9 +420,8 @@ private fun ScanlatorSummaryPill(
     }
 
     Surface(
-        modifier = modifier
-            .clip(PillShape)
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = modifier,
         shape = PillShape,
         color = containerColor,
         border = border,
@@ -452,7 +451,9 @@ private fun ScanlatorVersionPill(
     val isHighlighted = version.selected || isPrimary
     val scanlatorText = version.chapter.scanlator.takeIf { !it.isNullOrBlank() }
         ?: stringResource(MR.strings.unknown)
-    val ageText = formatVersionAge(version.chapter.dateUpload)
+    val ageText = remember(version.chapter.dateUpload) {
+        formatVersionAge(version.chapter.dateUpload)
+    }
     val borderColor = if (isHighlighted) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     } else {
@@ -571,8 +572,6 @@ private val PREVIEW_WIDTH = 104.dp
 private val PREVIEW_HEIGHT = 64.dp
 private val PreviewThumbnailShape = RoundedCornerShape(10.dp)
 private val PillShape = RoundedCornerShape(9999.dp)
-private val PreviewPlaceholderColor = Color(0xFF17181C)
-private val ThumbnailDotHaloColor = Color(0xCC08090B)
 private const val READ_THUMBNAIL_ALPHA = 0.44f
 private val swipeActionThreshold = 56.dp
 
@@ -585,11 +584,10 @@ internal enum class ChapterThumbnailDotState {
 internal fun resolveChapterThumbnailDotState(
     read: Boolean,
     lastPageRead: Int,
-    readProgress: String? = null,
 ): ChapterThumbnailDotState {
     return when {
         read -> ChapterThumbnailDotState.HIDDEN
-        lastPageRead > 0 || !readProgress.isNullOrBlank() -> ChapterThumbnailDotState.IN_PROGRESS
+        lastPageRead > 0 -> ChapterThumbnailDotState.IN_PROGRESS
         else -> ChapterThumbnailDotState.UNREAD
     }
 }

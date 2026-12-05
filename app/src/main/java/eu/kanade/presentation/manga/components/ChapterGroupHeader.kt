@@ -20,8 +20,6 @@ fun ChapterGroupHeader(
     title: String,
     modifier: Modifier = Modifier,
     partCount: Int? = null,
-    tag: String? = null,
-    isSplit: Boolean = true,
 ) {
     val labelStyle = MaterialTheme.typography.labelSmall.copy(
         fontWeight = FontWeight.SemiBold,

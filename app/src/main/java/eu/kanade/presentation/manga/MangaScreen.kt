@@ -95,6 +95,7 @@ import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
@@ -117,7 +118,6 @@ fun MangaScreen(
     navigateUp: () -> Unit,
     onChapterClicked: (Chapter) -> Unit,
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
-    downloadProgressProvider: (chapterId: Long) -> Int,
     onAddToLibraryClicked: () -> Unit,
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
@@ -174,7 +174,6 @@ fun MangaScreen(
             navigateUp = navigateUp,
             onChapterClicked = onChapterClicked,
             onDownloadChapter = onDownloadChapter,
-            downloadProgressProvider = downloadProgressProvider,
             onAddToLibraryClicked = onAddToLibraryClicked,
             onWebViewClicked = onWebViewClicked,
             onWebViewLongClicked = onWebViewLongClicked,
@@ -212,7 +211,6 @@ fun MangaScreen(
             navigateUp = navigateUp,
             onChapterClicked = onChapterClicked,
             onDownloadChapter = onDownloadChapter,
-            downloadProgressProvider = downloadProgressProvider,
             onAddToLibraryClicked = onAddToLibraryClicked,
             onWebViewClicked = onWebViewClicked,
             onWebViewLongClicked = onWebViewLongClicked,
@@ -306,7 +304,6 @@ private fun MangaScreenSmallImpl(
     navigateUp: () -> Unit,
     onChapterClicked: (Chapter) -> Unit,
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
-    downloadProgressProvider: (chapterId: Long) -> Int,
     onAddToLibraryClicked: () -> Unit,
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
@@ -549,7 +546,6 @@ fun MangaScreenLargeImpl(
     navigateUp: () -> Unit,
     onChapterClicked: (Chapter) -> Unit,
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
-    downloadProgressProvider: (chapterId: Long) -> Int,
     onAddToLibraryClicked: () -> Unit,
     onWebViewClicked: (() -> Unit)?,
     onWebViewLongClicked: (() -> Unit)?,
@@ -949,7 +945,7 @@ internal sealed interface MangaChapterDisplayEntry {
         val items: List<ChapterList.Item>,
     ) : MangaChapterDisplayEntry {
         override val key: Any
-            get() = header.id
+            get() = items.firstOrNull()?.id?.let { "${header.id}-$it" } ?: header.id
 
         override val contentType: Any
             get() = MangaScreenItem.CHAPTER_GROUP_HEADER
@@ -1161,6 +1157,15 @@ private fun MangaChapterRow(
     haptic: HapticFeedback,
     modifier: Modifier = Modifier,
 ) {
+    val fallbackPreviewData = remember(
+        manga.id,
+        manga.source,
+        manga.favorite,
+        manga.thumbnailUrl,
+        manga.coverLastModified,
+    ) {
+        manga.asMangaCover()
+    }
     MangaChapterListItem(
         title = if (manga.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
             stringResource(
@@ -1171,9 +1176,6 @@ private fun MangaChapterRow(
             item.chapter.name
         },
         date = relativeDateText(item.chapter.dateUpload),
-        readProgress = item.chapter.lastPageRead
-            .takeIf { !item.isStoryRead && it > 0 }
-            ?.let { "p.${it + 1}" },
         scanlator = item.chapter.scanlator.takeIf { !it.isNullOrBlank() },
         read = item.isStoryRead,
         bookmark = item.chapter.bookmark,
@@ -1197,7 +1199,7 @@ private fun MangaChapterRow(
             onChapterSwipe(item, it)
         },
         previewData = ChapterPreview(manga = manga, chapter = item.chapter),
-        fallbackPreviewData = manga,
+        fallbackPreviewData = fallbackPreviewData,
         lastPageRead = item.chapter.lastPageRead,
         versions = item.versions,
         isExpanded = isExpanded,

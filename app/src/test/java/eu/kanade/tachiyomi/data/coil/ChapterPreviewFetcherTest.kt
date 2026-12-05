@@ -20,6 +20,8 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.slot
+import io.mockk.spyk
 import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
@@ -36,6 +38,7 @@ import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -50,6 +53,7 @@ import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -149,11 +153,30 @@ class ChapterPreviewFetcherTest {
     @Test
     fun `ChapterPreviewKeyer produces deterministic key`() {
         val keyer = ChapterPreviewKeyer()
-        val manga = createManga(id = 7L)
+        val manga = createManga(id = 7L, source = 42L)
         val chapter = createChapter(id = 99L, url = "/manga/7/ch-99")
         val key = keyer.key(ChapterPreview(manga, chapter), createOptions())
 
-        key shouldBe "chapter-preview:7:99:/manga/7/ch-99"
+        key shouldBe "chapter-preview:42:7:99:/manga/7/ch-99"
+    }
+
+    @Test
+    fun `ChapterPreview equality ignores read state and chapterFlags while comparing source and ids`() {
+        val baseManga = createManga(id = 7L, source = 42L)
+        val baseChapter = createChapter(id = 99L, url = "/manga/7/ch-99")
+        val updatedManga = baseManga.copy(
+            chapterFlags = 123L,
+            favoriteAt = kotlin.time.Instant.fromEpochMilliseconds(1000L),
+        )
+        val updatedChapter = baseChapter.copy(lastPageRead = 12, read = true, bookmark = true)
+
+        val first = ChapterPreview(baseManga, baseChapter)
+        val second = ChapterPreview(updatedManga, updatedChapter)
+        val differentSource = ChapterPreview(baseManga.copy(source = 99L), baseChapter)
+
+        first shouldBe second
+        first.hashCode() shouldBe second.hashCode()
+        (first == differentSource) shouldBe false
     }
 
     @Test
@@ -384,5 +407,71 @@ class ChapterPreviewFetcherTest {
         shouldThrow<IllegalStateException> {
             createFetcher(manga, chapter, createOptions()).fetch()
         }
+    }
+
+    @Test
+    fun `throws IOException and closes responseBody when commitAndOpenSnapshot returns null`() = runTest {
+        val manga = createManga()
+        val chapter = createChapter()
+        val responseBody = spyk("online-page-0".toResponseBody("image/jpeg".toMediaType()))
+        val httpSource = mockk<HttpSource>(relaxed = true) {
+            coEvery { getPageList(any()) } returns
+                listOf(Page(0, url = "/page/0", imageUrl = "https://example.com/0.jpg"))
+            coEvery { getImage(any(), any()) } returns Response.Builder()
+                .request(Request.Builder().url("https://example.com/0.jpg").build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(responseBody)
+                .build()
+        }
+        coEvery { sourceManager.getOrStub(manga.source) } returns httpSource
+
+        val editorDataPath = File(tempDir, "editor_data").toOkioPath()
+        val editor = mockk<DiskCache.Editor>(relaxed = true) {
+            every { data } returns editorDataPath
+            every { commitAndOpenSnapshot() } returns null
+        }
+        val failingDiskCache = mockk<DiskCache>(relaxed = true) {
+            every { fileSystem } returns FileSystem.SYSTEM
+            every { openSnapshot(any()) } returns null
+            every { openEditor(any()) } returns editor
+        }
+        every { imageLoader.diskCache } returns failingDiskCache
+
+        val thrown = shouldThrow<IOException> {
+            createFetcher(manga, chapter).fetch()
+        }
+
+        thrown.message shouldBe "Failed to commit chapter preview to disk cache"
+        verify(atLeast = 1) { responseBody.close() }
+    }
+
+    @Test
+    fun `putPageList stores resolved imageUrl after getImageUrl`() = runTest {
+        val manga = createManga()
+        val chapter = createChapter()
+        val imageBytes = "online-page-0".toByteArray()
+        val resolvedUrl = "https://example.com/resolved-page0.jpg"
+        val httpSource = mockk<HttpSource>(relaxed = true) {
+            coEvery { getPageList(any()) } returns listOf(Page(0, url = "/page/0", imageUrl = null))
+            coEvery { getImageUrl(any()) } returns resolvedUrl
+            coEvery { getImage(any(), any()) } returns Response.Builder()
+                .request(Request.Builder().url(resolvedUrl).build())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(imageBytes.toResponseBody("image/jpeg".toMediaType()))
+                .build()
+        }
+        coEvery { sourceManager.getOrStub(manga.source) } returns httpSource
+
+        val cachedPagesSlot = slot<List<Page>>()
+        coEvery { chapterCache.putPageList(chapter, capture(cachedPagesSlot)) } returns Unit
+
+        val result = createFetcher(manga, chapter).fetch().shouldBeInstanceOf<SourceFetchResult>()
+        result.readBytes() shouldBe imageBytes
+
+        cachedPagesSlot.captured.single().imageUrl shouldBe resolvedUrl
     }
 }

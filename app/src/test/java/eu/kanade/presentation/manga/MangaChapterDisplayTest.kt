@@ -146,7 +146,30 @@ class MangaChapterDisplayTest {
         val keys = entries.map { it.key }
 
         keys.distinct().size shouldBe entries.size
-        keys shouldBe listOf("group-10", "missing-count-8-10", "chapter-12")
+        keys shouldBe listOf("group-10-10", "missing-count-8-10", "chapter-12")
+    }
+
+    @Test
+    fun `split groups with same header id and different items have distinct keys`() {
+        val header = ChapterList.GroupHeader(
+            id = "group-20",
+            baseNumber = 20.0,
+            label = "Chapter 20",
+            partCount = 2,
+            isSplit = true,
+        )
+        val firstSplitGroup = MangaChapterDisplayEntry.SplitGroup(
+            header = header,
+            items = listOf(createChapterItem(id = 101L, chapterNumber = 20.2)),
+        )
+        val secondSplitGroup = MangaChapterDisplayEntry.SplitGroup(
+            header = header,
+            items = listOf(createChapterItem(id = 102L, chapterNumber = 20.1)),
+        )
+
+        firstSplitGroup.key shouldBe "group-20-101"
+        secondSplitGroup.key shouldBe "group-20-102"
+        (firstSplitGroup.key == secondSplitGroup.key) shouldBe false
     }
 
     @Test

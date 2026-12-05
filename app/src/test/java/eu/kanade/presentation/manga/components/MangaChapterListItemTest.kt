@@ -42,11 +42,8 @@ class MangaChapterListItemTest {
     fun `resolveChapterThumbnailDotState distinguishes unread, in-progress, and read`() {
         resolveChapterThumbnailDotState(read = false, lastPageRead = 0) shouldBe ChapterThumbnailDotState.UNREAD
         resolveChapterThumbnailDotState(read = false, lastPageRead = 3) shouldBe ChapterThumbnailDotState.IN_PROGRESS
-        resolveChapterThumbnailDotState(read = false, lastPageRead = 0, readProgress = "p.2") shouldBe
-            ChapterThumbnailDotState.IN_PROGRESS
         resolveChapterThumbnailDotState(read = true, lastPageRead = 0) shouldBe ChapterThumbnailDotState.HIDDEN
-        resolveChapterThumbnailDotState(read = true, lastPageRead = 5, readProgress = "p.6") shouldBe
-            ChapterThumbnailDotState.HIDDEN
+        resolveChapterThumbnailDotState(read = true, lastPageRead = 5) shouldBe ChapterThumbnailDotState.HIDDEN
     }
 
     @Test

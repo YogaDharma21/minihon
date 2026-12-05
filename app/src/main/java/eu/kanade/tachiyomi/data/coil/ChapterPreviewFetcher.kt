@@ -36,6 +36,7 @@ import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.io.Format
 import tachiyomi.source.local.isLocal
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 
 /**
@@ -146,35 +147,46 @@ class ChapterPreviewFetcher(
                     .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
                     .firstOrNull { entry ->
                         ImageUtil.isImage(entry.name) {
-                            reader.getInputStream(entry.name) ?: InputStream.nullInputStream()
+                            reader.getInputStream(entry.name) ?: ByteArray(0).inputStream()
                         }
                     }
                     ?.name
             } ?: return@use null
 
-            reader.getInputStream(entryName)?.use { stream ->
-                Buffer().apply { writeAll(stream.source()) }
-            }
+            reader.getInputStream(entryName)?.let(::readPreviewStreamToBuffer)
         } ?: return null
 
-        return SourceFetchResult(
-            source = ImageSource(
-                source = buffer,
-                fileSystem = FileSystem.SYSTEM,
-            ),
-            mimeType = MIME_IMAGE,
-            dataSource = DataSource.DISK,
-        )
+        return bufferResult(buffer)
     }
 
     private fun fetchFromEpub(file: UniFile): FetchResult? {
         val buffer = openEpubReader(file).use { epub ->
             val entry = epub.getImagesFromPages().firstOrNull() ?: return@use null
-            epub.getInputStream(entry)?.use { stream ->
-                Buffer().apply { writeAll(stream.source()) }
-            }
+            epub.getInputStream(entry)?.let(::readPreviewStreamToBuffer)
         } ?: return null
 
+        return bufferResult(buffer)
+    }
+
+    private fun readPreviewStreamToBuffer(stream: InputStream): Buffer {
+        return stream.use { input ->
+            input.source().buffer().use { source ->
+                val buffer = Buffer()
+                var remaining = MAX_PREVIEW_BYTES
+                while (remaining > 0L) {
+                    val read = source.read(buffer, remaining)
+                    if (read == -1L) break
+                    remaining -= read
+                }
+                if (!source.exhausted()) {
+                    throw IOException("Chapter preview exceeds maximum size of $MAX_PREVIEW_BYTES bytes")
+                }
+                buffer
+            }
+        }
+    }
+
+    private fun bufferResult(buffer: Buffer): FetchResult {
         return SourceFetchResult(
             source = ImageSource(
                 source = buffer,
@@ -190,34 +202,38 @@ class ChapterPreviewFetcher(
         cachedPages: List<Page>?,
     ): FetchResult {
         return networkSemaphore.withPermit {
-            val pages = cachedPages?.takeIf { it.isNotEmpty() }
-                ?: source.getPageList(chapter.toSChapter()).also { fetched ->
-                    if (fetched.isNotEmpty()) {
-                        chapterCache.putPageList(chapter, fetched)
-                    }
-                }
+            var pages = cachedPages?.takeIf { it.isNotEmpty() }
+            var shouldCachePages = false
+            if (pages == null) {
+                pages = source.getPageList(chapter.toSChapter())
+                shouldCachePages = pages.isNotEmpty()
+            }
 
             val firstPage = pages.firstOrNull() ?: error("Chapter ${chapter.name} has no pages")
             if (firstPage.imageUrl.isNullOrBlank()) {
                 val resolved = source.getImageUrl(firstPage)
                 check(resolved.isNotBlank()) { "Blank image URL for ${chapter.name}" }
                 firstPage.imageUrl = resolved
+                shouldCachePages = true
+            }
+            if (shouldCachePages) {
+                chapterCache.putPageList(chapter, pages)
             }
 
             val response = source.getImage(firstPage)
             val responseBody = response.body
+            val diskCache = imageLoader.diskCache
+            if (options.diskCachePolicy.writeEnabled && diskCache != null) {
+                val snapshot = writeToDiskCache(diskCache, responseBody)
+                    ?: throw IOException("Failed to commit chapter preview to disk cache")
+                return@withPermit SourceFetchResult(
+                    source = snapshot.toImageSource(),
+                    mimeType = MIME_IMAGE,
+                    dataSource = DataSource.NETWORK,
+                )
+            }
+
             try {
-                if (options.diskCachePolicy.writeEnabled) {
-                    val snapshot = writeToDiskCache(responseBody)
-                    if (snapshot != null) {
-                        responseBody.close()
-                        return@withPermit SourceFetchResult(
-                            source = snapshot.toImageSource(),
-                            mimeType = MIME_IMAGE,
-                            dataSource = DataSource.NETWORK,
-                        )
-                    }
-                }
                 SourceFetchResult(
                     source = ImageSource(
                         source = responseBody.source(),
@@ -253,20 +269,24 @@ class ChapterPreviewFetcher(
         }
     }
 
-    private fun writeToDiskCache(responseBody: ResponseBody): DiskCache.Snapshot? {
-        val diskCache = imageLoader.diskCache ?: return null
-        val editor = diskCache.openEditor(diskCacheKey) ?: return null
-        try {
-            diskCache.fileSystem.write(editor.data) {
-                responseBody.source().readAll(this)
-            }
-            return editor.commitAndOpenSnapshot()
-        } catch (e: Throwable) {
+    private fun writeToDiskCache(
+        diskCache: DiskCache,
+        responseBody: ResponseBody,
+    ): DiskCache.Snapshot? {
+        return responseBody.use { body ->
+            val editor = diskCache.openEditor(diskCacheKey) ?: return null
             try {
-                editor.abort()
-            } catch (_: Throwable) {
+                diskCache.fileSystem.write(editor.data) {
+                    body.source().readAll(this)
+                }
+                editor.commitAndOpenSnapshot()
+            } catch (e: Throwable) {
+                try {
+                    editor.abort()
+                } catch (_: Throwable) {
+                }
+                throw e
             }
-            throw e
         }
     }
 
@@ -301,6 +321,7 @@ class ChapterPreviewFetcher(
 
     companion object {
         private const val MIME_IMAGE = "image/*"
+        private const val MAX_PREVIEW_BYTES = 32L * 1024L * 1024L
 
         private val concurrentRequests = DeDupeConcurrentRequests<FetchResult>()
 
