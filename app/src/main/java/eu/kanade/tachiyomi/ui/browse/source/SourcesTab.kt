@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.materialsymbols.rounded.Storage
 import mihon.icons.materialsymbols.rounded.SwapCalls
 import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
@@ -56,8 +57,9 @@ fun Screen.sourcesTab(): TabContent {
                 icon = MaterialSymbols.Rounded.SwapCalls,
                 onClick = { navigator.push(MigrateSourceScreen) },
             ),
-            AppBar.OverflowAction(
+            AppBar.Action(
                 title = stringResource(MR.strings.extensionStores),
+                icon = MaterialSymbols.Rounded.Storage,
                 onClick = { navigator.push(ExtensionStoresScreen()) },
             ),
         ),

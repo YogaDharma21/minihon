@@ -3,15 +3,19 @@ package eu.kanade.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemColors
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -66,6 +71,29 @@ fun DropdownMenu(
 }
 
 @Composable
+fun MenuDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        thickness = 1.dp,
+        color = Color(0x12FFFFFF),
+    )
+}
+
+@Composable
+private fun dropdownMenuItemColors(isDestructive: Boolean): MenuItemColors {
+    val textColor = if (isDestructive) Color(0xFFC99A90) else Color(0xFFF4F4F2)
+    val iconColor = if (isDestructive) Color(0xFFC99A90) else Color(0xFF8A8C92)
+    return MenuDefaults.itemColors(
+        textColor = textColor,
+        leadingIconColor = iconColor,
+        trailingIconColor = iconColor,
+        disabledTextColor = Color(0xFF5F6065),
+        disabledLeadingIconColor = Color(0xFF5F6065),
+        disabledTrailingIconColor = Color(0xFF5F6065),
+    )
+}
+
+@Composable
 fun DropdownMenuItem(
     text: @Composable () -> Unit,
     onClick: () -> Unit,
@@ -73,24 +101,34 @@ fun DropdownMenuItem(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
-    colors: MenuItemColors = MenuDefaults.itemColors(
-        textColor = Color(0xFFF4F4F2),
-        leadingIconColor = Color(0xFF8A8C92),
-        trailingIconColor = Color(0xFF8A8C92),
-        disabledTextColor = Color(0xFF5F6065),
-        disabledLeadingIconColor = Color(0xFF5F6065),
-        disabledTrailingIconColor = Color(0xFF5F6065),
-    ),
+    colors: MenuItemColors? = null,
     contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
+    subtitle: String? = null,
+    isDestructive: Boolean = false,
 ) {
     ComposeDropdownMenuItem(
-        text = text,
+        text = {
+            if (subtitle == null) {
+                text()
+            } else {
+                Column {
+                    text()
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF8A8C92),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
         onClick = onClick,
         modifier = modifier,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         enabled = enabled,
-        colors = colors,
+        colors = colors ?: dropdownMenuItemColors(isDestructive),
         contentPadding = contentPadding,
     )
 }
@@ -129,6 +167,7 @@ fun NestedMenuItem(
     text: @Composable () -> Unit,
     children: @Composable ColumnScope.(() -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     var nestedExpanded by remember { mutableStateOf(false) }
     val closeMenu = { nestedExpanded = false }
@@ -137,6 +176,7 @@ fun NestedMenuItem(
         DropdownMenuItem(
             text = text,
             onClick = { nestedExpanded = true },
+            leadingIcon = leadingIcon,
             trailingIcon = {
                 Icon(
                     imageVector = MaterialSymbols.AutoMirroredRounded.ArrowRight,

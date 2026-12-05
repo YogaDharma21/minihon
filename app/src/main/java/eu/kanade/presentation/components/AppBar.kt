@@ -1,23 +1,17 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -66,6 +59,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
@@ -229,6 +223,7 @@ fun AppBarTitle(
 @Composable
 fun AppBarActions(
     actions: List<AppBar.AppBarAction>,
+    overflowMenuOffset: DpOffset = DpOffset(0.dp, 4.dp),
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -258,86 +253,55 @@ fun AppBarActions(
 
     val overflowActions = actions.filterIsInstance<AppBar.OverflowAction>()
     if (overflowActions.isNotEmpty()) {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = {
-                PlainTooltip {
-                    Text(stringResource(MR.strings.action_menu_overflow_description))
-                }
-            },
-            state = rememberTooltipState(),
-            focusable = false,
-        ) {
-            IconButton(
-                onClick = { showMenu = !showMenu },
+        Box {
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = {
+                    PlainTooltip {
+                        Text(stringResource(MR.strings.action_menu_overflow_description))
+                    }
+                },
+                state = rememberTooltipState(),
+                focusable = false,
             ) {
-                Icon(
-                    MaterialSymbols.Rounded.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu_overflow_description),
-                )
-            }
-        }
-
-        if (showMenu) {
-            AdaptiveSheet(
-                onDismissRequest = { showMenu = false },
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                IconButton(
+                    onClick = { showMenu = !showMenu },
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(bottom = 16.dp)
-                            .width(32.dp)
-                            .height(4.dp)
-                            .background(
-                                color = Color(0x33FFFFFF),
-                                shape = CircleShape,
-                            ),
+                    Icon(
+                        MaterialSymbols.Rounded.MoreVert,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                     )
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        overflowActions.forEach { action ->
-                            Surface(
+                }
+            }
+
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                offset = overflowMenuOffset,
+            ) {
+                buildOverflowMenuEntries(overflowActions).forEach { entry ->
+                    when (entry) {
+                        OverflowMenuEntry.Divider -> MenuDivider()
+                        is OverflowMenuEntry.Item -> {
+                            val action = entry.action
+                            DropdownMenuItem(
+                                text = { Text(text = action.title) },
                                 onClick = {
-                                    action.onClick()
                                     showMenu = false
+                                    action.onClick()
                                 },
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFF17181C),
-                                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    if (action.icon != null) {
+                                leadingIcon = action.icon?.let { icon ->
+                                    {
                                         Icon(
-                                            imageVector = action.icon,
+                                            imageVector = icon,
                                             contentDescription = null,
-                                            tint = Color(0xFFF4F4F2),
                                             modifier = Modifier.size(20.dp),
                                         )
                                     }
-                                    Text(
-                                        text = action.title,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = Color(0xFFF4F4F2),
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                }
-                            }
+                                },
+                                subtitle = action.subtitle,
+                                isDestructive = action.isDestructive,
+                            )
                         }
                     }
                 }
@@ -535,5 +499,27 @@ sealed interface AppBar {
         val title: String,
         val onClick: () -> Unit,
         val icon: ImageVector? = null,
+        val subtitle: String? = null,
+        val isDestructive: Boolean = false,
+        val group: Int = 0,
     ) : AppBarAction
+}
+
+internal sealed interface OverflowMenuEntry {
+    data class Item(val action: AppBar.OverflowAction) : OverflowMenuEntry
+    data object Divider : OverflowMenuEntry
+}
+
+internal fun buildOverflowMenuEntries(actions: List<AppBar.OverflowAction>): List<OverflowMenuEntry> {
+    if (actions.isEmpty()) return emptyList()
+    return buildList {
+        var previousGroup: Int? = null
+        for (action in actions) {
+            if (previousGroup != null && action.group != previousGroup) {
+                add(OverflowMenuEntry.Divider)
+            }
+            add(OverflowMenuEntry.Item(action))
+            previousGroup = action.group
+        }
+    }
 }

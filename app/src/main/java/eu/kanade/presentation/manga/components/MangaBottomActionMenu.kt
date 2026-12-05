@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DownloadDropdownMenu
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.MenuDivider
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.presentation.theme.bottomAppBarEnterTransition
 import eu.kanade.presentation.theme.bottomAppBarExitTransition
@@ -412,11 +413,33 @@ fun LibraryBottomActionMenu(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(MR.strings.migrate)) },
-                                    onClick = onMigrateClicked,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.SwapCalls,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        overflowMenuOpen = false
+                                        onMigrateClicked()
+                                    },
                                 )
+                                MenuDivider()
                                 DropdownMenuItem(
                                     text = { Text(stringResource(MR.strings.action_delete)) },
-                                    onClick = onDeleteClicked,
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.Delete,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    },
+                                    onClick = {
+                                        overflowMenuOpen = false
+                                        onDeleteClicked()
+                                    },
+                                    isDestructive = true,
                                 )
                             }
                         }
