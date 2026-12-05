@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse
 
 import eu.kanade.domain.extension.interactor.ExtensionSourceItem
 import eu.kanade.presentation.browse.components.BentoFilterChip
+import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import mihon.domain.extension.model.ContentWarning
@@ -102,5 +103,43 @@ internal fun resolveExtensionAdvisoryTone(warning: ContentWarning): ExtensionAdv
         ContentWarning.SAFE -> ExtensionAdvisoryTone.SAFE
         ContentWarning.MIXED -> ExtensionAdvisoryTone.MIXED
         ContentWarning.NSFW -> ExtensionAdvisoryTone.NSFW
+    }
+}
+
+internal fun resolveEffectiveSourceFilterId(
+    chips: List<BentoFilterChip>,
+    selectedFilterId: String,
+): String {
+    return if (chips.any { it.id == selectedFilterId }) {
+        selectedFilterId
+    } else {
+        EXTENSION_SOURCE_FILTER_ALL
+    }
+}
+
+internal fun buildExtensionDebugInfo(extension: Extension.Installed): String {
+    return buildString {
+        append(
+            """
+            Extension name: ${extension.name} (lang: ${extension.lang}; package: ${extension.pkgName})
+            Extension version: ${extension.versionName} (lib: ${extension.libVersion}; version code: ${extension.versionCode})
+            Content warning: ${extension.contentWarning}
+            """.trimIndent(),
+        )
+
+        if (extension is Extension.Loaded) {
+            append("\n\n")
+            appendLine(
+                """
+                Update available: ${extension.hasUpdate}
+                Orphaned: ${extension.isObsolete}
+                Shared: ${extension.isShared}
+                """.trimIndent(),
+            )
+            val store = extension.store
+            if (store != null) {
+                append("Repository: ${store.indexUrl}")
+            }
+        }
     }
 }

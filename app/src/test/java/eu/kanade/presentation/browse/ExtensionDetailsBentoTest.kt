@@ -216,4 +216,23 @@ class ExtensionDetailsBentoTest {
         resolveExtensionAdvisoryTone(ContentWarning.MIXED) shouldBe ExtensionAdvisoryTone.MIXED
         resolveExtensionAdvisoryTone(ContentWarning.NSFW) shouldBe ExtensionAdvisoryTone.NSFW
     }
+
+    @Test
+    fun `resolveEffectiveSourceFilterId preserves selected id when present and falls back to all`() {
+        val fullChips = buildExtensionSourceFilterChips(
+            totalCount = 4,
+            enabledCount = 2,
+            configurableCount = 1,
+        )
+        resolveEffectiveSourceFilterId(fullChips, EXTENSION_SOURCE_FILTER_ACTIVE) shouldBe EXTENSION_SOURCE_FILTER_ACTIVE
+        resolveEffectiveSourceFilterId(fullChips, EXTENSION_SOURCE_FILTER_SETTINGS) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
+
+        val withoutActiveChips = buildExtensionSourceFilterChips(
+            totalCount = 4,
+            enabledCount = 0,
+            configurableCount = 1,
+        )
+        resolveEffectiveSourceFilterId(withoutActiveChips, EXTENSION_SOURCE_FILTER_ACTIVE) shouldBe EXTENSION_SOURCE_FILTER_ALL
+        resolveEffectiveSourceFilterId(withoutActiveChips, EXTENSION_SOURCE_FILTER_SETTINGS) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
+    }
 }
