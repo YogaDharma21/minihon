@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -31,6 +33,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -53,8 +57,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -62,6 +74,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.extension.interactor.ExtensionSourceItem
@@ -78,6 +91,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.extension.details.ExtensionDetailsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import eu.kanade.tachiyomi.util.system.toast
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowUpward
 import mihon.icons.materialsymbols.rounded.Close
@@ -100,6 +114,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.plus
 import java.util.Locale
+import kotlin.math.min
 
 private val ForegroundColor = Color(0xFFF4F4F2)
 private val MutedForegroundColor = Color(0xFF8A8C92)
@@ -142,6 +157,7 @@ fun ExtensionDetailsScreen(
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val extension = state.extension
+    var showUninstallDialog by rememberSaveable(extension.pkgName) { mutableStateOf(false) }
 
     val copyDebugInfo = {
         context.copyToClipboard(
@@ -160,8 +176,14 @@ fun ExtensionDetailsScreen(
     val onClickStore = extension.store
         ?.contact
         ?.website
-        ?.takeIf { it.isNotBlank() }
-        ?.let { website -> { uriHandler.openUri(website) } }
+        ?.trim()
+        ?.takeIf(::isHttpWebUrl)
+        ?.let { website ->
+            {
+                runCatching { uriHandler.openUri(website) }
+                Unit
+            }
+        }
 
     Scaffold(
         topBar = { scrollBehavior ->
@@ -183,7 +205,7 @@ fun ExtensionDetailsScreen(
                             )
                         }
                     }
-                    IconButton(onClick = onClickUninstall) {
+                    IconButton(onClick = { showUninstallDialog = true }) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Delete,
                             contentDescription = stringResource(MR.strings.ext_uninstall),
@@ -208,6 +230,33 @@ fun ExtensionDetailsScreen(
             onClickDisableAll = onClickDisableAll,
             onClickSourcePreferences = onClickSourcePreferences,
             onClickSource = onClickSource,
+        )
+    }
+
+    if (showUninstallDialog) {
+        AlertDialog(
+            onDismissRequest = { showUninstallDialog = false },
+            title = {
+                Text(text = stringResource(MR.strings.ext_confirm_remove))
+            },
+            text = {
+                Text(text = stringResource(MR.strings.remove_private_extension_message, extension.name))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showUninstallDialog = false
+                        onClickUninstall()
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.ext_remove))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUninstallDialog = false }) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
         )
     }
 }
@@ -255,13 +304,20 @@ private fun ExtensionDetailsContent(
     }
     val effectiveQuery = if (showSourceFilters) searchQuery else ""
 
-    val labelProvider = remember(context) {
-        { item: ExtensionSourceItem ->
-            if (item.labelAsName) {
+    val sourceLabels = remember(sources, context) {
+        sources.associate { item ->
+            val label = if (item.labelAsName) {
                 item.source.toString()
             } else {
                 LocaleHelper.getSourceDisplayName(item.source.lang, context)
             }
+            item.source.id to label
+        }
+    }
+
+    val labelProvider = remember(sourceLabels) {
+        { item: ExtensionSourceItem ->
+            sourceLabels[item.source.id] ?: item.source.toString()
         }
     }
 
@@ -276,12 +332,11 @@ private fun ExtensionDetailsContent(
 
     ScrollbarLazyColumn(
         contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (extension.isObsolete) {
             item(key = "alert-obsolete") {
                 ObsoleteAlertStrip(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
             }
         }
@@ -294,7 +349,7 @@ private fun ExtensionDetailsContent(
                     installStep = state.installStep,
                     onClickUpdate = onClickUpdate,
                     onClickCancelUpdate = onClickCancelUpdate,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
             }
         }
@@ -303,7 +358,7 @@ private fun ExtensionDetailsContent(
             ExtensionIdentityStrip(
                 extension = extension,
                 onCopyDebugInfo = onCopyDebugInfo,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
         }
 
@@ -319,7 +374,7 @@ private fun ExtensionDetailsContent(
                 onClickUpdate = onClickUpdate,
                 onClickCancelUpdate = onClickCancelUpdate,
                 onClickStore = onClickStore,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
         }
 
@@ -330,7 +385,7 @@ private fun ExtensionDetailsContent(
                 cookieDomains = state.cookieDomains,
                 onClickIncognito = onClickIncognito,
                 onClickClearCookies = onClickClearCookies,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
         }
 
@@ -340,7 +395,7 @@ private fun ExtensionDetailsContent(
                 totalCount = sources.size,
                 onClickEnableAll = onClickEnableAll,
                 onClickDisableAll = onClickDisableAll,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
         }
 
@@ -350,7 +405,7 @@ private fun ExtensionDetailsContent(
                     query = searchQuery,
                     totalCount = sources.size,
                     onQueryChange = { searchQuery = it },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                 )
             }
 
@@ -359,19 +414,17 @@ private fun ExtensionDetailsContent(
                     chips = filterChips,
                     selectedFilterId = effectiveFilterId,
                     onSelectFilter = { selectedFilterId = it.id },
+                    modifier = Modifier.padding(bottom = 16.dp),
                 )
             }
         }
 
-        item(key = "sources-ledger") {
-            SourcesLedgerCard(
-                sources = filteredSources,
-                labelProvider = labelProvider,
-                onClickSource = onClickSource,
-                onClickSourcePreferences = onClickSourcePreferences,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
+        sourcesLedgerItems(
+            sources = filteredSources,
+            labelProvider = labelProvider,
+            onClickSource = onClickSource,
+            onClickSourcePreferences = onClickSourcePreferences,
+        )
     }
 }
 
@@ -1001,6 +1054,9 @@ private fun PrivacyAndCookiesCard(
     onClickClearCookies: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val canClearCookies = cookieCount > 0
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = KpiCardShape,
@@ -1068,7 +1124,13 @@ private fun PrivacyAndCookiesCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onClickClearCookies)
+                    .clickable(
+                        enabled = canClearCookies,
+                        onClick = {
+                            onClickClearCookies()
+                            context.toast(MR.strings.cookies_cleared)
+                        },
+                    )
                     .padding(horizontal = 15.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1095,7 +1157,7 @@ private fun PrivacyAndCookiesCard(
                     Text(
                         text = stringResource(MR.strings.pref_clear_cookies),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = ForegroundColor,
+                            color = if (canClearCookies) ForegroundColor else MutedForegroundColor,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -1296,22 +1358,22 @@ private fun SourceSearchPill(
     }
 }
 
-@Composable
-private fun SourcesLedgerCard(
+private fun LazyListScope.sourcesLedgerItems(
     sources: List<ExtensionSourceItem>,
     labelProvider: (ExtensionSourceItem) -> String,
     onClickSource: (sourceId: Long) -> Unit,
     onClickSourcePreferences: (sourceId: Long) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = KpiCardShape,
-        color = BentoCardDefaults.SurfaceColor,
-        border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (sources.isEmpty()) {
+    if (sources.isEmpty()) {
+        item(key = "sources-ledger-empty") {
+            Surface(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .fillMaxWidth(),
+                shape = KpiCardShape,
+                color = BentoCardDefaults.SurfaceColor,
+                border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
+            ) {
                 Text(
                     text = stringResource(MR.strings.no_results_found),
                     modifier = Modifier.padding(15.dp),
@@ -1319,22 +1381,133 @@ private fun SourcesLedgerCard(
                         color = MutedForegroundColor,
                     ),
                 )
-            } else {
-                sources.forEachIndexed { index, item ->
-                    if (index > 0) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = SubtleDividerColor,
-                        )
-                    }
-                    SourceLedgerRow(
-                        item = item,
-                        label = labelProvider(item),
-                        onClick = { onClickSource(item.source.id) },
-                        onClickPreferences = { onClickSourcePreferences(item.source.id) },
-                    )
-                }
             }
+        }
+        return
+    }
+
+    itemsIndexed(
+        items = sources,
+        key = { _, item -> item.source.id },
+        contentType = { _, _ -> "source-ledger-row" },
+    ) { index, item ->
+        val isFirst = index == 0
+        val isLast = index == sources.lastIndex
+        val rowShape = when {
+            isFirst && isLast -> KpiCardShape
+            isFirst -> RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+            isLast -> RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp)
+            else -> RectangleShape
+        }
+
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+                .clip(rowShape)
+                .background(BentoCardDefaults.SurfaceColor)
+                .ledgerItemBorder(
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    cornerRadius = 18.dp,
+                    borderColor = BentoCardDefaults.HairlineBorderColor,
+                ),
+        ) {
+            if (!isFirst) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = SubtleDividerColor,
+                )
+            }
+            SourceLedgerRow(
+                item = item,
+                label = labelProvider(item),
+                onClick = { onClickSource(item.source.id) },
+                onClickPreferences = { onClickSourcePreferences(item.source.id) },
+            )
+        }
+    }
+}
+
+private fun Modifier.ledgerItemBorder(
+    isFirst: Boolean,
+    isLast: Boolean,
+    cornerRadius: Dp,
+    borderColor: Color,
+    strokeWidth: Dp = 1.dp,
+): Modifier = drawWithContent {
+    drawContent()
+    val stroke = strokeWidth.toPx()
+    val half = stroke / 2f
+    val w = size.width
+    val h = size.height
+    val r = cornerRadius.toPx().coerceAtMost(min(w, h) / 2f)
+
+    when {
+        isFirst && isLast -> {
+            drawRoundRect(
+                color = borderColor,
+                topLeft = Offset(half, half),
+                size = Size(w - stroke, h - stroke),
+                cornerRadius = CornerRadius(r, r),
+                style = Stroke(width = stroke),
+            )
+        }
+        isFirst -> {
+            val path = Path().apply {
+                moveTo(half, h)
+                lineTo(half, half + r)
+                arcTo(
+                    rect = Rect(half, half, half + 2 * r, half + 2 * r),
+                    startAngleDegrees = 180f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false,
+                )
+                lineTo(w - half - r, half)
+                arcTo(
+                    rect = Rect(w - half - 2 * r, half, w - half, half + 2 * r),
+                    startAngleDegrees = 270f,
+                    sweepAngleDegrees = 90f,
+                    forceMoveTo = false,
+                )
+                lineTo(w - half, h)
+            }
+            drawPath(path = path, color = borderColor, style = Stroke(width = stroke))
+        }
+        isLast -> {
+            val path = Path().apply {
+                moveTo(half, 0f)
+                lineTo(half, h - half - r)
+                arcTo(
+                    rect = Rect(half, h - half - 2 * r, half + 2 * r, h - half),
+                    startAngleDegrees = 180f,
+                    sweepAngleDegrees = -90f,
+                    forceMoveTo = false,
+                )
+                lineTo(w - half - r, h - half)
+                arcTo(
+                    rect = Rect(w - half - 2 * r, h - half - 2 * r, w - half, h - half),
+                    startAngleDegrees = 90f,
+                    sweepAngleDegrees = -90f,
+                    forceMoveTo = false,
+                )
+                lineTo(w - half, 0f)
+            }
+            drawPath(path = path, color = borderColor, style = Stroke(width = stroke))
+        }
+        else -> {
+            drawLine(
+                color = borderColor,
+                start = Offset(half, 0f),
+                end = Offset(half, h),
+                strokeWidth = stroke,
+            )
+            drawLine(
+                color = borderColor,
+                start = Offset(w - half, 0f),
+                end = Offset(w - half, h),
+                strokeWidth = stroke,
+            )
         }
     }
 }
@@ -1347,7 +1520,10 @@ private fun SourceLedgerRow(
     onClickPreferences: () -> Unit,
 ) {
     val host = remember(item.source) {
-        extractSourceHost((item.source as? HttpSource)?.getHomeUrl())
+        val homeUrl = (item.source as? HttpSource)?.let { httpSource ->
+            runCatching { httpSource.getHomeUrl() }.getOrNull()
+        }
+        extractSourceHost(homeUrl)
     }
 
     Row(

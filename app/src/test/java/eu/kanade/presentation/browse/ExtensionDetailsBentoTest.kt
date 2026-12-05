@@ -3,6 +3,7 @@ package eu.kanade.presentation.browse
 import androidx.preference.PreferenceScreen
 import eu.kanade.domain.extension.interactor.ExtensionSourceItem
 import eu.kanade.presentation.browse.components.BentoFilterChip
+import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -16,6 +17,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import mihon.domain.extension.model.ContentWarning
+import mihon.domain.extension.model.ExtensionStore
 import org.junit.jupiter.api.Test
 
 class ExtensionDetailsBentoTest {
@@ -39,6 +41,15 @@ class ExtensionDetailsBentoTest {
         homeUrl: String = baseUrl,
     ) : FakeHttpSource(id, name, lang, baseUrl, homeUrl), ConfigurableSource {
         override fun setupPreferenceScreen(screen: PreferenceScreen) = Unit
+    }
+
+    private class FakeThrowingHomeHttpSource(
+        id: Long,
+        name: String,
+        lang: String,
+        baseUrl: String,
+    ) : FakeHttpSource(id, name, lang, baseUrl) {
+        override fun getHomeUrl(): String = error("boom")
     }
 
     private class FakePlainSource(
@@ -146,9 +157,21 @@ class ExtensionDetailsBentoTest {
         )
         val all = listOf(s1, s2, s3)
 
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "   ") { it.source.name } shouldContainExactly all
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ACTIVE, "") { it.source.name } shouldContainExactly listOf(s1, s3)
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_SETTINGS, "") { it.source.name } shouldContainExactly listOf(s1)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "   ",
+        ) { it.source.name } shouldContainExactly all
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ACTIVE,
+            "",
+        ) { it.source.name } shouldContainExactly listOf(s1, s3)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_SETTINGS,
+            "",
+        ) { it.source.name } shouldContainExactly listOf(s1)
         filterExtensionSources(all, "unknown", "") { it.source.name }.shouldBeEmpty()
     }
 
@@ -194,20 +217,88 @@ class ExtensionDetailsBentoTest {
         }
 
         // Matches source.name
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "dex", labels) shouldContainExactly listOf(s1)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "dex",
+            labels,
+        ) shouldContainExactly listOf(s1)
         // Matches source.lang
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "JA", labels) shouldContainExactly listOf(s2)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "JA",
+            labels,
+        ) shouldContainExactly listOf(s2)
         // Matches labelProvider output
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "japanese", labels) shouldContainExactly listOf(s2)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "japanese",
+            labels,
+        ) shouldContainExactly listOf(s2)
         // Matches baseUrl host
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "api.mangadex.org", labels) shouldContainExactly listOf(s1)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "api.mangadex.org",
+            labels,
+        ) shouldContainExactly listOf(s1)
         // Matches homeUrl host
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ALL, "mangadex.org", labels) shouldContainExactly listOf(s1)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ALL,
+            "mangadex.org",
+            labels,
+        ) shouldContainExactly listOf(s1)
         // Combines chip filter and query
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ACTIVE, "shonenjumpplus", labels).shouldBeEmpty()
-        filterExtensionSources(all, EXTENSION_SOURCE_FILTER_ACTIVE, "archive", labels) shouldContainExactly listOf(s3)
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ACTIVE,
+            "shonenjumpplus",
+            labels,
+        ).shouldBeEmpty()
+        filterExtensionSources(
+            all,
+            EXTENSION_SOURCE_FILTER_ACTIVE,
+            "archive",
+            labels,
+        ) shouldContainExactly listOf(s3)
         // Non-HttpSource non-matching query returns empty
-        filterExtensionSources(listOf(s3), EXTENSION_SOURCE_FILTER_ALL, "example.com", labels).shouldBeEmpty()
+        filterExtensionSources(
+            listOf(s3),
+            EXTENSION_SOURCE_FILTER_ALL,
+            "example.com",
+            labels,
+        ).shouldBeEmpty()
+    }
+
+    @Test
+    fun `filterExtensionSources falls back safely when getHomeUrl throws`() {
+        val throwingSource = ExtensionSourceItem(
+            source = FakeThrowingHomeHttpSource(
+                id = 10L,
+                name = "BrokenHome",
+                lang = "en",
+                baseUrl = "https://fallback.example.org",
+            ),
+            enabled = true,
+            labelAsName = true,
+        )
+
+        filterExtensionSources(
+            sources = listOf(throwingSource),
+            filterId = EXTENSION_SOURCE_FILTER_ALL,
+            query = "fallback.example.org",
+            labelProvider = { it.source.name },
+        ) shouldContainExactly listOf(throwingSource)
+
+        filterExtensionSources(
+            sources = listOf(throwingSource),
+            filterId = EXTENSION_SOURCE_FILTER_ALL,
+            query = "missing-host",
+            labelProvider = { it.source.name },
+        ).shouldBeEmpty()
     }
 
     @Test
@@ -224,15 +315,108 @@ class ExtensionDetailsBentoTest {
             enabledCount = 2,
             configurableCount = 1,
         )
-        resolveEffectiveSourceFilterId(fullChips, EXTENSION_SOURCE_FILTER_ACTIVE) shouldBe EXTENSION_SOURCE_FILTER_ACTIVE
-        resolveEffectiveSourceFilterId(fullChips, EXTENSION_SOURCE_FILTER_SETTINGS) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
+        resolveEffectiveSourceFilterId(
+            fullChips,
+            EXTENSION_SOURCE_FILTER_ACTIVE,
+        ) shouldBe EXTENSION_SOURCE_FILTER_ACTIVE
+        resolveEffectiveSourceFilterId(
+            fullChips,
+            EXTENSION_SOURCE_FILTER_SETTINGS,
+        ) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
 
         val withoutActiveChips = buildExtensionSourceFilterChips(
             totalCount = 4,
             enabledCount = 0,
             configurableCount = 1,
         )
-        resolveEffectiveSourceFilterId(withoutActiveChips, EXTENSION_SOURCE_FILTER_ACTIVE) shouldBe EXTENSION_SOURCE_FILTER_ALL
-        resolveEffectiveSourceFilterId(withoutActiveChips, EXTENSION_SOURCE_FILTER_SETTINGS) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
+        resolveEffectiveSourceFilterId(
+            withoutActiveChips,
+            EXTENSION_SOURCE_FILTER_ACTIVE,
+        ) shouldBe EXTENSION_SOURCE_FILTER_ALL
+        resolveEffectiveSourceFilterId(
+            withoutActiveChips,
+            EXTENSION_SOURCE_FILTER_SETTINGS,
+        ) shouldBe EXTENSION_SOURCE_FILTER_SETTINGS
+    }
+
+    @Test
+    fun `buildExtensionDebugInfo formats loaded extensions with and without store and installed not-loaded`() {
+        val store = ExtensionStore(
+            indexUrl = "https://repo.example.org/index.min.json",
+            name = "Example Repo",
+            badgeLabel = "Example",
+            signingKey = "abc123",
+            contact = ExtensionStore.Contact(
+                website = "https://repo.example.org",
+                discord = null,
+            ),
+            isLegacy = false,
+            extensionListUrl = null,
+        )
+
+        val loadedWithStore = Extension.Loaded(
+            name = "MangaDex",
+            pkgName = "eu.kanade.tachiyomi.extension.en.mangadex",
+            versionName = "1.4.2",
+            versionCode = 42L,
+            libVersion = 1.4,
+            lang = "en",
+            contentWarning = ContentWarning.MIXED,
+            isShared = true,
+            signatures = listOf("sig1"),
+            pkgFactory = null,
+            sources = emptyList(),
+            hasUpdate = true,
+            isObsolete = true,
+            store = store,
+        )
+
+        buildExtensionDebugInfo(loadedWithStore) shouldBe """
+            Extension name: MangaDex (lang: en; package: eu.kanade.tachiyomi.extension.en.mangadex)
+            Extension version: 1.4.2 (lib: 1.4; version code: 42)
+            Content warning: MIXED
+
+            Update available: true
+            Orphaned: true
+            Shared: true
+            Repository: https://repo.example.org/index.min.json
+        """.trimIndent()
+
+        val loadedWithoutStore = loadedWithStore.copy(
+            contentWarning = ContentWarning.NSFW,
+            isShared = false,
+            hasUpdate = false,
+            isObsolete = false,
+            store = null,
+        )
+
+        buildExtensionDebugInfo(loadedWithoutStore) shouldBe """
+            Extension name: MangaDex (lang: en; package: eu.kanade.tachiyomi.extension.en.mangadex)
+            Extension version: 1.4.2 (lib: 1.4; version code: 42)
+            Content warning: NSFW
+
+            Update available: false
+            Orphaned: false
+            Shared: false
+        """.trimIndent() + "\n"
+
+        val notLoaded = Extension.NotLoaded(
+            name = "PrivateExt",
+            pkgName = "eu.kanade.tachiyomi.extension.all.privateext",
+            versionName = "1.0.0",
+            versionCode = 1L,
+            isShared = false,
+            contentWarning = ContentWarning.SAFE,
+            signatures = emptyList(),
+            libVersion = 1.4,
+            lang = "all",
+            reason = Extension.NotLoaded.Reason.Filtered,
+        )
+
+        buildExtensionDebugInfo(notLoaded) shouldBe """
+            Extension name: PrivateExt (lang: all; package: eu.kanade.tachiyomi.extension.all.privateext)
+            Extension version: 1.0.0 (lib: 1.4; version code: 1)
+            Content warning: SAFE
+        """.trimIndent()
     }
 }

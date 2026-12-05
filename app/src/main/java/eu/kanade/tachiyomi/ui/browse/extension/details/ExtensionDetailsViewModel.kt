@@ -112,7 +112,12 @@ class ExtensionDetailsViewModel(
     private fun extensionHttpUrls(extension: Extension.Loaded): List<String> {
         return extension.sources
             .filterIsInstance<HttpSource>()
-            .flatMap { listOf(it.baseUrl, it.getHomeUrl()) }
+            .flatMap { source ->
+                listOfNotNull(
+                    source.baseUrl,
+                    runCatching { source.getHomeUrl() }.getOrNull(),
+                )
+            }
             .filter { it.isNotBlank() }
             .distinct()
     }
@@ -153,29 +158,35 @@ class ExtensionDetailsViewModel(
 
         val urls = extensionHttpUrls(extension)
 
-        val cleared = urls.sumOf {
-            try {
-                network.cookieJar.remove(it.toHttpUrl())
-            } catch (e: Exception) {
-                logcat(LogPriority.ERROR, e) { "Failed to clear cookies for $it" }
-                0
+        viewModelScope.launch(Dispatchers.IO) {
+            val cleared = urls.sumOf {
+                try {
+                    network.cookieJar.remove(it.toHttpUrl())
+                } catch (e: Exception) {
+                    logcat(LogPriority.ERROR, e) { "Failed to clear cookies for $it" }
+                    0
+                }
             }
+
+            cookieRefreshTrigger.update { it + 1 }
+
+            logcat { "Cleared $cleared cookies for: ${urls.joinToString()}" }
         }
-
-        cookieRefreshTrigger.update { it + 1 }
-
-        logcat { "Cleared $cleared cookies for: ${urls.joinToString()}" }
     }
 
     fun updateExtension() {
+        if (updateJob?.isActive == true) return
         val extension = successState?.extension ?: return
-        updateJob?.cancel()
         updateJob = viewModelScope.launch(Dispatchers.IO) {
             extensionManager.updateExtension(extension)
                 .onEach { step -> installStep.value = step }
                 .takeWhile { step -> step != InstallStep.Installed }
-                .onCompletion {
-                    if (installStep.value != InstallStep.Error) {
+                .catch { e ->
+                    logcat(LogPriority.ERROR, e)
+                    installStep.value = InstallStep.Error
+                }
+                .onCompletion { cause ->
+                    if (cause == null && installStep.value != InstallStep.Error) {
                         installStep.value = InstallStep.Idle
                     }
                 }
