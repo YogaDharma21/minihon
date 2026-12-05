@@ -1,6 +1,7 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -12,30 +13,45 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import tachiyomi.presentation.core.theme.steelBlue
 
 @Composable
 fun ChapterGroupHeader(
     title: String,
     modifier: Modifier = Modifier,
-    tag: String? = null,
-    isSplit: Boolean = true,
+    partCount: Int? = null,
 ) {
-    Box(
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(
+        fontWeight = FontWeight.SemiBold,
+        fontFeatureSettings = "tnum",
+        letterSpacing = 0.12.em,
+    )
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.CenterStart,
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-                letterSpacing = 0.12.em,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = formatChapterGroupHeaderTitle(title),
+            style = labelStyle,
+            color = MaterialTheme.colorScheme.steelBlue,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        if (partCount != null) {
+            Text(
+                text = formatChapterGroupPartCount(partCount),
+                style = labelStyle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
+
+internal fun formatChapterGroupHeaderTitle(title: String): String = title.uppercase()
+
+internal fun formatChapterGroupPartCount(partCount: Int): String = "$partCount parts".uppercase()
