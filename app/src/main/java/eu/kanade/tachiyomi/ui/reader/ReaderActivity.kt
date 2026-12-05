@@ -104,6 +104,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -154,6 +155,7 @@ class ReaderActivity : BaseActivity() {
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
 
     private var isLoadingViewer by mutableStateOf(false)
+    private var chapterLoadJob: Job? = null
 
     /**
      * Viewer used to display the pages (pager, webtoon, ...).
@@ -338,11 +340,7 @@ class ReaderActivity : BaseActivity() {
                         onToggleBookmark = { chapter ->
                             viewModel.toggleChapterBookmark(chapter)
                         },
-                        onSelectChapterForPreview = { chapter ->
-                            lifecycleScope.launch {
-                                viewModel.loadChapter(chapter)
-                            }
-                        },
+                        onSelectChapterForPreview = ::loadChapter,
                     )
                 }
                 null -> {}
@@ -735,15 +733,21 @@ class ReaderActivity : BaseActivity() {
         viewer.moveToPage(page)
     }
 
+    private fun launchChapterLoad(load: suspend () -> Boolean) {
+        chapterLoadJob?.cancel()
+        chapterLoadJob = lifecycleScope.launch {
+            if (load()) {
+                moveToPageIndex(0)
+            }
+        }
+    }
+
     /**
      * Tells the presenter to load the next chapter and mark it as active. The progress dialog
      * should be automatically shown.
      */
     private fun loadNextChapter() {
-        lifecycleScope.launch {
-            viewModel.loadNextChapter()
-            moveToPageIndex(0)
-        }
+        launchChapterLoad(viewModel::loadNextChapter)
     }
 
     /**
@@ -751,17 +755,11 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadPreviousChapter() {
-        lifecycleScope.launch {
-            viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
-        }
+        launchChapterLoad(viewModel::loadPreviousChapter)
     }
 
     private fun loadChapter(chapter: ReaderChapter) {
-        lifecycleScope.launch {
-            viewModel.loadChapter(chapter)
-            moveToPageIndex(0)
-        }
+        launchChapterLoad { viewModel.loadChapter(chapter) }
     }
 
     /**

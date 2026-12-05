@@ -1,6 +1,8 @@
 package eu.kanade.presentation.reader
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -30,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -45,10 +48,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -58,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -68,10 +72,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
+import eu.kanade.tachiyomi.ui.reader.resolveAdjacentReaderChapters
+import eu.kanade.tachiyomi.ui.reader.selectPreferredChapterVersion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -181,14 +193,7 @@ fun ReaderChapterListSheet(
     var expandedGroupIds by remember { mutableStateOf(setOf<Long>()) }
 
     val filteredChapters = remember(chapters, searchQuery) {
-        if (searchQuery.isBlank()) {
-            chapters
-        } else {
-            chapters.filter {
-                it.chapter.name.contains(searchQuery, ignoreCase = true) ||
-                    it.chapter.scanlator?.contains(searchQuery, ignoreCase = true) == true
-            }
-        }
+        filterReaderChapters(chapters, searchQuery)
     }
 
     val groupedChapters = remember(filteredChapters) {
@@ -203,7 +208,7 @@ fun ReaderChapterListSheet(
         chapters.filter { it.chapter.bookmark }
     }
 
-    val initialIndex = remember {
+    val initialIndex = remember(readerChapterListItems, currentChapterId) {
         readerChapterListItems.indexOfFirst { item ->
             item is ReaderChapterListItem.Chapter && (
                 item.group.primary.chapter.id == currentChapterId ||
@@ -212,6 +217,30 @@ fun ReaderChapterListSheet(
         }.coerceAtLeast(0)
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    var previousSearchQuery by remember { mutableStateOf(searchQuery) }
+    LaunchedEffect(searchQuery) {
+        if (previousSearchQuery != searchQuery) {
+            previousSearchQuery = searchQuery
+            listState.scrollToItem(0)
+        }
+    }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = currentPageIndex.coerceAtLeast(0))
+    var lastGridChapterId by remember { mutableStateOf(currentChapterId) }
+    LaunchedEffect(currentChapterId) {
+        if (lastGridChapterId != currentChapterId) {
+            lastGridChapterId = currentChapterId
+            gridState.scrollToItem(0)
+        }
+    }
+    val thumbnailCache = remember {
+        object : LruCache<String, ImageBitmap>(32 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: ImageBitmap): Int {
+                return value.asAndroidBitmap().allocationByteCount.coerceAtLeast(1)
+            }
+        }
+    }
+    val decodeSemaphore = remember { Semaphore(4) }
+    val loadSemaphore = remember { Semaphore(4) }
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Surface(
@@ -323,63 +352,11 @@ fun ReaderChapterListSheet(
                     when (page) {
                         0 -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Inset Search Field
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(Color(0x09FFFFFF))
-                                        .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp))
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Search,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        BasicTextField(
-                                            value = searchQuery,
-                                            onValueChange = { searchQuery = it },
-                                            modifier = Modifier.weight(1f),
-                                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                            ),
-                                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                                            singleLine = true,
-                                            decorationBox = { innerTextField ->
-                                                if (searchQuery.isEmpty()) {
-                                                    Text(
-                                                        text = stringResource(MR.strings.action_search_hint),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                                            alpha = 0.6f,
-                                                        ),
-                                                    )
-                                                }
-                                                innerTextField()
-                                            },
-                                        )
-                                        if (searchQuery.isNotEmpty()) {
-                                            IconButton(
-                                                onClick = { searchQuery = "" },
-                                                modifier = Modifier.size(20.dp),
-                                            ) {
-                                                Icon(
-                                                    imageVector = MaterialSymbols.Rounded.Close,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
+                                ChapterSearchBar(
+                                    query = searchQuery,
+                                    onQueryChange = { searchQuery = it },
+                                    modifier = Modifier.padding(horizontal = 20.dp),
+                                )
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -474,12 +451,11 @@ fun ReaderChapterListSheet(
                         }
                         1 -> {
                             // Pages Scrub Preview with Chapter Switcher
-                            val currentChapterIndex = chapters.indexOfFirst { it.chapter.id == currentChapterId }
-                            val currChapter = chapters.getOrNull(currentChapterIndex)
-                            val hasPrev = currentChapterIndex > 0
-                            val hasNext = currentChapterIndex in 0 until chapters.lastIndex
+                            val currChapter = chapters.firstOrNull { it.chapter.id == currentChapterId }
+                            val (prevChapter, nextChapter) = remember(chapters, currChapter) {
+                                currChapter?.let { resolveAdjacentReaderChapters(chapters, it) } ?: (null to null)
+                            }
                             var chapterPickerOpen by remember { mutableStateOf(false) }
-                            val pickerGroupedChapters = remember(chapters) { groupReaderChapters(chapters) }
 
                             Column(
                                 modifier = Modifier
@@ -496,17 +472,17 @@ fun ReaderChapterListSheet(
                                 ) {
                                     IconButton(
                                         onClick = {
-                                            if (hasPrev) {
-                                                onSelectChapterForPreview?.invoke(chapters[currentChapterIndex - 1])
+                                            if (prevChapter != null) {
+                                                onSelectChapterForPreview?.invoke(prevChapter)
                                             }
                                         },
-                                        enabled = hasPrev,
+                                        enabled = prevChapter != null,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Icon(
                                             imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
                                             contentDescription = "Previous Chapter",
-                                            tint = if (hasPrev) {
+                                            tint = if (prevChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
@@ -547,11 +523,12 @@ fun ReaderChapterListSheet(
 
                                         if (chapterPickerOpen) {
                                             ChapterPickerDialog(
-                                                groupedChapters = pickerGroupedChapters,
+                                                chapters = chapters,
                                                 currentChapterId = currentChapterId,
                                                 onDismissRequest = { chapterPickerOpen = false },
                                                 onSelectChapter = { chapter ->
                                                     chapterPickerOpen = false
+                                                    scope.launch { gridState.scrollToItem(0) }
                                                     onSelectChapterForPreview?.invoke(chapter)
                                                 },
                                             )
@@ -560,17 +537,17 @@ fun ReaderChapterListSheet(
 
                                     IconButton(
                                         onClick = {
-                                            if (hasNext) {
-                                                onSelectChapterForPreview?.invoke(chapters[currentChapterIndex + 1])
+                                            if (nextChapter != null) {
+                                                onSelectChapterForPreview?.invoke(nextChapter)
                                             }
                                         },
-                                        enabled = hasNext,
+                                        enabled = nextChapter != null,
                                         modifier = Modifier.size(36.dp),
                                     ) {
                                         Icon(
                                             imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                                             contentDescription = "Next Chapter",
-                                            tint = if (hasNext) {
+                                            tint = if (nextChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
                                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
@@ -597,6 +574,7 @@ fun ReaderChapterListSheet(
                                     }
                                 } else {
                                     LazyVerticalGrid(
+                                        state = gridState,
                                         columns = GridCells.Adaptive(minSize = 92.dp),
                                         modifier = Modifier.fillMaxSize(),
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -605,11 +583,15 @@ fun ReaderChapterListSheet(
                                     ) {
                                         items(
                                             items = pages,
-                                            key = { it.index },
+                                            key = { "${currentChapterId ?: -1L}:${it.index}" },
                                         ) { page ->
                                             PageThumbnailItem(
                                                 page = page,
+                                                chapterId = currentChapterId,
                                                 isCurrent = page.index == currentPageIndex,
+                                                thumbnailCache = thumbnailCache,
+                                                decodeSemaphore = decodeSemaphore,
+                                                loadSemaphore = loadSemaphore,
                                                 onClick = { onPageClicked(page.index) },
                                             )
                                         }
@@ -944,22 +926,73 @@ private fun ChapterVersionRow(
 @Composable
 private fun PageThumbnailItem(
     page: ReaderPage,
+    chapterId: Long?,
     isCurrent: Boolean,
+    thumbnailCache: LruCache<String, ImageBitmap>,
+    decodeSemaphore: Semaphore,
+    loadSemaphore: Semaphore,
     onClick: () -> Unit,
 ) {
-    val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = page) {
-        val streamFn = page.stream
-        if (streamFn != null) {
-            withContext(Dispatchers.IO) {
-                try {
-                    val stream = streamFn()
-                    val options = BitmapFactory.Options().apply {
-                        inSampleSize = 2
+    val cacheKey = remember(chapterId, page.index) {
+        thumbnailCacheKey(chapterId, page)
+    }
+    var bitmap by remember(cacheKey, page) {
+        mutableStateOf(thumbnailCache.get(cacheKey))
+    }
+
+    LaunchedEffect(chapterId, page.index, page) {
+        if (bitmap != null) return@LaunchedEffect
+
+        supervisorScope {
+            if (page.status != Page.State.Ready || page.stream == null) {
+                launch(Dispatchers.IO) {
+                    loadSemaphore.withPermit {
+                        if (page.status == Page.State.Ready && page.stream != null) return@withPermit
+                        try {
+                            page.chapter.pageLoader?.ensurePageLoaded(page)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                        }
                     }
-                    val bmp = BitmapFactory.decodeStream(stream, null, options)
-                    value = bmp?.asImageBitmap()
+                }
+            }
+
+            page.statusFlow.collectLatest { status ->
+                if (status != Page.State.Ready) return@collectLatest
+
+                val cached = thumbnailCache.get(cacheKey)
+                if (cached != null) {
+                    bitmap = cached
+                    return@collectLatest
+                }
+
+                val streamFn = page.stream ?: return@collectLatest
+                try {
+                    val decodedBitmap = withContext(Dispatchers.IO) {
+                        decodeSemaphore.withPermit {
+                            val boundsOpts = BitmapFactory.Options().apply {
+                                inJustDecodeBounds = true
+                            }
+                            streamFn().use { BitmapFactory.decodeStream(it, null, boundsOpts) }
+                            val sampleSize = calculateThumbnailSampleSize(
+                                width = boundsOpts.outWidth,
+                                height = boundsOpts.outHeight,
+                            )
+                            val decodeOpts = BitmapFactory.Options().apply {
+                                inSampleSize = sampleSize
+                                inPreferredConfig = Bitmap.Config.RGB_565
+                            }
+                            streamFn().use { BitmapFactory.decodeStream(it, null, decodeOpts) }?.asImageBitmap()
+                        }
+                    }
+                    if (decodedBitmap != null) {
+                        thumbnailCache.put(cacheKey, decodedBitmap)
+                        bitmap = decodedBitmap
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (_: Throwable) {
-                    value = null
                 }
             }
         }
@@ -980,7 +1013,7 @@ private fun PageThumbnailItem(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val bmp = bitmapState.value
+        val bmp = bitmap
         if (bmp != null) {
             Image(
                 bitmap = bmp,
@@ -1022,6 +1055,27 @@ private fun PageThumbnailItem(
     }
 }
 
+internal fun calculateThumbnailSampleSize(
+    width: Int,
+    height: Int,
+    targetWidth: Int = 240,
+    maxHeight: Int = 2000,
+): Int {
+    if (width <= 0 || height <= 0 || targetWidth <= 0 || maxHeight <= 0) return 1
+    var sampleSize = 1
+    while (
+        (width / (sampleSize * 2)) >= targetWidth ||
+        ((height / sampleSize) > maxHeight && (width / (sampleSize * 2)) >= 120)
+    ) {
+        sampleSize *= 2
+    }
+    return sampleSize
+}
+
+internal fun thumbnailCacheKey(chapterId: Long?, page: ReaderPage): String {
+    return "${chapterId ?: -1L}:${page.index}"
+}
+
 internal fun shouldDimReaderVersion(
     isStoryRead: Boolean,
     isCurrent: Boolean,
@@ -1054,15 +1108,7 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
 
         if (handledNumbers.add(number)) {
             val group = duplicatesByNumber.getValue(number)
-            val primary = group.maxByOrNull {
-                var score = 0
-                if (it.chapter.read) {
-                    score += 4
-                } else if (it.chapter.lastPageRead > 0) {
-                    score += 2
-                }
-                score
-            } ?: rc
+            val primary = selectPreferredChapterVersion(group) ?: rc
             val orderedVersions = listOf(primary) + group.filter { it.chapter.id != primary.chapter.id }
             val isStoryRead = primary.chapter.read || orderedVersions.any { it.chapter.read }
             deduplicated.add(
@@ -1141,14 +1187,96 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
     }
 }
 
+internal fun filterReaderChapters(
+    chapters: List<ReaderChapter>,
+    query: String,
+): List<ReaderChapter> {
+    if (query.isBlank()) return chapters
+    return chapters.filter {
+        it.chapter.name.contains(query, ignoreCase = true) ||
+            it.chapter.scanlator?.contains(query, ignoreCase = true) == true
+    }
+}
+
+@Composable
+private fun ChapterSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0x09FFFFFF))
+            .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                singleLine = true,
+                decorationBox = { innerTextField ->
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(MR.strings.action_search_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                alpha = 0.6f,
+                            ),
+                        )
+                    }
+                    innerTextField()
+                },
+            )
+            if (query.isNotEmpty()) {
+                IconButton(
+                    onClick = { onQueryChange("") },
+                    modifier = Modifier.size(20.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun ChapterPickerDialog(
-    groupedChapters: List<ReaderChapterGroup>,
+    chapters: List<ReaderChapter>,
     currentChapterId: Long?,
     onDismissRequest: () -> Unit,
     onSelectChapter: (ReaderChapter) -> Unit,
 ) {
+    var searchQuery by remember { mutableStateOf("") }
     var pickerExpandedGroupIds by remember { mutableStateOf(emptySet<Long>()) }
+
+    val filteredChapters = remember(chapters, searchQuery) {
+        filterReaderChapters(chapters, searchQuery)
+    }
+    val groupedChapters = remember(filteredChapters) {
+        groupReaderChapters(filteredChapters)
+    }
 
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
@@ -1168,9 +1296,14 @@ private fun ChapterPickerDialog(
                     text = stringResource(MR.strings.chapters),
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 12.dp),
+                    modifier = Modifier.padding(bottom = 10.dp),
                 )
-                val pickerInitialIndex = remember {
+                ChapterSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+                val pickerInitialIndex = remember(groupedChapters, currentChapterId) {
                     groupedChapters.indexOfFirst { group ->
                         group.primary.chapter.id == currentChapterId ||
                             group.versions.any { it.chapter.id == currentChapterId }
@@ -1179,6 +1312,13 @@ private fun ChapterPickerDialog(
                 val pickerListState = rememberLazyListState(
                     initialFirstVisibleItemIndex = pickerInitialIndex,
                 )
+                var previousSearchQuery by remember { mutableStateOf(searchQuery) }
+                LaunchedEffect(searchQuery) {
+                    if (previousSearchQuery != searchQuery) {
+                        previousSearchQuery = searchQuery
+                        pickerListState.scrollToItem(0)
+                    }
+                }
                 LazyColumn(
                     state = pickerListState,
                     modifier = Modifier

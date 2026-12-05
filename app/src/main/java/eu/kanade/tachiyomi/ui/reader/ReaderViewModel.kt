@@ -305,8 +305,6 @@ class ReaderViewModel(
                 if (chapterPageIndex >= 0) {
                     // Restore from SavedState
                     currentChapter.requestedPage = chapterPageIndex
-                } else if (!currentChapter.chapter.read) {
-                    currentChapter.requestedPage = currentChapter.chapter.lastPageRead
                 }
                 chapterId = currentChapter.chapter.id
             }
@@ -372,6 +370,8 @@ class ReaderViewModel(
         }
     }
 
+    private var loadNewChapterJob: Job? = null
+
     /**
      * Loads the given [chapter] with this [loader] and updates the currently active chapters.
      * Callers must handle errors.
@@ -379,18 +379,30 @@ class ReaderViewModel(
     private suspend fun loadChapter(
         loader: ChapterLoader,
         chapter: ReaderChapter,
+        resetPage: Boolean = false,
     ): ViewerChapters {
         loader.loadChapter(chapter)
+        if (resetPage) {
+            chapter.requestedPage = 0
+        } else if (chapterPageIndex >= 0) {
+            chapter.requestedPage = chapterPageIndex
+        } else if (!chapter.chapter.read) {
+            chapter.requestedPage = chapter.chapter.lastPageRead
+        }
 
-        val chapterPos = chapterList.indexOf(chapter)
+        val (prevChapter, nextChapter) = resolveAdjacentReaderChapters(chapterList, chapter)
         val newChapters = ViewerChapters(
             chapter,
-            chapterList.getOrNull(chapterPos - 1),
-            chapterList.getOrNull(chapterPos + 1),
+            prevChapter,
+            nextChapter,
         )
         preloadNextChapterAfter(newChapters)
 
         withContext(Dispatchers.Main) {
+            if (resetPage) {
+                chapterPageIndex = -1
+                chapter.requestedPage = 0
+            }
             val toDownload = cancelQueuedDownloads(newChapters.currChapter)
             mutableState.update {
                 // Add new references first to avoid unnecessary recycling
@@ -401,6 +413,7 @@ class ReaderViewModel(
                 it.copy(
                     viewerChapters = newChapters,
                     bookmarked = newChapters.currChapter.chapter.bookmark,
+                    currentPage = if (resetPage) 1 else it.currentPage,
                 )
             }
         }
@@ -414,7 +427,8 @@ class ReaderViewModel(
     private fun loadNewChapter(chapter: ReaderChapter) {
         val loader = loader ?: return
 
-        viewModelScope.launch(Dispatchers.IO) {
+        loadNewChapterJob?.cancel()
+        loadNewChapterJob = viewModelScope.launch(Dispatchers.IO) {
             logcat { "Loading ${chapter.chapter.url}" }
 
             updateHistory()
@@ -434,21 +448,25 @@ class ReaderViewModel(
     /**
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
-    private suspend fun loadAdjacent(chapter: ReaderChapter) {
-        val loader = loader ?: return
+    private suspend fun loadAdjacent(chapter: ReaderChapter): Boolean {
+        val loader = loader ?: return false
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
+        loadNewChapterJob?.cancel()
         mutableState.update { it.copy(isLoadingAdjacentChapter = true) }
-        try {
+        return try {
+            chapterPageIndex = -1
             withContext(Dispatchers.IO) {
-                loadChapter(loader, chapter)
+                loadChapter(loader, chapter, resetPage = true)
             }
+            true
         } catch (e: Throwable) {
             if (e is CancellationException) {
                 throw e
             }
             logcat(LogPriority.ERROR, e)
+            false
         } finally {
             mutableState.update { it.copy(isLoadingAdjacentChapter = false) }
         }
@@ -541,7 +559,7 @@ class ReaderViewModel(
         // Save last page read and mark as read if needed
         updateChapterProgress(selectedChapter, page)
 
-        if (selectedChapter != getCurrentChapter()) {
+        if (selectedChapter != getCurrentChapter() && !state.value.isLoadingAdjacentChapter) {
             logcat { "Setting ${selectedChapter.chapter.url} as active" }
             loadNewChapter(selectedChapter)
         }
@@ -756,17 +774,17 @@ class ReaderViewModel(
     /**
      * Called from the activity to load and set the next chapter as active.
      */
-    suspend fun loadNextChapter() {
-        val nextChapter = state.value.viewerChapters?.nextChapter ?: return
-        loadAdjacent(nextChapter)
+    suspend fun loadNextChapter(): Boolean {
+        val nextChapter = state.value.viewerChapters?.nextChapter ?: return false
+        return loadAdjacent(nextChapter)
     }
 
     /**
      * Called from the activity to load and set the previous chapter as active.
      */
-    suspend fun loadPreviousChapter() {
-        val prevChapter = state.value.viewerChapters?.prevChapter ?: return
-        loadAdjacent(prevChapter)
+    suspend fun loadPreviousChapter(): Boolean {
+        val prevChapter = state.value.viewerChapters?.prevChapter ?: return false
+        return loadAdjacent(prevChapter)
     }
 
     /**
@@ -932,8 +950,8 @@ class ReaderViewModel(
         return if (::chapterList.isInitialized) chapterList else emptyList()
     }
 
-    suspend fun loadChapter(chapter: ReaderChapter) {
-        loadAdjacent(chapter)
+    suspend fun loadChapter(chapter: ReaderChapter): Boolean {
+        return loadAdjacent(chapter)
     }
 
     fun closeDialog() {
