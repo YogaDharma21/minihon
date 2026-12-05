@@ -1,6 +1,7 @@
 package eu.kanade.presentation.reader
 
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.chapter.model.Chapter
@@ -353,5 +354,73 @@ class ReaderChapterListSheetTest {
 
         result.size shouldBe 2
         result.all { it is ReaderChapterListItem.Chapter } shouldBe true
+    }
+
+    // 5. Thumbnail sample size and cache key helpers
+
+    @Test
+    fun `calculateThumbnailSampleSize returns 1 for non-positive dimensions`() {
+        calculateThumbnailSampleSize(width = 0, height = 1000) shouldBe 1
+        calculateThumbnailSampleSize(width = 1000, height = 0) shouldBe 1
+        calculateThumbnailSampleSize(width = -100, height = -200) shouldBe 1
+    }
+
+    @Test
+    fun `calculateThumbnailSampleSize computes power-of-2 sample sizes with width and height bounds`() {
+        calculateThumbnailSampleSize(width = 200, height = 300) shouldBe 1
+        calculateThumbnailSampleSize(width = 560, height = 1000) shouldBe 2
+        calculateThumbnailSampleSize(width = 1080, height = 1500) shouldBe 4
+        calculateThumbnailSampleSize(width = 800, height = 10000) shouldBe 4
+        calculateThumbnailSampleSize(width = 1200, height = 12000) shouldBe 8
+    }
+
+    @Test
+    fun `thumbnailCacheKey formats stable chapterId and page index without mutable imageUrl`() {
+        val pageWithUrl = ReaderPage(index = 3, imageUrl = "https://example.com/p3.jpg")
+        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3"
+        pageWithUrl.imageUrl = "https://cdn.example.com/resolved.jpg"
+        thumbnailCacheKey(chapterId = 42L, page = pageWithUrl) shouldBe "42:3"
+
+        val pageWithoutUrl = ReaderPage(index = 0, imageUrl = null)
+        thumbnailCacheKey(chapterId = null, page = pageWithoutUrl) shouldBe "-1:0"
+    }
+
+    // 6. filterReaderChapters
+
+    @Test
+    fun `filterReaderChapters returns all chapters when query is blank`() {
+        val chapters = listOf(
+            createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Alpha"),
+            createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = "Beta"),
+        )
+
+        filterReaderChapters(chapters, "") shouldBe chapters
+        filterReaderChapters(chapters, "   ") shouldBe chapters
+    }
+
+    @Test
+    fun `filterReaderChapters matches chapter name case-insensitively`() {
+        val ch1 = createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Prologue", scanlator = "Alpha")
+        val ch2 = createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Awakening", scanlator = "Beta")
+
+        filterReaderChapters(listOf(ch1, ch2), "awak") shouldBe listOf(ch2)
+    }
+
+    @Test
+    fun `filterReaderChapters matches scanlator case-insensitively`() {
+        val ch1 = createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Asura Scans")
+        val ch2 = createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = null)
+
+        filterReaderChapters(listOf(ch1, ch2), "asura") shouldBe listOf(ch1)
+    }
+
+    @Test
+    fun `filterReaderChapters returns empty list when nothing matches`() {
+        val chapters = listOf(
+            createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", scanlator = "Alpha"),
+            createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", scanlator = null),
+        )
+
+        filterReaderChapters(chapters, "nonexistent") shouldBe emptyList()
     }
 }
