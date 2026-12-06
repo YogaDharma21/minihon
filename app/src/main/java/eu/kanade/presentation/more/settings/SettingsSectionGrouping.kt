@@ -330,6 +330,7 @@ internal fun SettingsMainDestination.subtitleText(): String? {
 internal fun <T> MatteGroupedCard(
     items: List<T>,
     modifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
     itemContent: @Composable (T) -> Unit,
 ) {
     Surface(
@@ -341,13 +342,14 @@ internal fun <T> MatteGroupedCard(
         Column {
             items.fastForEachIndexed { index, item ->
                 itemContent(item)
-                if (index < items.lastIndex) {
+                if (index < items.lastIndex || footer != null) {
                     HorizontalDivider(
                         thickness = 1.dp,
                         color = Color(0x0AFFFFFF),
                     )
                 }
             }
+            footer?.invoke()
         }
     }
 }
