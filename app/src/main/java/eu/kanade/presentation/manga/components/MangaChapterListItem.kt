@@ -40,12 +40,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import eu.kanade.tachiyomi.data.coil.ChapterPreview
+import eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import me.saket.swipe.SwipeableActionsBox
@@ -198,7 +202,7 @@ fun MangaChapterListItem(
                         Text(
                             text = title,
                             style = titleStyle,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             color = LocalContentColor.current.copy(
                                 alpha = if (read) DISABLED_ALPHA else 1f,
@@ -298,6 +302,17 @@ private fun ChapterPreviewThumbnail(
     progressFraction: Float,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val previewModel = remember(context, previewData) {
+        if (previewData == null || previewData is ImageRequest) {
+            previewData
+        } else {
+            ImageRequest.Builder(context)
+                .data(previewData)
+                .transformations(VerticalFocalWindowTransformation())
+                .build()
+        }
+    }
     val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga?.asMangaCover()
     var previewFailed by remember(previewData) { mutableStateOf(false) }
     var fallbackFailed by remember(resolvedFallbackData) { mutableStateOf(false) }
@@ -313,9 +328,9 @@ private fun ChapterPreviewThumbnail(
             .border(1.dp, MaterialTheme.colorScheme.borderHairline, PreviewThumbnailShape),
     ) {
         when {
-            previewData != null && !previewFailed -> {
+            previewModel != null && !previewFailed -> {
                 AsyncImage(
-                    model = previewData,
+                    model = previewModel,
                     placeholder = ColorPainter(placeholderColor),
                     error = ColorPainter(placeholderColor),
                     contentDescription = null,
@@ -568,8 +583,8 @@ private fun swipeAction(
     )
 }
 
-private val PREVIEW_WIDTH = 104.dp
-private val PREVIEW_HEIGHT = 64.dp
+private val PREVIEW_WIDTH = 76.dp
+private val PREVIEW_HEIGHT = 108.dp
 private val PreviewThumbnailShape = RoundedCornerShape(10.dp)
 private val PillShape = RoundedCornerShape(9999.dp)
 private const val READ_THUMBNAIL_ALPHA = 0.44f
