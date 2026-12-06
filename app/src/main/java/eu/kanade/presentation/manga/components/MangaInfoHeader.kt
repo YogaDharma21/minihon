@@ -142,6 +142,9 @@ fun MangaInfoBox(
     val progress = remember(chapterCount, unreadChapterCount) {
         computeChapterProgress(total = chapterCount, unread = unreadChapterCount)
     }
+    val year = remember(manga.description) {
+        splitLeadingMetadataLines(manga.description).year
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         val context = LocalContext.current
@@ -171,8 +174,8 @@ fun MangaInfoBox(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .blur(24.dp)
-                    .alpha(0.22f),
+                    .blur(2.dp)
+                    .alpha(0.20f),
             )
             Box(
                 modifier = Modifier
@@ -194,6 +197,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     progress = progress,
+                    year = year,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     coverModifier = coverModifier,
@@ -206,6 +210,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     progress = progress,
+                    year = year,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     coverModifier = coverModifier,
@@ -282,13 +287,6 @@ fun ExpandableMangaDescription(
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 6.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.borderHairline),
-        )
         val (expanded, onExpanded) = rememberSaveable {
             mutableStateOf(defaultExpandState)
         }
@@ -406,6 +404,7 @@ private fun MangaCardContentSmall(
     sourceName: String,
     isStubSource: Boolean,
     progress: ChapterProgress,
+    year: String?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
@@ -467,6 +466,7 @@ private fun MangaCardContentSmall(
                     title = manga.title,
                     author = manga.author,
                     artist = manga.artist,
+                    year = year,
                     doSearch = doSearch,
                 )
             }
@@ -486,6 +486,7 @@ private fun MangaCardContentLarge(
     sourceName: String,
     isStubSource: Boolean,
     progress: ChapterProgress,
+    year: String?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
@@ -544,6 +545,7 @@ private fun MangaCardContentLarge(
                 title = manga.title,
                 author = manga.author,
                 artist = manga.artist,
+                year = year,
                 doSearch = doSearch,
                 textAlign = TextAlign.Center,
             )
@@ -672,6 +674,7 @@ private fun MangaHeaderTitles(
     title: String,
     author: String?,
     artist: String?,
+    year: String?,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = null,
 ) {
@@ -702,6 +705,7 @@ private fun MangaHeaderTitles(
     MangaHeaderCredits(
         author = author,
         artist = artist,
+        year = year,
         doSearch = doSearch,
         textAlign = textAlign,
     )
@@ -711,6 +715,7 @@ private fun MangaHeaderTitles(
 private fun MangaHeaderCredits(
     author: String?,
     artist: String?,
+    year: String?,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = null,
 ) {
@@ -750,6 +755,15 @@ private fun MangaHeaderCredits(
             label = stringResource(MR.strings.artist),
             value = resolvedArtist,
             isSearchable = true,
+            doSearch = doSearch,
+            textAlign = textAlign,
+        )
+    }
+    if (!year.isNullOrBlank()) {
+        MangaCreditLine(
+            label = stringResource(MR.strings.year),
+            value = year,
+            isSearchable = false,
             doSearch = doSearch,
             textAlign = textAlign,
         )
