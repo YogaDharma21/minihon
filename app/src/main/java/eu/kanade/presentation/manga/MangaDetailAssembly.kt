@@ -140,7 +140,8 @@ fun rememberMangaDetailAssemblyState(
                 translationX = TITLES_START_TRANSLATION_X.toPx() * (1f - progress)
             },
             actionButtonsModifier = Modifier.graphicsLayer {
-                val progress = calculateAssemblyProgress(animProgress.value, ACTION_BUTTONS_DELAY, ACTION_BUTTONS_DURATION)
+                val progress =
+                    calculateAssemblyProgress(animProgress.value, ACTION_BUTTONS_DELAY, ACTION_BUTTONS_DURATION)
                 alpha = progress
                 translationY = ACTION_BUTTONS_START_TRANSLATION_Y.toPx() * (1f - progress)
                 val scale = ACTION_BUTTONS_START_SCALE + (1f - ACTION_BUTTONS_START_SCALE) * progress

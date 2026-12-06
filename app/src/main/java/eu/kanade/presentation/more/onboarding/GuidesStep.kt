@@ -59,6 +59,7 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.workManager
+import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
@@ -69,7 +70,6 @@ import mihon.icons.materialsymbols.rounded.RocketLaunch
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import kotlinx.coroutines.launch
 
 private val CardSurfaceColor = Color(0xFF121316)
 private val SurfaceRaisedColor = Color(0xFF17181C)
@@ -188,7 +188,8 @@ internal class GuidesStep(
                 onSelect = { selectedOption = GuideOption.START_FRESH },
                 badgeText = "NEW READER",
                 title = "Start Fresh",
-                description = "New to $appName? Learn how to configure repositories, add extensions, and organize your reading library.",
+                description = "New to $appName? Learn how to configure repositories, " +
+                    "add extensions, and organize your reading library.",
                 icon = MaterialSymbols.Rounded.Explore,
                 ctaText = stringResource(MR.strings.getting_started_guide),
                 ctaIcon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
@@ -203,7 +204,8 @@ internal class GuidesStep(
                 onSelect = onRestore,
                 badgeText = "RETURNING READER",
                 title = "Restore Backup",
-                description = "Reinstalling $appName? Restore your library, reading history, categories, and settings from a backup file.",
+                description = "Reinstalling $appName? Restore your library, " +
+                    "reading history, categories, and settings from a backup file.",
                 icon = MaterialSymbols.Rounded.Autorenew,
                 ctaText = stringResource(MR.strings.pref_restore_backup),
                 ctaIcon = MaterialSymbols.Rounded.Autorenew,

@@ -172,7 +172,6 @@ internal class PermissionStep : OnboardingStep {
             null
         }
 
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -292,7 +291,9 @@ internal class PermissionStep : OnboardingStep {
                     }
 
                     Text(
-                        text = "Your library, reading history, and downloaded files stay stored directly on your device. Mihon connects to sources without middleman servers and collects zero personal data.",
+                        text = "Your library, reading history, and downloaded files stay stored directly " +
+                            "on your device. Mihon connects to sources without middleman servers " +
+                            "and collects zero personal data.",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
@@ -441,8 +442,13 @@ internal class PermissionStep : OnboardingStep {
                 AnimatedContent(
                     targetState = granted,
                     transitionSpec = {
-                        (fadeIn(animationSpec = tween(220, delayMillis = 50)) +
-                            scaleIn(initialScale = 0.85f, animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)))
+                        (
+                            fadeIn(animationSpec = tween(220, delayMillis = 50)) +
+                                scaleIn(
+                                    initialScale = 0.85f,
+                                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                )
+                            )
                             .togetherWith(fadeOut(animationSpec = tween(90)))
                     },
                     label = "privilegeActionState",

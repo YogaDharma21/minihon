@@ -72,20 +72,20 @@ fun DefaultNavigatorScreenTransition(
                         animationSpec = tween(700, easing = NAV_EASING),
                         initialOffsetY = { (it * 0.10f).toInt() },
                     ) + fadeIn(animationSpec = tween(450, easing = NAV_EASING))
-                ) togetherWith (
+                    ) togetherWith (
                     fadeOut(animationSpec = tween(350, easing = NAV_EASING)) +
                         scaleOut(targetScale = 0.96f, animationSpec = tween(500, easing = NAV_EASING))
-                )
+                    )
             } else {
                 (
                     scaleIn(initialScale = 0.96f, animationSpec = tween(500, easing = NAV_EASING)) +
                         fadeIn(animationSpec = tween(450, easing = NAV_EASING))
-                ) togetherWith (
+                    ) togetherWith (
                     slideOutVertically(
                         animationSpec = tween(550, easing = NAV_EASING),
                         targetOffsetY = { (it * 0.10f).toInt() },
                     ) + fadeOut(animationSpec = tween(350, easing = NAV_EASING))
-                )
+                    )
             }
         },
         modifier = modifier,
