@@ -798,9 +798,15 @@ private fun MangaCreditLine(
         textAlign = textAlign,
         modifier = Modifier
             .fillMaxWidth()
-            .clickableNoIndication(
-                onLongClick = { if (isSearchable) context.copyToClipboard(value, value) },
-                onClick = { if (isSearchable) doSearch(value, true) },
+            .then(
+                if (isSearchable) {
+                    Modifier.clickableNoIndication(
+                        onLongClick = { context.copyToClipboard(value, value) },
+                        onClick = { doSearch(value, true) },
+                    )
+                } else {
+                    Modifier
+                },
             ),
     )
 }
@@ -1008,33 +1014,49 @@ private val METADATA_TOKEN_SIMPLE_REGEX = Regex(
     """^(?:#?\d+(?:\.\d+)?[kKmMbB]?|\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?|(?:19|20)\d{2}|ongoing|completed|hiatus|on\s+hiatus|cancelled|canceled|licensed)$""",
     RegexOption.IGNORE_CASE,
 )
-private val YEAR_KEY_VALUE_REGEX = Regex("""^year\s*[:：]\s*(\S.*)$""", RegexOption.IGNORE_CASE)
+private val YEAR_KEY_VALUE_REGEX = Regex("""^year\s*[:：]\s*((?:19|20)\d{2})$""", RegexOption.IGNORE_CASE)
 private val YEAR_TOKEN_REGEX = Regex("""^(?:19|20)\d{2}$""")
 private val HORIZONTAL_RULE_REGEX = Regex("""^[ ]{0,3}([-*_])(?:\s*\1){2,}\s*$""")
 private val WHITESPACE_REGEX = Regex("""\s+""")
 private val HORIZONTAL_WHITESPACE_REGEX = Regex("""[ \t]+""")
-private val MARKDOWN_BACKTICK_REGEX = Regex("""(`+)(?!`)(.+?)(?<!`)\1""")
-private val MARKDOWN_TRIPLE_ASTERISK_REGEX = Regex("""\*\*\*(?!\s)([^\n]*?[^\s*\n][^\n]*?)(?<!\s)\*\*\*""")
-private val MARKDOWN_DOUBLE_ASTERISK_REGEX = Regex("""\*\*(?!\s)([^\n]*?[^\s*\n][^\n]*?)\*\*""")
-private val MARKDOWN_SINGLE_ASTERISK_REGEX = Regex("""\*(?!\s)([^\n]*?[^\s*\n][^\n]*?)(?<!\s)\*""")
+private val MARKDOWN_BACKTICK_REGEX = Regex("""(`+)([^`\n]+?)\1""")
+private val MARKDOWN_TRIPLE_ASTERISK_REGEX = Regex("""\*\*\*([^\n*]+?)\*\*\*""")
+private val MARKDOWN_DOUBLE_ASTERISK_REGEX = Regex("""\*\*([^\n*]+?)\*\*""")
+private val MARKDOWN_SINGLE_ASTERISK_REGEX = Regex("""\*([^\n*]+?)\*""")
 private val MARKDOWN_TRIPLE_UNDERSCORE_REGEX =
-    Regex("""(?<![\p{L}\p{N}])___(?!\s)([^\n]*?[^\s_\n][^\n]*?)(?<!\s)___(?![\p{L}\p{N}])""")
+    Regex("""(?<![\p{L}\p{N}])___([^\n_]+?)___(?![\p{L}\p{N}])""")
 private val MARKDOWN_DOUBLE_UNDERSCORE_REGEX =
-    Regex("""(?<![\p{L}\p{N}])__(?!\s)([^\n]*?[^\s_\n][^\n]*?)__(?![\p{L}\p{N}])""")
+    Regex("""(?<![\p{L}\p{N}])__([^\n_]+?)__(?![\p{L}\p{N}])""")
 private val MARKDOWN_SINGLE_UNDERSCORE_REGEX =
-    Regex("""(?<![\p{L}\p{N}])_(?!\s)([^\n]*?[^\s_\n][^\n]*?)(?<!\s)_(?![\p{L}\p{N}])""")
+    Regex("""(?<![\p{L}\p{N}])_([^\n_]+?)_(?![\p{L}\p{N}])""")
+private val MARKDOWN_EMPHASIS_REGEXES = listOf(
+    MARKDOWN_TRIPLE_ASTERISK_REGEX,
+    MARKDOWN_DOUBLE_ASTERISK_REGEX,
+    MARKDOWN_SINGLE_ASTERISK_REGEX,
+    MARKDOWN_TRIPLE_UNDERSCORE_REGEX,
+    MARKDOWN_DOUBLE_UNDERSCORE_REGEX,
+    MARKDOWN_SINGLE_UNDERSCORE_REGEX,
+)
+
+private fun unwrapMarkdownEmphasis(match: MatchResult): String {
+    val inner = match.groupValues[1]
+    return if (inner.isNotBlank() && !inner.first().isWhitespace() && !inner.last().isWhitespace()) {
+        inner
+    } else {
+        match.value
+    }
+}
 
 private fun stripInlineMarkdown(text: String): String {
     var current = text
     repeat(4) {
-        val next = current
-            .replace(MARKDOWN_BACKTICK_REGEX, "$2")
-            .replace(MARKDOWN_TRIPLE_ASTERISK_REGEX, "$1")
-            .replace(MARKDOWN_DOUBLE_ASTERISK_REGEX, "$1")
-            .replace(MARKDOWN_SINGLE_ASTERISK_REGEX, "$1")
-            .replace(MARKDOWN_TRIPLE_UNDERSCORE_REGEX, "$1")
-            .replace(MARKDOWN_DOUBLE_UNDERSCORE_REGEX, "$1")
-            .replace(MARKDOWN_SINGLE_UNDERSCORE_REGEX, "$1")
+        var next = current.replace(MARKDOWN_BACKTICK_REGEX) { match ->
+            val inner = match.groupValues[2]
+            if (inner.isNotBlank()) inner else match.value
+        }
+        for (regex in MARKDOWN_EMPHASIS_REGEXES) {
+            next = next.replace(regex, ::unwrapMarkdownEmphasis)
+        }
         if (next == current) return current
         current = next
     }
@@ -1047,6 +1069,7 @@ private fun normalizeMetadataText(text: String): String =
 private fun isHorizontalRule(line: String): Boolean = HORIZONTAL_RULE_REGEX.matches(line)
 
 private fun isStrongMetadataToken(token: String): Boolean {
+    if (token.isBlank() || token.length > 256) return false
     val trimmed = normalizeMetadataText(token)
     if (trimmed.isEmpty() || trimmed.length > 80) return false
     return METADATA_STAR_REGEX.containsMatchIn(trimmed) ||
@@ -1055,13 +1078,14 @@ private fun isStrongMetadataToken(token: String): Boolean {
 }
 
 private fun isMetadataToken(token: String): Boolean {
+    if (token.isBlank() || token.length > 256) return false
     val trimmed = normalizeMetadataText(token)
     if (trimmed.isEmpty() || trimmed.length > 80) return false
     return isStrongMetadataToken(trimmed) || METADATA_TOKEN_SIMPLE_REGEX.matches(trimmed)
 }
 
 private fun isMetadataLine(line: String): Boolean {
-    if (isHorizontalRule(line)) return false
+    if (line.length > 512 || isHorizontalRule(line)) return false
     val trimmed = normalizeMetadataText(line)
     if (trimmed.isEmpty() || trimmed.length > 240) return false
     val parts = trimmed.split(METADATA_DELIM_REGEX)
@@ -1143,6 +1167,7 @@ private fun splitInlineMetadataPrefix(text: String): MangaSynopsisSplit? {
     if (delimiters.isEmpty()) return null
 
     for (i in delimiters.indices.reversed()) {
+        if (delimiters[i].range.first > 512) continue
         val prefix = text.substring(0, delimiters[i].range.first)
         val normalizedPrefix = normalizeMetadataText(prefix)
         if (normalizedPrefix.isEmpty()) continue

@@ -3,7 +3,9 @@ package eu.kanade.presentation.manga.components
 import io.kotest.matchers.floats.shouldBeWithinPercentageOf
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import java.time.Duration
 
 class MangaInfoHeaderTest {
 
@@ -241,5 +243,69 @@ class MangaInfoHeaderTest {
         result.body shouldBe "Synopsis"
         result.leadingMetadata shouldBe "Source: Manga_Dex"
         result.year shouldBe "2024"
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines handles long unclosed markdown lines promptly without backtracking`() {
+        val inputs = listOf(
+            "*word ".repeat(400) + "\nSynopsis",
+            "_word ".repeat(400) + "\nSynopsis",
+            "*word ".repeat(400) + "| Synopsis",
+            "*word ".repeat(40) + "| Synopsis",
+            "_word ".repeat(40) + "\nSynopsis",
+        )
+        assertTimeoutPreemptively(Duration.ofSeconds(1)) {
+            for (input in inputs) {
+                val result = splitLeadingMetadataLines(input)
+                result.body shouldBe input
+                result.leadingMetadata shouldBe null
+                result.year shouldBe null
+            }
+        }
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines does not extract placeholder years into hero year`() {
+        val naResult = splitLeadingMetadataLines("Year: N/A\nSynopsis")
+        naResult.body shouldBe "Synopsis"
+        naResult.leadingMetadata shouldBe "Year: N/A"
+        naResult.year shouldBe null
+
+        val unknownResult = splitLeadingMetadataLines("Year: Unknown · Views: 4.7M\nSynopsis")
+        unknownResult.body shouldBe "Synopsis"
+        unknownResult.leadingMetadata shouldBe "Year: Unknown · Views: 4.7M"
+        unknownResult.year shouldBe null
+
+        val dashResult = splitLeadingMetadataLines("Year: -\nSynopsis")
+        dashResult.body shouldBe "Synopsis"
+        dashResult.leadingMetadata shouldBe "Year: -"
+        dashResult.year shouldBe null
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines leaves standalone single-token year untouched`() {
+        val input = "2024\nSynopsis"
+        val result = splitLeadingMetadataLines(input)
+        result.body shouldBe input
+        result.leadingMetadata shouldBe null
+        result.year shouldBe null
+    }
+
+    @Test
+    fun `splitLeadingMetadataLines extracts year with score slash full-width colon and triple asterisk`() {
+        val scoreResult = splitLeadingMetadataLines("Score: 8.5 / 10 · Year: 2024\nSynopsis")
+        scoreResult.body shouldBe "Synopsis"
+        scoreResult.leadingMetadata shouldBe "Score: 8.5 / 10"
+        scoreResult.year shouldBe "2024"
+
+        val fullWidthResult = splitLeadingMetadataLines("Year：2024\nSynopsis")
+        fullWidthResult.body shouldBe "Synopsis"
+        fullWidthResult.leadingMetadata shouldBe null
+        fullWidthResult.year shouldBe "2024"
+
+        val tripleAsteriskResult = splitLeadingMetadataLines("***Year:*** 2024\nSynopsis")
+        tripleAsteriskResult.body shouldBe "Synopsis"
+        tripleAsteriskResult.leadingMetadata shouldBe null
+        tripleAsteriskResult.year shouldBe "2024"
     }
 }
