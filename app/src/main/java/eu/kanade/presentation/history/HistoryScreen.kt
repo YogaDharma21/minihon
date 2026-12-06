@@ -1,9 +1,9 @@
 package eu.kanade.presentation.history
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -11,7 +11,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -164,33 +163,28 @@ private fun HistoryScreenContent(
                         )
                     }
                 }
-                item(
-                    key = "history-card-${date ?: items.firstOrNull()?.id ?: 0}",
-                    contentType = "card",
-                ) {
+                itemsIndexed(
+                    items = items,
+                    key = { _, item -> "history-card-${item.id}" },
+                    contentType = { _, _ -> "card" },
+                ) { offset, value ->
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(16.dp),
                         border = BorderStroke(1.dp, Color(0x12FFFFFF)),
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .cascadeItemMotion(index = group.startIndex + offset)
                             .animateItem(),
                     ) {
-                        Column {
-                            items.forEachIndexed { offset, value ->
-                                key(value.id) {
-                                    HistoryItem(
-                                        modifier = Modifier.cascadeItemMotion(index = group.startIndex + offset),
-                                        history = value,
-                                        timeFormatter = timeFormatter,
-                                        onClickCover = { onClickCover(value) },
-                                        onClickResume = { onClickResume(value) },
-                                        onClickDelete = { onClickDelete(value) },
-                                        onClickFavorite = { onClickFavorite(value) },
-                                    )
-                                }
-                            }
-                        }
+                        HistoryItem(
+                            history = value,
+                            timeFormatter = timeFormatter,
+                            onClickCover = { onClickCover(value) },
+                            onClickResume = { onClickResume(value) },
+                            onClickDelete = { onClickDelete(value) },
+                            onClickFavorite = { onClickFavorite(value) },
+                        )
                     }
                 }
             }
