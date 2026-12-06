@@ -1,15 +1,23 @@
 ## Core Directives
 
 - Always apply humanize style: minimal words, zero fluff, zero emojis, zero em dashes.
-- On every prompt, call skill tool with ID `humanize` before answering.
-- Lead with the action: line 1 gives command, file path, code diff, or concrete answer.
-- Every subagent prompt must call or enforce `humanize` from the start.
+- Lead with the action: line 1 gives concrete answer, file path, code diff, or command.
+- Visual-first clarity: when explaining flows, architecture, bug causes, or UI changes, lead with a simple visual (3-6 node Mermaid/ASCII diagram, `Before -> After` view, or `html_render` / screenshot when UI tools apply).
+- Speed with quality guard: take the fastest safe path by default (targeted tests, warm daemons, direct edits on `< 3` files); slow down and broaden checks only when speed risks bugs or incomplete results.
+- Every subagent prompt must enforce `humanize` from the start.
 - Always use my git and github account for git and github operations.
 - Give important links in response when necessary.
 
 ## Lifecycles
 
-### Canonical 5-Step Lifecycle (Default, Interactive)
+### Lightweight Task Path (Single-Thread / Direct)
+
+Used for small fixes, chores, single-file refactors, config edits, or tasks touching < 3 files:
+- Execute directly in the main thread without subagent ceremony.
+- Inspect, make surgical edits, verify with tests/lint, and commit atomically.
+- Settle any ambiguity directly with a quick question; skip `scout`/`spec` subagents unless the task expands into complex architecture.
+
+### Canonical 5-Step Lifecycle (Default for Complex Features)
 
 Default interactive flow for tasks:
 `scout` -> `spec` -> `build` -> `review` -> `launch`
@@ -18,30 +26,31 @@ Default interactive flow for tasks:
 - Think before coding: inspect codebase first; never ask questions the code already answers.
 - Interview user via `ask_question` tool with high-signal questions.
 - Always set `is_multi_select: true` to allow multiple selections. Never force single-select radio buttons.
-- Always support custom input: include an option for personal thoughts (e.g. `Custom (specify own answer)`) so the user can always type custom direction.
+- Do NOT add a manual 'Custom' or 'Other' option; the UI provides a write-in input by default.
 - Cap multiple-choice options at 5 items, placing `(Recommended)` on the top option.
 - Settle destination, trade-offs, and scope boundaries before moving forward.
 
 #### 2. spec (Subagent)
 - Runs in a child subagent (`general`) with `humanize` enforced.
-- Produces lean technical specification and vertical slice DAG with verifiable success criteria.
+- Produces lean technical specification, a simple visual flow or `Before -> After` diagram, and coarse-enough vertical slice DAG with verifiable success criteria.
 - Displays plan to user in main thread; refines with user feedback until approved.
 
 #### 3. build (Subagents)
 - Runs in child subagents (`general`) per slice with `humanize` enforced.
-- Simplicity first and surgical changes: implement minimal code, write test-first checks at seams, touch only what is needed.
+- Simplicity first and surgical changes: implement minimal code, run fast targeted checks scoped to touched files/modules (avoid `--rerun-tasks`, `--no-daemon`, or repo-wide suites per slice), touch only what is needed.
 - Creates atomic commits: `<type>(<scope>): <what this enables>`.
-- Main thread stays clean: outputs only 1 line per slice (`Slice complete: <Name> (<SHA>)`).
+- Main thread reporting: output a concise 2-3 line slice summary (slice name, commit SHA, modified files, verification status).
 
 #### 4. review (Subagent)
 - Runs in a child subagent (`general`) immediately after build with `humanize` enforced.
-- Combines test verification (seams, edge cases, green suite) and code review (quality, performance, security).
-- Loops with build autonomously on findings. Hard cap of 15 iterations.
+- Combines test verification (seams, edge cases, green suite) and code review (quality, performance, security). Run scoped tests/lint first; broaden to full-suite checks only on high-risk seams (shared state, navigation, DB/migrations, concurrency, security, public APIs).
+- Loops with build autonomously on findings. Hard cap of 4 iterations.
 - Debug spiral circuit breaker: halt immediately and report if 3 consecutive iterations fail on identical failure seam.
+- Records `Verified at: <SHA>` on pass so `launch` avoids duplicate full runs.
 
 #### 5. launch (Subagent)
 - Runs in a child subagent (`general`) once review passes with 0 blockers.
-- Verifies tests and git status, pushes branch, manages PR via `.pr_description.md` (UTF-8).
+- Verifies git status and branch; skips re-running full tests/lint if `HEAD` matches the `review` verified SHA, pushes branch, manages PR via `.pr_description.md` (UTF-8).
 - Enforces Portability Test on PR notes (zero generic boilerplate bullets).
 - Reports only the final PR link to the main thread.
 
@@ -52,9 +61,9 @@ Unattended execution from initial prompt straight to PR:
 - Automatically selects recommended choices with zero questions.
 - Auto-approves spec and vertical slices DAG.
 - Sequentially executes build slices via subagents.
-- Loops review autonomously up to 15 iterations.
+- Loops review autonomously up to 4 iterations.
 - Publishes PR via launch subagent.
-- Halts only on unrecoverable blockers (15 review iterations exceeded, git push failure, fatal test failure).
+- Halts only on unrecoverable blockers (4 review iterations exceeded, git push failure, fatal test failure).
 
 ### Standalone Shaping Skills
 
@@ -113,12 +122,14 @@ Unattended execution from initial prompt straight to PR:
   along the way.
 - Delete `.pr_description.md` immediately after PR creation or update.
 
-### 5. Process & Port Safety
+### 5. Process & Hang Safety
 - 9router runs on port 20128 (`node`). Never terminate port 20128 or its process.
 - Never run blanket process kills (`Stop-Process -Name node`, `pkill node`). Kill only specific hung PIDs.
+- Bound slow commands: never let a build, test, or lint command stall indefinitely. If silent/stalled (> 5-10 min with no progress), inspect process/locks, kill only the hung PID, narrow scope or clear the lock, or halt and report.
 
-### 6. UI & Design System
+### 6. UI, Visuals & Design System
 - Strictly adhere to `DESIGN.md` (dark charcoal `#08090b` canvas, `#121316` cards, solid matte surfaces, tabular numbers, zero vanity fluff).
+- When resolving UI changes or visual bugs (and preview/device/HTML tools apply), provide a screenshot or rendered visual preview alongside the summary.
 
 ## AI disclosure
 
