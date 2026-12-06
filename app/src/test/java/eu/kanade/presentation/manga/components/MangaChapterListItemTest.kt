@@ -1,5 +1,6 @@
 package eu.kanade.presentation.manga.components
 
+import eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation
 import eu.kanade.tachiyomi.data.coil.computeWindowHeight
 import eu.kanade.tachiyomi.data.coil.selectFocalWindowTop
 import eu.kanade.tachiyomi.data.coil.shouldApplyFocalCrop
@@ -200,5 +201,18 @@ class MangaChapterListItemTest {
             windowHeight = 400,
         )
         cropTop shouldBe 700
+    }
+
+    @Test
+    fun `VerticalFocalWindowTransformation exposes stable cacheKey, equals, and hashCode`() {
+        val first = VerticalFocalWindowTransformation()
+        val second = VerticalFocalWindowTransformation()
+        val nullRef: Any? = null
+
+        first.cacheKey shouldBe "eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation:v1"
+        first shouldBe second
+        first.hashCode() shouldBe second.hashCode()
+        (first == Any()) shouldBe false
+        (first == nullRef) shouldBe false
     }
 }

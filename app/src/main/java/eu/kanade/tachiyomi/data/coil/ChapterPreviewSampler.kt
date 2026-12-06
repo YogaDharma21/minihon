@@ -37,7 +37,21 @@ class SampledPreviewPixels(
 
 fun isBannerCandidateName(nameOrUrl: String?): Boolean {
     if (nameOrUrl.isNullOrBlank()) return false
-    return BANNER_NAME_REGEX.containsMatchIn(nameOrUrl)
+    val path = nameOrUrl
+        .substringBefore('#')
+        .substringBefore('?')
+        .replace('\\', '/')
+        .trimEnd('/')
+    val schemeIndex = path.indexOf("://")
+    val leaf = if (schemeIndex >= 0) {
+        val afterScheme = path.substring(schemeIndex + 3)
+        if ('/' !in afterScheme) return false
+        afterScheme.substringAfterLast('/')
+    } else {
+        path.substringAfterLast('/')
+    }
+    if (leaf.isEmpty()) return false
+    return BANNER_NAME_REGEX.containsMatchIn(leaf)
 }
 
 fun selectInitialPreviewIndex(pageCount: Int, resumePageIndex: Int): Int {
@@ -188,7 +202,7 @@ fun decodeSampledPreviewPixels(bytes: ByteArray, targetSize: Int = 64): SampledP
     }
 }
 
-private fun pixelLuma(argb: Int): Float {
+internal fun pixelLuma(argb: Int): Float {
     val r = (argb ushr 16) and 0xFF
     val g = (argb ushr 8) and 0xFF
     val b = argb and 0xFF

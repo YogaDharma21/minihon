@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.coil
 
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import coil3.size.Size
 import coil3.size.pxOrElse
 import coil3.transform.Transformation
@@ -100,13 +101,6 @@ internal fun selectFocalWindowTop(
     return (bestGridTop.toFloat() / gridH * srcHeight).roundToInt().coerceIn(0, maxCropTop)
 }
 
-private fun pixelLuma(argb: Int): Float {
-    val r = (argb ushr 16) and 0xFF
-    val g = (argb ushr 8) and 0xFF
-    val b = argb and 0xFF
-    return 0.299f * r + 0.587f * g + 0.114f * b
-}
-
 class VerticalFocalWindowTransformation : Transformation() {
 
     override val cacheKey: String = "eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation:v1"
@@ -124,7 +118,7 @@ class VerticalFocalWindowTransformation : Transformation() {
             return input
         }
 
-        val scaled = Bitmap.createScaledBitmap(input, SAMPLE_GRID_WIDTH, SAMPLE_GRID_HEIGHT, true)
+        val scaled = input.scale(SAMPLE_GRID_WIDTH, SAMPLE_GRID_HEIGHT)
         val pixels = IntArray(SAMPLE_GRID_WIDTH * SAMPLE_GRID_HEIGHT)
         try {
             scaled.getPixels(pixels, 0, SAMPLE_GRID_WIDTH, 0, 0, SAMPLE_GRID_WIDTH, SAMPLE_GRID_HEIGHT)

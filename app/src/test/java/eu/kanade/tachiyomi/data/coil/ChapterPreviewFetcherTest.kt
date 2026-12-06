@@ -329,8 +329,8 @@ class ChapterPreviewFetcherTest {
         } returns archiveFile
 
         val reader = mockk<ArchiveReader>(relaxed = true)
-        every { reader.useEntries(any<Function1<Sequence<ArchiveEntry>, String?>>()) } answers {
-            val block = firstArg<(Sequence<ArchiveEntry>) -> String?>()
+        every { reader.useEntries(any<Function1<Sequence<ArchiveEntry>, List<String>>>()) } answers {
+            val block = firstArg<(Sequence<ArchiveEntry>) -> List<String>>()
             block(
                 sequenceOf(
                     ArchiveEntry("10.jpg", isFile = true),
@@ -562,6 +562,16 @@ class ChapterPreviewFetcherTest {
         ).forEach { name ->
             isBannerCandidateName(name) shouldBe false
         }
+    }
+
+    @Test
+    fun `isBannerCandidateName inspects only leaf segment ignoring domain and parent paths`() {
+        isBannerCandidateName("https://scanlat.example.com/banner-of-stars/ch1/001.jpg") shouldBe false
+        isBannerCandidateName("https://discord.example.com/recruit-notice/001.jpg?ref=promo#banner") shouldBe false
+        isBannerCandidateName("https://scanlat.example.com/") shouldBe false
+        isBannerCandidateName("https://cdn.example.com/ch1/00_credits.jpg?w=800#top") shouldBe true
+        isBannerCandidateName("https://cdn.example.com/join-discord.png?v=1") shouldBe true
+        isBannerCandidateName("/credits") shouldBe true
     }
 
     @Test
@@ -831,8 +841,8 @@ class ChapterPreviewFetcherTest {
         } returns archiveFile
 
         val reader = mockk<ArchiveReader>(relaxed = true)
-        every { reader.useEntries(any<Function1<Sequence<ArchiveEntry>, String?>>()) } answers {
-            val block = firstArg<(Sequence<ArchiveEntry>) -> String?>()
+        every { reader.useEntries(any<Function1<Sequence<ArchiveEntry>, List<String>>>()) } answers {
+            val block = firstArg<(Sequence<ArchiveEntry>) -> List<String>>()
             block(
                 sequenceOf(
                     ArchiveEntry("00_banner.jpg", isFile = true),
@@ -886,5 +896,54 @@ class ChapterPreviewFetcherTest {
             inspectPreviewPixels = inspector,
         ).fetch().shouldBeInstanceOf<SourceFetchResult>()
         epubResult.readBytes() shouldBe "epub-good-2".toByteArray()
+    }
+
+    @Test
+    fun `fetchFromArchive matches uppercase JPG entries without probing streams via ImageUtil`() = runTest {
+        val manga = createManga()
+        val chapter = createChapter(id = 92L, url = "/ch/92")
+        val source = mockk<HttpSource>(relaxed = true)
+        coEvery { sourceManager.getOrStub(manga.source) } returns source
+
+        val archiveFile = mockk<UniFile> { every { isFile } returns true }
+        coEvery {
+            downloadProvider.findChapterDir(
+                chapter.name,
+                chapter.scanlator,
+                chapter.url,
+                manga.title,
+                source,
+            )
+        } returns archiveFile
+
+        val reader = mockk<ArchiveReader>(relaxed = true)
+        every { reader.useEntries(any<Function1<Sequence<ArchiveEntry>, List<String>>>()) } answers {
+            val block = firstArg<(Sequence<ArchiveEntry>) -> List<String>>()
+            block(
+                sequenceOf(
+                    ArchiveEntry("04.JPEG", isFile = true),
+                    ArchiveEntry("01.JPG", isFile = true),
+                    ArchiveEntry("02.JPG", isFile = true),
+                    ArchiveEntry("03.JPG", isFile = true),
+                ),
+            )
+        }
+        every { reader.getInputStream("02.JPG") } returns ByteArrayInputStream("upper-jpg-2".toByteArray())
+
+        val result = createFetcher(
+            manga = manga,
+            chapter = chapter,
+            openArchiveReader = { reader },
+            inspectPreviewPixels = { detailedSample() },
+        ).fetch().shouldBeInstanceOf<SourceFetchResult>()
+
+        result.dataSource shouldBe DataSource.DISK
+        result.readBytes() shouldBe "upper-jpg-2".toByteArray()
+        verify(exactly = 0) { reader.getInputStream("01.JPG") }
+        verify(exactly = 1) { reader.getInputStream("02.JPG") }
+        verify(exactly = 0) { reader.getInputStream("03.JPG") }
+        verify(exactly = 0) { reader.getInputStream("04.JPEG") }
+        verify(exactly = 0) { ImageUtil.isImage(any(), any()) }
+        verify(exactly = 0) { ImageUtil.findImageType(any<InputStream>()) }
     }
 }

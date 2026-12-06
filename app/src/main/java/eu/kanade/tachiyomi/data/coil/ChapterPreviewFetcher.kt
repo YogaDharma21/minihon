@@ -40,6 +40,7 @@ import tachiyomi.source.local.isLocal
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.Locale
 
 /**
  * A [Fetcher] that resolves a preview image for a [ChapterPreview] from
@@ -161,10 +162,10 @@ class ChapterPreviewFetcher(
         val images = dir.listFiles()
             ?.asSequence()
             ?.filter { !it.isDirectory }
+            ?.filter { isImageEntry(it.name) { it.openInputStream() } }
             ?.sortedWith { f1, f2 ->
                 f1.name.orEmpty().compareToCaseInsensitiveNaturalOrder(f2.name.orEmpty())
             }
-            ?.filter { ImageUtil.isImage(it.name) { it.openInputStream() } }
             ?.toList()
             .orEmpty()
         if (images.isEmpty()) return null
@@ -180,19 +181,17 @@ class ChapterPreviewFetcher(
 
     private fun fetchFromArchive(file: UniFile): FetchResult? {
         val bytes = openArchiveReader(file).use { reader ->
-            var entries: List<String> = emptyList()
-            reader.useEntries { seq ->
-                entries = seq
+            val entries = reader.useEntries { seq ->
+                seq
                     .filter { it.isFile }
-                    .sortedWith { f1, f2 -> f1.name.compareToCaseInsensitiveNaturalOrder(f2.name) }
                     .filter { entry ->
-                        ImageUtil.isImage(entry.name) {
+                        isImageEntry(entry.name) {
                             reader.getInputStream(entry.name) ?: ByteArray(0).inputStream()
                         }
                     }
                     .map { it.name }
+                    .sortedWith { n1, n2 -> n1.compareToCaseInsensitiveNaturalOrder(n2) }
                     .toList()
-                entries.firstOrNull()
             }
             selectAndReadCandidate(
                 items = entries,
@@ -202,6 +201,14 @@ class ChapterPreviewFetcher(
         } ?: return null
 
         return bytesResult(bytes, DataSource.DISK)
+    }
+
+    private fun isImageEntry(name: String?, openStream: () -> InputStream): Boolean {
+        if (name == null) return false
+        val leaf = name.substringAfterLast('/').substringAfterLast('\\')
+        val extension = leaf.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension in IMAGE_EXTENSIONS) return true
+        return ImageUtil.isImage(name, openStream)
     }
 
     private fun fetchFromEpub(file: UniFile): FetchResult? {
@@ -231,30 +238,44 @@ class ChapterPreviewFetcher(
         return pool to initialIndex
     }
 
+    private inline fun <T, R : Any> selectCandidateWithHop(
+        items: List<T>,
+        noinline isBanner: (T) -> Boolean,
+        extractBytes: (R) -> ByteArray,
+        readCandidate: (T) -> R?,
+    ): R? {
+        val (pool, initialIndex) = orderCandidates(items, isBanner)
+        if (pool.isEmpty()) return null
+
+        val initialResult = readCandidate(pool[initialIndex]) ?: return null
+        val evaluated = evaluateBytes(extractBytes(initialResult), canHop = initialIndex + 1 < pool.size)
+        if (evaluated.shouldHop) {
+            val hopResult = try {
+                readCandidate(pool[initialIndex + 1])
+            } catch (e: Throwable) {
+                if (e is CancellationException) throw e
+                null
+            }
+            if (hopResult != null) {
+                recordBytesHash(extractBytes(hopResult))
+                return hopResult
+            }
+        }
+        evaluated.hash?.let(::recordHash)
+        return initialResult
+    }
+
     private fun <T> selectAndReadCandidate(
         items: List<T>,
         isBanner: (T) -> Boolean,
         readBytes: (T) -> ByteArray?,
     ): ByteArray? {
-        val (pool, initialIndex) = orderCandidates(items, isBanner)
-        if (pool.isEmpty()) return null
-
-        val initialBytes = readBytes(pool[initialIndex]) ?: return null
-        val evaluated = evaluateBytes(initialBytes, canHop = initialIndex + 1 < pool.size)
-        if (evaluated.shouldHop) {
-            val hopBytes = try {
-                readBytes(pool[initialIndex + 1])
-            } catch (e: Throwable) {
-                if (e is CancellationException) throw e
-                null
-            }
-            if (hopBytes != null) {
-                recordBytesHash(hopBytes)
-                return hopBytes
-            }
-        }
-        evaluated.hash?.let(::recordHash)
-        return initialBytes
+        return selectCandidateWithHop(
+            items = items,
+            isBanner = isBanner,
+            extractBytes = { it },
+            readCandidate = readBytes,
+        )
     }
 
     private fun evaluateBytes(bytes: ByteArray, canHop: Boolean): EvaluatedPreview {
@@ -365,30 +386,14 @@ class ChapterPreviewFetcher(
             }
             if (pages.isEmpty()) error("Chapter ${chapter.name} has no pages")
 
-            val (pool, initialIndex) = orderCandidates(pages, ::isBannerPage)
-            val initialPage = pool[initialIndex]
-
-            val (finalBytes, dataSource) = try {
-                val initialResult = fetchCandidatePage(source, initialPage) { shouldCachePages = true }
-                val evaluated = evaluateBytes(initialResult.bytes, canHop = initialIndex + 1 < pool.size)
-                if (evaluated.shouldHop) {
-                    val hopResult = try {
-                        fetchCandidatePage(source, pool[initialIndex + 1]) { shouldCachePages = true }
-                    } catch (e: Throwable) {
-                        if (e is CancellationException) throw e
-                        null
-                    }
-                    if (hopResult != null) {
-                        recordBytesHash(hopResult.bytes)
-                        hopResult.bytes to hopResult.dataSource
-                    } else {
-                        evaluated.hash?.let(::recordHash)
-                        initialResult.bytes to initialResult.dataSource
-                    }
-                } else {
-                    evaluated.hash?.let(::recordHash)
-                    initialResult.bytes to initialResult.dataSource
-                }
+            val result = try {
+                selectCandidateWithHop(
+                    items = pages,
+                    isBanner = ::isBannerPage,
+                    extractBytes = FetchedPageBytes::bytes,
+                ) { page ->
+                    fetchCandidatePage(source, page) { shouldCachePages = true }
+                } ?: error("Chapter ${chapter.name} has no pages")
             } catch (e: Throwable) {
                 if (e !is CancellationException && shouldCachePages) {
                     runCatching { chapterCache.putPageList(chapter, pages) }
@@ -400,7 +405,7 @@ class ChapterPreviewFetcher(
                 chapterCache.putPageList(chapter, pages)
             }
 
-            commitOrBufferResult(finalBytes, dataSource)
+            commitOrBufferResult(result.bytes, result.dataSource)
         }
     }
 
@@ -539,6 +544,9 @@ class ChapterPreviewFetcher(
     companion object {
         private const val MIME_IMAGE = "image/*"
         private const val MAX_PREVIEW_BYTES = 32L * 1024L * 1024L
+
+        private val IMAGE_EXTENSIONS: Set<String> =
+            ImageUtil.ImageType.entries.mapTo(hashSetOf()) { it.extension } + "jpeg"
 
         private val concurrentRequests = DeDupeConcurrentRequests<FetchResult>()
         private val sharedDedupeStore = PreviewDedupeStore()
