@@ -142,6 +142,9 @@ fun MangaInfoBox(
     val progress = remember(chapterCount, unreadChapterCount) {
         computeChapterProgress(total = chapterCount, unread = unreadChapterCount)
     }
+    val year = remember(manga.description) {
+        splitLeadingMetadataLines(manga.description).year
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
         val context = LocalContext.current
@@ -171,8 +174,8 @@ fun MangaInfoBox(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .matchParentSize()
-                    .blur(24.dp)
-                    .alpha(0.22f),
+                    .blur(2.dp)
+                    .alpha(0.20f),
             )
             Box(
                 modifier = Modifier
@@ -194,6 +197,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     progress = progress,
+                    year = year,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     coverModifier = coverModifier,
@@ -206,6 +210,7 @@ fun MangaInfoBox(
                     sourceName = sourceName,
                     isStubSource = isStubSource,
                     progress = progress,
+                    year = year,
                     onCoverClick = onCoverClick,
                     doSearch = doSearch,
                     coverModifier = coverModifier,
@@ -282,13 +287,6 @@ fun ExpandableMangaDescription(
             .fillMaxWidth()
             .padding(top = 8.dp, bottom = 6.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.borderHairline),
-        )
         val (expanded, onExpanded) = rememberSaveable {
             mutableStateOf(defaultExpandState)
         }
@@ -406,6 +404,7 @@ private fun MangaCardContentSmall(
     sourceName: String,
     isStubSource: Boolean,
     progress: ChapterProgress,
+    year: String?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
@@ -467,6 +466,7 @@ private fun MangaCardContentSmall(
                     title = manga.title,
                     author = manga.author,
                     artist = manga.artist,
+                    year = year,
                     doSearch = doSearch,
                 )
             }
@@ -486,6 +486,7 @@ private fun MangaCardContentLarge(
     sourceName: String,
     isStubSource: Boolean,
     progress: ChapterProgress,
+    year: String?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
@@ -544,6 +545,7 @@ private fun MangaCardContentLarge(
                 title = manga.title,
                 author = manga.author,
                 artist = manga.artist,
+                year = year,
                 doSearch = doSearch,
                 textAlign = TextAlign.Center,
             )
@@ -672,6 +674,7 @@ private fun MangaHeaderTitles(
     title: String,
     author: String?,
     artist: String?,
+    year: String?,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = null,
 ) {
@@ -702,6 +705,7 @@ private fun MangaHeaderTitles(
     MangaHeaderCredits(
         author = author,
         artist = artist,
+        year = year,
         doSearch = doSearch,
         textAlign = textAlign,
     )
@@ -711,6 +715,7 @@ private fun MangaHeaderTitles(
 private fun MangaHeaderCredits(
     author: String?,
     artist: String?,
+    year: String?,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = null,
 ) {
@@ -754,6 +759,15 @@ private fun MangaHeaderCredits(
             textAlign = textAlign,
         )
     }
+    if (!year.isNullOrBlank()) {
+        MangaCreditLine(
+            label = stringResource(MR.strings.year),
+            value = year,
+            isSearchable = false,
+            doSearch = doSearch,
+            textAlign = textAlign,
+        )
+    }
 }
 
 @Composable
@@ -784,9 +798,15 @@ private fun MangaCreditLine(
         textAlign = textAlign,
         modifier = Modifier
             .fillMaxWidth()
-            .clickableNoIndication(
-                onLongClick = { if (isSearchable) context.copyToClipboard(value, value) },
-                onClick = { if (isSearchable) doSearch(value, true) },
+            .then(
+                if (isSearchable) {
+                    Modifier.clickableNoIndication(
+                        onLongClick = { context.copyToClipboard(value, value) },
+                        onClick = { doSearch(value, true) },
+                    )
+                } else {
+                    Modifier
+                },
             ),
     )
 }
@@ -972,6 +992,12 @@ private fun descriptionAnnotator(loadImages: Boolean, linkStyle: SpanStyle) = re
 internal data class MangaSynopsisSplit(
     val body: String?,
     val leadingMetadata: String?,
+    val year: String? = null,
+)
+
+private data class ExtractedMetadata(
+    val leadingMetadata: String?,
+    val year: String?,
 )
 
 private val METADATA_STAR_REGEX = Regex("[★☆⭐]")
@@ -983,14 +1009,68 @@ private val METADATA_SCORE_REGEX =
     Regex("""^(?:\d+\.\d+(?:\s*/\s*\d+(?:\.\d+)?)?|\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?)$""")
 private val METADATA_DELIM_REGEX = Regex("""\s*[·•|]\s*|\s+/\s+""")
 private val METADATA_INLINE_DELIM_REGEX = Regex("""\s*[·•|]\s*""")
+private val METADATA_SLASH_DELIM_REGEX = Regex("""\s+/\s+""")
 private val METADATA_TOKEN_SIMPLE_REGEX = Regex(
     """^(?:#?\d+(?:\.\d+)?[kKmMbB]?|\d+(?:\.\d+)?\s*/\s*\d+(?:\.\d+)?|(?:19|20)\d{2}|ongoing|completed|hiatus|on\s+hiatus|cancelled|canceled|licensed)$""",
     RegexOption.IGNORE_CASE,
 )
+private val YEAR_KEY_VALUE_REGEX = Regex("""^year\s*[:：]\s*((?:19|20)\d{2})$""", RegexOption.IGNORE_CASE)
+private val YEAR_TOKEN_REGEX = Regex("""^(?:19|20)\d{2}$""")
+private val HORIZONTAL_RULE_REGEX = Regex("""^[ ]{0,3}([-*_])(?:\s*\1){2,}\s*$""")
 private val WHITESPACE_REGEX = Regex("""\s+""")
+private val HORIZONTAL_WHITESPACE_REGEX = Regex("""[ \t]+""")
+private val MARKDOWN_BACKTICK_REGEX = Regex("""(`+)([^`\n]+?)\1""")
+private val MARKDOWN_TRIPLE_ASTERISK_REGEX = Regex("""\*\*\*([^\n*]+?)\*\*\*""")
+private val MARKDOWN_DOUBLE_ASTERISK_REGEX = Regex("""\*\*([^\n*]+?)\*\*""")
+private val MARKDOWN_SINGLE_ASTERISK_REGEX = Regex("""\*([^\n*]+?)\*""")
+private val MARKDOWN_TRIPLE_UNDERSCORE_REGEX =
+    Regex("""(?<![\p{L}\p{N}])___([^\n_]+?)___(?![\p{L}\p{N}])""")
+private val MARKDOWN_DOUBLE_UNDERSCORE_REGEX =
+    Regex("""(?<![\p{L}\p{N}])__([^\n_]+?)__(?![\p{L}\p{N}])""")
+private val MARKDOWN_SINGLE_UNDERSCORE_REGEX =
+    Regex("""(?<![\p{L}\p{N}])_([^\n_]+?)_(?![\p{L}\p{N}])""")
+private val MARKDOWN_EMPHASIS_REGEXES = listOf(
+    MARKDOWN_TRIPLE_ASTERISK_REGEX,
+    MARKDOWN_DOUBLE_ASTERISK_REGEX,
+    MARKDOWN_SINGLE_ASTERISK_REGEX,
+    MARKDOWN_TRIPLE_UNDERSCORE_REGEX,
+    MARKDOWN_DOUBLE_UNDERSCORE_REGEX,
+    MARKDOWN_SINGLE_UNDERSCORE_REGEX,
+)
+
+private fun unwrapMarkdownEmphasis(match: MatchResult): String {
+    val inner = match.groupValues[1]
+    return if (inner.isNotBlank() && !inner.first().isWhitespace() && !inner.last().isWhitespace()) {
+        inner
+    } else {
+        match.value
+    }
+}
+
+private fun stripInlineMarkdown(text: String): String {
+    var current = text
+    repeat(4) {
+        var next = current.replace(MARKDOWN_BACKTICK_REGEX) { match ->
+            val inner = match.groupValues[2]
+            if (inner.isNotBlank()) inner else match.value
+        }
+        for (regex in MARKDOWN_EMPHASIS_REGEXES) {
+            next = next.replace(regex, ::unwrapMarkdownEmphasis)
+        }
+        if (next == current) return current
+        current = next
+    }
+    return current
+}
+
+private fun normalizeMetadataText(text: String): String =
+    stripInlineMarkdown(text).trim().replace(HORIZONTAL_WHITESPACE_REGEX, " ")
+
+private fun isHorizontalRule(line: String): Boolean = HORIZONTAL_RULE_REGEX.matches(line)
 
 private fun isStrongMetadataToken(token: String): Boolean {
-    val trimmed = token.trim()
+    if (token.isBlank() || token.length > 256) return false
+    val trimmed = normalizeMetadataText(token)
     if (trimmed.isEmpty() || trimmed.length > 80) return false
     return METADATA_STAR_REGEX.containsMatchIn(trimmed) ||
         METADATA_KEY_VALUE_REGEX.matches(trimmed) ||
@@ -998,13 +1078,15 @@ private fun isStrongMetadataToken(token: String): Boolean {
 }
 
 private fun isMetadataToken(token: String): Boolean {
-    val trimmed = token.trim()
+    if (token.isBlank() || token.length > 256) return false
+    val trimmed = normalizeMetadataText(token)
     if (trimmed.isEmpty() || trimmed.length > 80) return false
     return isStrongMetadataToken(trimmed) || METADATA_TOKEN_SIMPLE_REGEX.matches(trimmed)
 }
 
 private fun isMetadataLine(line: String): Boolean {
-    val trimmed = line.trim()
+    if (line.length > 512 || isHorizontalRule(line)) return false
+    val trimmed = normalizeMetadataText(line)
     if (trimmed.isEmpty() || trimmed.length > 240) return false
     val parts = trimmed.split(METADATA_DELIM_REGEX)
     if (parts.size >= 2) {
@@ -1018,41 +1100,96 @@ private fun isMetadataLine(line: String): Boolean {
         isCompactStarLine
 }
 
+private fun tokenizeNormalizedMetadataLine(normalizedLine: String): List<String> {
+    val tokens = mutableListOf<String>()
+    for (chunk in normalizedLine.split(METADATA_INLINE_DELIM_REGEX)) {
+        val trimmedChunk = chunk.trim()
+        if (trimmedChunk.isEmpty()) continue
+        if (METADATA_SLASH_DELIM_REGEX.containsMatchIn(trimmedChunk) && !METADATA_SCORE_REGEX.matches(trimmedChunk)) {
+            val slashParts = trimmedChunk.split(METADATA_SLASH_DELIM_REGEX).map { it.trim() }
+            val isKeyWithNumericDenominator = slashParts.size == 2 &&
+                METADATA_KEY_VALUE_REGEX.matches(slashParts[0]) &&
+                slashParts[1].all { it.isDigit() || it == '.' } &&
+                !YEAR_TOKEN_REGEX.matches(slashParts[1])
+            if (!isKeyWithNumericDenominator && slashParts.all(::isMetadataToken)) {
+                tokens.addAll(slashParts.filter { it.isNotEmpty() })
+                continue
+            }
+        }
+        tokens.add(trimmedChunk)
+    }
+    return tokens
+}
+
+private fun extractYearFromTokens(tokens: List<String>): ExtractedMetadata {
+    val isMultiTokenLine = tokens.size >= 2
+    var year: String? = null
+    val remainingTokens = mutableListOf<String>()
+    for (token in tokens) {
+        val keyMatch = YEAR_KEY_VALUE_REGEX.matchEntire(token)
+        val tokenYear = when {
+            keyMatch != null -> keyMatch.groupValues[1].trim()
+            isMultiTokenLine && YEAR_TOKEN_REGEX.matches(token) -> token
+            else -> null
+        }
+        if (tokenYear != null) {
+            if (year == null) year = tokenYear
+        } else {
+            remainingTokens.add(token)
+        }
+    }
+    val line = if (remainingTokens.isEmpty()) null else remainingTokens.joinToString(" · ")
+    return ExtractedMetadata(leadingMetadata = line, year = year)
+}
+
+private fun extractYearAndNormalizeMetadata(lines: List<String>): ExtractedMetadata {
+    var year: String? = null
+    val normalizedLines = mutableListOf<String>()
+    for (rawLine in lines) {
+        val tokens = tokenizeNormalizedMetadataLine(normalizeMetadataText(rawLine))
+        val extracted = extractYearFromTokens(tokens)
+        if (year == null && extracted.year != null) {
+            year = extracted.year
+        }
+        if (extracted.leadingMetadata != null) {
+            normalizedLines.add(extracted.leadingMetadata)
+        }
+    }
+    return ExtractedMetadata(
+        leadingMetadata = if (normalizedLines.isEmpty()) null else normalizedLines.joinToString("\n"),
+        year = year,
+    )
+}
+
 private fun splitInlineMetadataPrefix(text: String): MangaSynopsisSplit? {
-    if ('\n' in text) return null
+    if ('\n' in text || isMetadataLine(text)) return null
     val delimiters = METADATA_INLINE_DELIM_REGEX.findAll(text).toList()
     if (delimiters.isEmpty()) return null
 
-    val parts = mutableListOf<String>()
-    var cursor = 0
-    for (match in delimiters) {
-        parts.add(text.substring(cursor, match.range.first))
-        cursor = match.range.last + 1
+    for (i in delimiters.indices.reversed()) {
+        if (delimiters[i].range.first > 512) continue
+        val prefix = text.substring(0, delimiters[i].range.first)
+        val normalizedPrefix = normalizeMetadataText(prefix)
+        if (normalizedPrefix.isEmpty()) continue
+        val tokens = tokenizeNormalizedMetadataLine(normalizedPrefix)
+        if (tokens.all(::isMetadataToken) && tokens.any(::isStrongMetadataToken)) {
+            val body = text.substring(delimiters[i].range.last + 1).trimStart()
+            if (body.isBlank()) continue
+            val extracted = extractYearFromTokens(tokens)
+            return MangaSynopsisSplit(
+                body = body,
+                leadingMetadata = extracted.leadingMetadata,
+                year = extracted.year,
+            )
+        }
     }
-    parts.add(text.substring(cursor))
 
-    var metadataCount = 0
-    while (metadataCount < parts.size && isMetadataToken(parts[metadataCount])) {
-        metadataCount++
-    }
-    if (metadataCount == 0 || metadataCount >= parts.size) return null
-
-    val leadingParts = parts.subList(0, metadataCount)
-    if (leadingParts.none(::isStrongMetadataToken)) return null
-
-    val bodyStart = delimiters[metadataCount - 1].range.last + 1
-    val body = text.substring(bodyStart).trimStart()
-    if (body.isBlank()) return null
-
-    return MangaSynopsisSplit(
-        body = body,
-        leadingMetadata = leadingParts.joinToString(" · ") { it.trim() },
-    )
+    return null
 }
 
 internal fun splitLeadingMetadataLines(description: String?): MangaSynopsisSplit {
     if (description.isNullOrBlank()) {
-        return MangaSynopsisSplit(body = null, leadingMetadata = null)
+        return MangaSynopsisSplit(body = null, leadingMetadata = null, year = null)
     }
 
     val normalized = description.replace("\r\n", "\n").replace('\r', '\n')
@@ -1074,15 +1211,23 @@ internal fun splitLeadingMetadataLines(description: String?): MangaSynopsisSplit
         }
     }
 
-    if (metadataLines.isNotEmpty() && index < lines.size) {
-        val remainingBody = lines.subList(index, lines.size)
-            .joinToString("\n")
-            .trimStart('\n')
-        if (remainingBody.isNotBlank()) {
-            return MangaSynopsisSplit(
-                body = remainingBody,
-                leadingMetadata = metadataLines.joinToString("\n"),
-            )
+    if (metadataLines.isNotEmpty()) {
+        // Skip trailing blank lines and CommonMark horizontal rules only after matching leading metadata.
+        while (index < lines.size && (lines[index].isBlank() || isHorizontalRule(lines[index]))) {
+            index++
+        }
+        if (index < lines.size) {
+            val remainingBody = lines.subList(index, lines.size)
+                .joinToString("\n")
+                .trimStart('\n')
+            if (remainingBody.isNotBlank()) {
+                val extracted = extractYearAndNormalizeMetadata(metadataLines)
+                return MangaSynopsisSplit(
+                    body = remainingBody,
+                    leadingMetadata = extracted.leadingMetadata,
+                    year = extracted.year,
+                )
+            }
         }
     }
 
@@ -1093,7 +1238,7 @@ internal fun splitLeadingMetadataLines(description: String?): MangaSynopsisSplit
         }
     }
 
-    return MangaSynopsisSplit(body = description, leadingMetadata = null)
+    return MangaSynopsisSplit(body = description, leadingMetadata = null, year = null)
 }
 
 @Composable
