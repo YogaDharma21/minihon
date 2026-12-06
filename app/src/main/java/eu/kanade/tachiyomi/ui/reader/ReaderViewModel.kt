@@ -57,6 +57,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -428,6 +429,7 @@ class ReaderViewModel(
         val loader = loader ?: return
 
         loadNewChapterJob?.cancel()
+        nextChapterPreloadJob?.cancel()
         loadNewChapterJob = viewModelScope.launch(Dispatchers.IO) {
             logcat { "Loading ${chapter.chapter.url}" }
 
@@ -454,6 +456,7 @@ class ReaderViewModel(
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
         loadNewChapterJob?.cancel()
+        nextChapterPreloadJob?.cancelAndJoin()
         mutableState.update { it.copy(isLoadingAdjacentChapter = true) }
         return try {
             chapterPageIndex = -1
