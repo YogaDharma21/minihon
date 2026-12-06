@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,6 +66,7 @@ import eu.kanade.tachiyomi.util.system.isFossBuildType
 import eu.kanade.tachiyomi.util.system.isNightlyBuildType
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -250,6 +252,8 @@ object AboutScreen : Screen() {
                         AboutUpdateOutcome.OsTooOld
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 context.toast(e.message)
                 logcat(LogPriority.ERROR, e)
@@ -431,6 +435,7 @@ private fun AboutBentoHeader(
                     stringResource(MR.strings.about_copy_debug_info)
                 },
                 subtext = if (updaterEnabled) metadata.commitSha else "${metadata.commitSha}\n$buildTime",
+                subtextMaxLines = if (updaterEnabled) 2 else 3,
                 hairline = palette.hairline,
                 primaryColor = if (copied) palette.emerald else MaterialTheme.colorScheme.onSurface,
                 onClick = onCopyDebugInfo,
@@ -540,6 +545,7 @@ private fun AboutUtilityTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    subtextMaxLines: Int = 2,
     primaryColor: Color = MaterialTheme.colorScheme.onSurface,
     trailingIcon: @Composable () -> Unit,
 ) {
@@ -559,11 +565,12 @@ private fun AboutUtilityTile(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = label.uppercase(),
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
                         letterSpacing = 1.4.sp,
@@ -599,7 +606,7 @@ private fun AboutUtilityTile(
                         fontSize = 11.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = subtextMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -729,8 +736,9 @@ private fun AboutCommunityFooter(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .clickable { onOpenUrl(social.url) }
-                    .padding(vertical = 12.dp),
+                    .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
