@@ -1,6 +1,5 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -26,7 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -34,13 +34,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
@@ -99,37 +99,25 @@ fun ChapterHeader(
 
             if (shouldShowUnreadFilterPill(unreadCount, unreadFilterActive, onUnreadFilterToggle != null)) {
                 val toggleUnreadFilter = onUnreadFilterToggle!!
-                Surface(
-                    shape = CircleShape,
-                    color = if (unreadFilterActive) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
+                FilterChip(
+                    selected = unreadFilterActive,
+                    onClick = toggleUnreadFilter,
+                    enabled = enabled,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.FilterList,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
                     },
-                    border = if (unreadFilterActive) {
-                        null
-                    } else {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
+                    label = {
+                        Text(
+                            text = pluralStringResource(MR.plurals.chapters_unread_count, unreadCount, unreadCount),
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                        )
                     },
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(
-                            enabled = enabled,
-                            onClick = toggleUnreadFilter,
-                        ),
-                ) {
-                    Text(
-                        text = pluralStringResource(MR.plurals.chapters_unread_count, unreadCount, unreadCount),
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        color = if (unreadFilterActive) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
+                )
             }
         }
     }
