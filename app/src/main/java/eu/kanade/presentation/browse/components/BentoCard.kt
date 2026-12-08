@@ -305,12 +305,14 @@ fun BentoSheetButton(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     border: BorderStroke? = null,
     leadingIcon: ImageVector? = null,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = border,

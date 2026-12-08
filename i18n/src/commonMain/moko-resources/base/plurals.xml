@@ -107,6 +107,10 @@
     </plurals>
 
     <!--Migration-->
+    <plurals name="migrate_titles_count">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
     <plurals name="migrationListScreen.migrateDialog.migrateTitle">
         <item quantity="one">Migrate %1$d entry?</item>
         <item quantity="other">Migrate %1$d entries?</item>

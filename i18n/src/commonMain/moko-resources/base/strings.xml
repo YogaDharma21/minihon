@@ -983,7 +983,6 @@
     <string name="migrate_sort_name">Name</string>
     <string name="migrate_sort_count">Title count</string>
     <string name="migrate_select_source_count">Select source</string>
-    <string name="migrate_titles_count">%1$d titles</string>
     <string name="migrate_filter_no_matches">No library sources match.</string>
 
     <!-- Crash screen -->

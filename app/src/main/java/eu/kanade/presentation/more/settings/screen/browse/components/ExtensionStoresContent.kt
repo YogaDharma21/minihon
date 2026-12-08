@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -38,7 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import eu.kanade.presentation.browse.components.BentoCircularActionButton
+import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerIconWell
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
@@ -209,15 +208,17 @@ private fun ExtensionStoresListItem(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    BentoCircularActionButton(
-                        icon = MaterialSymbols.Rounded.Delete,
-                        contentDescription = deleteDescription,
-                        onClick = onDelete,
-                        modifier = Modifier.clearAndSetSemantics {},
-                        tint = palette.crimson,
-                        containerColor = palette.crimsonBg,
+                    BentoCardActionContainer(
+                        color = palette.crimsonBg,
                         border = BorderStroke(1.dp, palette.crimsonBorder),
-                    )
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Delete,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                            tint = palette.crimson,
+                        )
+                    }
                 }
             }
 

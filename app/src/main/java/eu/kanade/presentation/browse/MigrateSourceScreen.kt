@@ -33,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -42,7 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.source.interactor.SetMigrateSorting
-import eu.kanade.presentation.browse.components.BentoCircularActionButton
+import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
@@ -65,6 +64,7 @@ import mihon.icons.materialsymbols.rounded.SortByAlpha
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -175,7 +175,11 @@ private fun MigrateSourceList(
             LedgerSectionHeader(
                 title = stringResource(MR.strings.migrate_select_source_count),
                 count = filteredItems.size,
-                trailingMeta = stringResource(MR.strings.migrate_titles_count, totalTitles),
+                trailingMeta = pluralStringResource(
+                    MR.plurals.migrate_titles_count,
+                    totalTitles.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    totalTitles,
+                ),
                 modifier = Modifier
                     .animateItem()
                     .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -424,15 +428,17 @@ private fun MigrateSourceRow(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            BentoCircularActionButton(
-                icon = MaterialSymbols.Rounded.ContentCopy,
-                contentDescription = copyDescription,
-                onClick = onLongClickItem,
-                modifier = Modifier.clearAndSetSemantics {},
-                tint = palette.foreground,
-                containerColor = palette.surfaceInset,
+            BentoCardActionContainer(
+                color = palette.surfaceInset,
                 border = BorderStroke(1.dp, palette.hairline),
-            )
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                    tint = palette.foreground,
+                )
+            }
         }
     }
 }
