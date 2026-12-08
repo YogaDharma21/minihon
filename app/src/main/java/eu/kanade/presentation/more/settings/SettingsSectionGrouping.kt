@@ -53,6 +53,7 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import kotlin.reflect.KClass
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
@@ -326,6 +327,8 @@ internal fun SettingsMainDestination.subtitleText(): String? {
     }
 }
 
+internal val SettingsCardCornerRadius = 20.dp
+
 @Composable
 internal fun <T> MatteGroupedCard(
     items: List<T>,
@@ -335,7 +338,7 @@ internal fun <T> MatteGroupedCard(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(SettingsCardCornerRadius),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
         modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
@@ -361,9 +364,9 @@ internal fun SettingsHubRow(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceInset,
+    iconBorderColor: Color? = null,
     titleMaxLines: Int = 2,
     trailingContent: (@Composable () -> Unit)? = null,
     showChevron: Boolean = true,
