@@ -7,6 +7,12 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Block
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.roundedfilled.Warning
 import org.junit.jupiter.api.Test
 import tachiyomi.i18n.MR
 
@@ -166,6 +172,14 @@ class CatalogContainerScreenTest {
             "English (2)",
             "18+ (1)",
         )
+        chips.map { it.leadingIcon } shouldContainExactly listOf(
+            MaterialSymbols.Rounded.DoneAll,
+            MaterialSymbols.Rounded.Check,
+            MaterialSymbols.RoundedFilled.Warning,
+            MaterialSymbols.Rounded.Public,
+            MaterialSymbols.Rounded.Public,
+            MaterialSymbols.Rounded.Block,
+        )
     }
 
     @Test
@@ -184,6 +198,10 @@ class CatalogContainerScreenTest {
         chips.map { it.label } shouldContainExactly listOf(
             "All (1)",
             "English (1)",
+        )
+        chips.map { it.leadingIcon } shouldContainExactly listOf(
+            MaterialSymbols.Rounded.DoneAll,
+            MaterialSymbols.Rounded.Public,
         )
     }
 

@@ -6,6 +6,10 @@ import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import mihon.domain.extension.model.ContentWarning
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Settings
 
 internal const val EXTENSION_SOURCE_FILTER_ALL = "all"
 internal const val EXTENSION_SOURCE_FILTER_ACTIVE = "active"
@@ -39,6 +43,7 @@ internal fun buildExtensionSourceFilterChips(
                 id = EXTENSION_SOURCE_FILTER_ALL,
                 label = "All ($totalCount)",
                 count = totalCount,
+                leadingIcon = MaterialSymbols.Rounded.DoneAll,
             ),
         )
         if (enabledCount > 0) {
@@ -47,6 +52,7 @@ internal fun buildExtensionSourceFilterChips(
                     id = EXTENSION_SOURCE_FILTER_ACTIVE,
                     label = "Active ($enabledCount)",
                     count = enabledCount,
+                    leadingIcon = MaterialSymbols.Rounded.Check,
                 ),
             )
         }
@@ -56,6 +62,7 @@ internal fun buildExtensionSourceFilterChips(
                     id = EXTENSION_SOURCE_FILTER_SETTINGS,
                     label = "Settings ($configurableCount)",
                     count = configurableCount,
+                    leadingIcon = MaterialSymbols.Rounded.Settings,
                 ),
             )
         }

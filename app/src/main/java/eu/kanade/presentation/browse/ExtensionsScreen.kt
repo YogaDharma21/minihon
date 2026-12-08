@@ -80,10 +80,12 @@ import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.domain.extension.model.ContentWarning
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.Block
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.ContentCopy
 import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
@@ -896,6 +898,7 @@ internal fun buildExtensionFilterChips(
             id = FILTER_ALL,
             label = "All ($totalCount)",
             count = totalCount,
+            leadingIcon = MaterialSymbols.Rounded.DoneAll,
         ),
     )
 
@@ -905,6 +908,7 @@ internal fun buildExtensionFilterChips(
                 id = FILTER_INSTALLED,
                 label = "Installed ($installedCount)",
                 count = installedCount,
+                leadingIcon = MaterialSymbols.Rounded.Check,
             ),
         )
     }
@@ -916,6 +920,7 @@ internal fun buildExtensionFilterChips(
                 id = FILTER_ATTENTION,
                 label = "Attention ($attentionCount)",
                 count = attentionCount,
+                leadingIcon = MaterialSymbols.RoundedFilled.Warning,
             ),
         )
     }
@@ -933,6 +938,7 @@ internal fun buildExtensionFilterChips(
                     id = id,
                     label = "$displayName (${items.size})",
                     count = items.size,
+                    leadingIcon = MaterialSymbols.Rounded.Public,
                 ),
             )
         }
@@ -945,6 +951,7 @@ internal fun buildExtensionFilterChips(
                 id = FILTER_NSFW,
                 label = "18+ ($nsfwCount)",
                 count = nsfwCount,
+                leadingIcon = MaterialSymbols.Rounded.Block,
             ),
         )
     }
