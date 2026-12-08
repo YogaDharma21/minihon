@@ -46,6 +46,7 @@ object BrowseSkeletonDefaults {
 
     val HeaderShape = RoundedCornerShape(4.dp)
     val ChipShape = RoundedCornerShape(9999.dp)
+    val FilterChipShape = RoundedCornerShape(8.dp)
     val AvatarShape = RoundedCornerShape(6.dp)
 
     val PinnedHeaderWidth: Dp = 140.dp
@@ -170,7 +171,7 @@ fun BrowseSkeletonScreen(
                         width = chipWidth,
                         height = BrowseSkeletonDefaults.FilterChipHeight,
                     ),
-                    shape = BrowseSkeletonDefaults.ChipShape,
+                    shape = BrowseSkeletonDefaults.FilterChipShape,
                     color = BrowseSkeletonDefaults.CardSurfaceColor,
                     border = BrowseSkeletonDefaults.CardBorder,
                 ) {

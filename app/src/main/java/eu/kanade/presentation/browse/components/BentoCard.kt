@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -231,6 +233,7 @@ data class BentoFilterChip(
     val id: String,
     val label: String,
     val count: Int,
+    val leadingIcon: ImageVector? = null,
 )
 
 @Composable
@@ -250,22 +253,28 @@ fun BentoFilterRail(
             key = { it.id },
         ) { chip ->
             val isSelected = chip.id == selectedFilterId
-            Surface(
+            FilterChip(
+                selected = isSelected,
                 onClick = { onSelectFilter(chip) },
-                shape = BentoCardDefaults.PillShape,
-                color = if (isSelected) Color(0xFFF2F1EC) else Color(0x0AFFFFFF),
-                border = if (isSelected) null else BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
-            ) {
-                Text(
-                    text = chip.label,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (isSelected) Color(0xFF0A0A0B) else Color(0xFF8A8C92),
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
-            }
+                leadingIcon = chip.leadingIcon?.let { icon ->
+                    {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                },
+                label = {
+                    Text(
+                        text = chip.label,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                },
+            )
         }
     }
 }

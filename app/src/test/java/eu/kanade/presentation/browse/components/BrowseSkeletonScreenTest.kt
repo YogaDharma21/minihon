@@ -54,6 +54,7 @@ class BrowseSkeletonScreenTest {
         BrowseSkeletonDefaults.FilterChipHeight shouldBe 32.dp
         BrowseSkeletonDefaults.FilterChipInnerBarHeight shouldBe 10.dp
         BrowseSkeletonDefaults.ChipShape shouldBe RoundedCornerShape(9999.dp)
+        BrowseSkeletonDefaults.FilterChipShape shouldBe RoundedCornerShape(8.dp)
     }
 
     @Test
