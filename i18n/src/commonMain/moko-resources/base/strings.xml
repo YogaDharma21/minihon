@@ -164,6 +164,7 @@
     <string name="action_start_downloading_now">Start downloading now</string>
     <string name="action_not_now">Not now</string>
     <string name="action_add_anyway">Add anyway</string>
+    <string name="action_clear_filters">Clear filters</string>
 
     <!-- Operations -->
     <string name="loading">Loading…</string>
@@ -411,6 +412,25 @@
     <string name="extensionStoresScreen.addStoreDeeplink.bodyText">Do you wish to add the extension store below?</string>
     <string name="extensionStoresScreen.deleteStore.title">Remove extension store</string>
     <string name="extensionStoresScreen.deleteStore.body">Do you wish to remove the extension store \"%1$s\" (%2$s)?</string>
+    <string name="extension_stores_configured_header">Configured repositories</string>
+    <string name="extension_stores_badge_verified">Verified</string>
+    <string name="extension_stores_badge_legacy">Legacy</string>
+    <string name="extension_stores_badge_unverified">Unverified</string>
+    <string name="extension_stores_copy_url">Copy URL</string>
+    <string name="extension_stores_discord">Discord</string>
+    <string name="extension_stores_add_desc">Paste a repository index.min.json URL to subscribe to extensions.</string>
+    <string name="extension_stores_valid_url">Valid index URL</string>
+    <string name="extension_stores_empty_hint">Tap Add in the top bar to register an index URL.</string>
+
+    <!-- Extension Filter Screen -->
+    <string name="extension_filter_title">Extension languages</string>
+    <string name="extension_filter_enabled_count">%1$d enabled</string>
+    <string name="extension_filter_search_hint">Filter %1$d extension languages…</string>
+    <string name="extension_filter_popular_count">Popular (%1$d)</string>
+    <string name="extension_filter_enabled_header">Enabled</string>
+    <string name="extension_filter_all_header">All languages</string>
+    <string name="extension_filter_keep_english">Keep English only</string>
+    <string name="extension_filter_no_matches">No matching languages.</string>
 
       <!-- Reader section -->
     <string name="pref_fullscreen">Fullscreen</string>
@@ -941,6 +961,14 @@
 
     <!-- Source Filter Screen -->
     <string name="source_filter_empty_screen">No installed source found</string>
+    <string name="sources_filter_title">Filter sources</string>
+    <string name="sources_visible_count">%1$d visible</string>
+    <string name="sources_filter_search_hint">Filter %1$d languages or sources…</string>
+    <string name="sources_filter_inactive_header">Inactive languages</string>
+    <string name="sources_filter_all_count">All (%1$d)</string>
+    <string name="sources_filter_enabled_count">Enabled (%1$d)</string>
+    <string name="sources_filter_disabled_count">Disabled (%1$d)</string>
+    <string name="sources_filter_no_matches">No matching languages or sources.</string>
 
     <!-- Source migration screen -->
     <string name="migration_help_guide">Source migration guide</string>
@@ -951,6 +979,12 @@
     <string name="copy">Copy</string>
     <string name="empty_screen">Well, this is awkward</string>
     <string name="not_installed">Not installed</string>
+    <string name="migrate_search_hint">Filter library sources…</string>
+    <string name="migrate_sort_name">Name</string>
+    <string name="migrate_sort_count">Title count</string>
+    <string name="migrate_select_source_count">Select source</string>
+    <string name="migrate_titles_count">%1$d titles</string>
+    <string name="migrate_filter_no_matches">No library sources match.</string>
 
     <!-- Crash screen -->
     <string name="crash_screen_title">Whoops!</string>
