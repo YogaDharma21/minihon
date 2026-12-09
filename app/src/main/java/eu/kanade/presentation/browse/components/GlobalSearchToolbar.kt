@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.SearchToolbar
@@ -185,11 +187,11 @@ fun GlobalSearchToolbar(
 }
 
 @Composable
-private fun ToolbarFilterPill(
-    label: String,
+private fun SearchToolbarPillSurface(
     selected: Boolean,
-    leadingIcon: ImageVector,
     onClick: () -> Unit,
+    horizontalPadding: Dp = 12.dp,
+    content: @Composable RowScope.(contentColor: Color) -> Unit,
 ) {
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.primary
@@ -208,26 +210,42 @@ private fun ToolbarFilterPill(
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = leadingIcon,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = contentColor,
-            )
-            Text(
-                text = label,
-                maxLines = 1,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = contentColor,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    fontFeatureSettings = "tnum",
-                ),
-            )
+            content(contentColor)
         }
+    }
+}
+
+@Composable
+private fun ToolbarFilterPill(
+    label: String,
+    selected: Boolean,
+    leadingIcon: ImageVector,
+    onClick: () -> Unit,
+) {
+    SearchToolbarPillSurface(
+        selected = selected,
+        onClick = onClick,
+        horizontalPadding = 11.dp,
+    ) { contentColor ->
+        Icon(
+            imageVector = leadingIcon,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = contentColor,
+        )
+        Text(
+            text = label,
+            maxLines = 1,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = contentColor,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontFeatureSettings = "tnum",
+            ),
+        )
     }
 }
 
@@ -236,56 +254,38 @@ private fun JumpStripPillItem(
     display: JumpPillDisplay,
     onClick: () -> Unit,
 ) {
-    val containerColor = if (display.selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        BentoCardDefaults.IconWellColor
-    }
-    val labelColor = if (display.selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val countColor = when {
-        display.isError && display.selected -> Color(0xFF8E3A30)
-        display.isError -> MaterialTheme.colorScheme.crimson
-        display.selected -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
-        else -> Color(0xFF9CA3AF)
-    }
-
-    Surface(
+    SearchToolbarPillSurface(
+        selected = display.selected,
         onClick = onClick,
-        shape = BentoCardDefaults.PillShape,
-        color = containerColor,
-        border = if (display.selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    ) { labelColor ->
+        val countColor = when {
+            display.isError && display.selected -> Color(0xFF8E3A30)
+            display.isError -> MaterialTheme.colorScheme.crimson
+            display.selected -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.72f)
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        Text(
+            text = if (display.sourceId == null) stringResource(MR.strings.all) else display.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium.copy(
+                color = labelColor,
+                fontWeight = if (display.selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+        )
+        if (display.countLabel != null) {
             Text(
-                text = if (display.sourceId == null) stringResource(MR.strings.all) else display.label,
+                text = display.countLabel,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = labelColor,
-                    fontWeight = if (display.selected) FontWeight.SemiBold else FontWeight.Medium,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = countColor,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
                 ),
             )
-            if (display.countLabel != null) {
-                Text(
-                    text = display.countLabel,
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = countColor,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
-            }
         }
     }
 }

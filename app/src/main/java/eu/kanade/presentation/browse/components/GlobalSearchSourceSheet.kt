@@ -35,10 +35,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -57,9 +57,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 
-private val SheetContainerColor = Color(0xFF121316)
-private val SheetContentColor = Color(0xFFF4F4F2)
-private val SheetSecondaryColor = Color(0xFF9CA3AF)
 private val SheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
 fun filterSourceSheetItems(
@@ -76,7 +73,6 @@ fun filterSourceSheetItems(
 fun GlobalSearchSourceSheet(
     source: Source,
     items: List<Manga>,
-    hideInLibrary: Boolean,
     getManga: @Composable (Manga) -> State<Manga>,
     onDismissRequest: () -> Unit,
     onClickSource: (Source) -> Unit,
@@ -88,14 +84,7 @@ fun GlobalSearchSourceSheet(
     val filterFieldState = key(source.id) { rememberTextFieldState() }
     val filterQuery = filterFieldState.text.toString()
 
-    val visibleItems = if (hideInLibrary) {
-        items.mapNotNull { item ->
-            key(item.url) { getManga(item).value }.takeUnless { it.favorite }
-        }
-    } else {
-        items
-    }
-    val filteredItems = filterSourceSheetItems(visibleItems, filterQuery)
+    val filteredItems = filterSourceSheetItems(items, filterQuery)
     val countText = pluralStringResource(
         MR.plurals.global_search_result_count,
         filteredItems.size,
@@ -106,8 +95,8 @@ fun GlobalSearchSourceSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = SheetTopShape,
-        containerColor = SheetContainerColor,
-        contentColor = SheetContentColor,
+        containerColor = BentoCardDefaults.SurfaceColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.subtle)
         },
@@ -147,7 +136,7 @@ fun GlobalSearchSourceSheet(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SheetContentColor,
+                            color = MaterialTheme.colorScheme.onSurface,
                         ),
                     )
                 }
@@ -160,7 +149,7 @@ fun GlobalSearchSourceSheet(
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Close,
                         contentDescription = stringResource(MR.strings.action_close),
-                        tint = SheetSecondaryColor,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -193,7 +182,7 @@ fun GlobalSearchSourceSheet(
                     Text(
                         text = stringResource(MR.strings.no_results_found),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = SheetSecondaryColor,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -211,7 +200,7 @@ fun GlobalSearchSourceSheet(
                         items = filteredItems,
                         key = { it.url },
                     ) { item ->
-                        val manga = if (hideInLibrary) item else getManga(item).value
+                        val manga by getManga(item)
                         BentoSearchMangaCard(
                             title = manga.title,
                             cover = manga.asMangaCover(),
@@ -279,9 +268,9 @@ private fun SheetFilterField(
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
-                        color = SheetContentColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
-                    cursorBrush = SolidColor(SheetContentColor),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
             }
@@ -293,7 +282,7 @@ private fun SheetFilterField(
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Close,
                         contentDescription = stringResource(MR.strings.action_cancel),
-                        tint = SheetSecondaryColor,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp),
                     )
                 }

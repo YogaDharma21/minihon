@@ -54,8 +54,6 @@ private val ViewAllCardWidth = 124.dp
 private val CarouselCardShape = RoundedCornerShape(14.dp)
 private val CarouselCoverShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
 private val InLibraryPillBackdrop = Color(0xE60A0A0B)
-private val PrimaryTextColor = Color(0xFFF4F4F2)
-private val SecondaryTextColor = Color(0xFF9CA3AF)
 
 data class SearchCarouselPreview(
     val visibleItems: List<Manga>,
@@ -204,7 +202,7 @@ internal fun BentoSearchMangaCard(
                     fontSize = 12.5.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
-                    color = PrimaryTextColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                 ),
             )
         }
@@ -254,7 +252,7 @@ private fun ViewAllCard(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
                     fontFeatureSettings = "tnum",
-                    color = PrimaryTextColor,
+                    color = MaterialTheme.colorScheme.onSurface,
                 ),
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -267,7 +265,7 @@ private fun ViewAllCard(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     fontFeatureSettings = "tnum",
-                    color = SecondaryTextColor,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             )
         }
@@ -284,7 +282,7 @@ private fun EmptyResultItem() {
                 vertical = 8.dp,
             ),
         style = MaterialTheme.typography.bodySmall.copy(
-            color = SecondaryTextColor,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
 }

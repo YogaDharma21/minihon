@@ -74,7 +74,6 @@ fun MigrateSearchScreen(
             source = sheetEntry.source,
             displayTitle = formatDisplaySourceName(sheetEntry.source, fromSourceId),
             items = sheetEntry.result.result,
-            hideInLibrary = state.hideInLibrary,
             getManga = getManga,
             onDismissRequest = onCloseSourceSheet,
             onClickSource = onClickSource,

@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.core.common.preference.toggle
+import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -40,6 +42,7 @@ abstract class SearchViewModel(
     private val getManga: GetManga,
     private val preferences: SourcePreferences,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val getLibraryManga: GetLibraryManga? = null,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -82,11 +85,21 @@ abstract class SearchViewModel(
                 state.update { it.copy(onlyShowHasResults = onlyShowHasResults) }
             }
         }
+        getLibraryManga?.let { libraryMangaInteractor ->
+            viewModelScope.launch {
+                libraryMangaInteractor.subscribe().collectLatest { libraryManga ->
+                    val keys = libraryManga.mapTo(HashSet(libraryManga.size)) {
+                        it.manga.source to it.manga.url
+                    }
+                    state.update { it.copy(libraryMangaKeys = keys) }
+                }
+            }
+        }
     }
 
     @Composable
     fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> {
-        return produceState(initialValue = initialManga) {
+        return produceState(initialValue = initialManga, initialManga.url, initialManga.source) {
             getManga.subscribe(initialManga.url, initialManga.source)
                 .filterNotNull()
                 .collectLatest { manga ->
@@ -190,7 +203,7 @@ abstract class SearchViewModel(
         retryJobs.remove(source.id)?.cancel()
         updateItem(source, SearchItemResult.Loading)
 
-        val job = viewModelScope.launch(ioDispatcher) {
+        val job = viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
             val result = fetchSourceResult(source, query)
             if (isActive) {
                 updateItem(source, result)
@@ -198,6 +211,7 @@ abstract class SearchViewModel(
         }
         retryJobs[source.id] = job
         job.invokeOnCompletion { retryJobs.remove(source.id, job) }
+        job.start()
     }
 
     fun search() {
@@ -215,7 +229,12 @@ abstract class SearchViewModel(
         searchJob?.cancel()
         retryJobs.values.forEach { it.cancel() }
         retryJobs.clear()
-        state.update { it.copy(sheetSourceId = null) }
+        state.update { current ->
+            current.copy(
+                sheetSourceId = null,
+                focusedSourceId = if (sameQuery) current.focusedSourceId else null,
+            )
+        }
 
         searchJob = viewModelScope.launch(ioDispatcher) {
             val sources = getSelectedSources()
@@ -308,12 +327,16 @@ abstract class SearchViewModel(
         val hideInLibrary: Boolean = false,
         val focusedSourceId: Long? = null,
         val sheetSourceId: Long? = null,
+        val libraryMangaKeys: Set<Pair<Long, String>>? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
-        val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
+
+        fun isInLibrary(manga: Manga): Boolean {
+            return libraryMangaKeys?.contains(manga.source to manga.url) ?: manga.favorite
+        }
 
         val availableLanguages: List<String> = items.keys
             .asSequence()
@@ -350,7 +373,7 @@ abstract class SearchViewModel(
                     if (applyFocusedSource && focusedSourceId != null && source.id != focusedSourceId) continue
 
                     val projectedResult = if (hideInLibrary && result is SearchItemResult.Success) {
-                        SearchItemResult.Success(result.result.filterNot { it.favorite })
+                        SearchItemResult.Success(result.result.filterNot(::isInLibrary))
                     } else {
                         result
                     }

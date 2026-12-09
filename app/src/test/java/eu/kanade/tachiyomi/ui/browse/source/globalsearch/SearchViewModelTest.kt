@@ -23,6 +23,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,6 +39,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.core.common.preference.Preference
+import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
@@ -53,6 +56,7 @@ class SearchViewModelTest {
     private lateinit var extensionManager: ExtensionManager
     private lateinit var networkToLocalManga: NetworkToLocalManga
     private lateinit var getManga: GetManga
+    private lateinit var getLibraryManga: GetLibraryManga
 
     @BeforeEach
     fun setUp() {
@@ -69,6 +73,9 @@ class SearchViewModelTest {
             coEvery { this@mockk.invoke(any<List<Manga>>()) } answers { firstArg() }
         }
         getManga = mockk(relaxed = true)
+        getLibraryManga = mockk {
+            every { subscribe() } returns emptyFlow()
+        }
     }
 
     @AfterEach
@@ -118,6 +125,7 @@ class SearchViewModelTest {
         extensionManager: ExtensionManager,
         networkToLocalManga: NetworkToLocalManga,
         getManga: GetManga,
+        getLibraryManga: GetLibraryManga? = null,
         ioDispatcher: CoroutineDispatcher,
     ) : SearchViewModel(
         initialState = initialState,
@@ -128,6 +136,7 @@ class SearchViewModelTest {
         getManga = getManga,
         preferences = sourcePreferences,
         ioDispatcher = ioDispatcher,
+        getLibraryManga = getLibraryManga,
     )
 
     private fun createSManga(url: String, title: String): SManga = SManga.create().apply {
@@ -152,6 +161,7 @@ class SearchViewModelTest {
     private fun createTestViewModel(
         initialState: SearchViewModel.State = SearchViewModel.State(),
         dispatcher: CoroutineDispatcher = testDispatcher,
+        libraryInteractor: GetLibraryManga? = getLibraryManga,
     ): TestSearchViewModel = TestSearchViewModel(
         initialState = initialState,
         sourcePreferences = sourcePreferences,
@@ -159,7 +169,19 @@ class SearchViewModelTest {
         extensionManager = extensionManager,
         networkToLocalManga = networkToLocalManga,
         getManga = getManga,
+        getLibraryManga = libraryInteractor,
         ioDispatcher = dispatcher,
+    )
+
+    private fun createLibraryManga(manga: Manga): LibraryManga = LibraryManga(
+        manga = manga,
+        categories = emptyList(),
+        totalChapters = 0L,
+        readCount = 0L,
+        bookmarkCount = 0L,
+        latestUpload = null,
+        chapterFetchedAt = null,
+        lastRead = null,
     )
 
     @Test
@@ -183,6 +205,7 @@ class SearchViewModelTest {
             extensionManager = extensionManager,
             networkToLocalManga = networkToLocalManga,
             getManga = getManga,
+            getLibraryManga = getLibraryManga,
             preferences = sourcePreferences,
         )
         blankVm.state.value.sourceFilter shouldBe SourceFilter.All
@@ -195,6 +218,7 @@ class SearchViewModelTest {
             extensionManager = extensionManager,
             networkToLocalManga = networkToLocalManga,
             getManga = getManga,
+            getLibraryManga = getLibraryManga,
             preferences = sourcePreferences,
         )
 
@@ -230,6 +254,7 @@ class SearchViewModelTest {
             extensionManager = extensionManager,
             networkToLocalManga = networkToLocalManga,
             getManga = getManga,
+            getLibraryManga = getLibraryManga,
             preferences = sourcePreferences,
         )
 
@@ -512,6 +537,7 @@ class SearchViewModelTest {
             extensionManager = extensionManager,
             networkToLocalManga = networkToLocalManga,
             getManga = getManga,
+            getLibraryManga = getLibraryManga,
             preferences = sourcePreferences,
             sourceManager = sourceManager,
         )
@@ -575,5 +601,93 @@ class SearchViewModelTest {
         vm.search()
         advanceUntilIdle()
         vm.state.value.sheetSourceId shouldBe null
+    }
+
+    @Test
+    fun `live library subscription updates hideInLibrary projections on favorite and unfavorite`() = runTest(
+        testDispatcher,
+    ) {
+        val source = FakeSource(id = 10L, name = "EnSource", lang = "en")
+        // Cached search items retain initial favorite flags even after DB changes
+        val initiallyFresh = createManga(id = 1L, sourceId = 10L, title = "Fresh", url = "/fresh", favorite = false)
+        val initiallyFav = createManga(id = 2L, sourceId = 10L, title = "OldFav", url = "/old-fav", favorite = true)
+
+        val libraryFlow = MutableStateFlow(listOf(createLibraryManga(initiallyFav)))
+        val liveLibraryInteractor = mockk<GetLibraryManga> {
+            every { subscribe() } returns libraryFlow
+        }
+
+        val vm = createTestViewModel(
+            initialState = SearchViewModel.State(
+                items = linkedMapOf(
+                    source to SearchItemResult.Success(listOf(initiallyFresh, initiallyFav)),
+                ),
+                hideInLibrary = true,
+            ),
+            libraryInteractor = liveLibraryInteractor,
+        )
+        advanceUntilIdle()
+
+        // Initial DB emission hides initiallyFav
+        vm.state.value.isInLibrary(initiallyFav) shouldBe true
+        vm.state.value.isInLibrary(initiallyFresh) shouldBe false
+        (vm.state.value.visibleSourceResults[source] as SearchItemResult.Success).result shouldContainExactly listOf(
+            initiallyFresh,
+        )
+
+        vm.openSourceSheet(source.id)
+
+        // Favoriting initiallyFresh in DB hides it live across results, pills, and sheet
+        libraryFlow.value = listOf(createLibraryManga(initiallyFav), createLibraryManga(initiallyFresh))
+        advanceUntilIdle()
+        vm.state.value.isInLibrary(initiallyFresh) shouldBe true
+        (vm.state.value.visibleSourceResults[source] as SearchItemResult.Success).result shouldBe emptyList()
+        (vm.state.value.sheetSourceEntry?.result as SearchItemResult.Success).result shouldBe emptyList()
+        vm.state.value.jumpStripPills[1] shouldBe JumpStripPill.SourcePill(
+            source = source,
+            status = SourcePillStatus.Success(0),
+            selected = false,
+        )
+
+        // Unfavoriting both in DB restores both live
+        libraryFlow.value = emptyList()
+        advanceUntilIdle()
+        vm.state.value.isInLibrary(initiallyFav) shouldBe false
+        vm.state.value.isInLibrary(initiallyFresh) shouldBe false
+        (vm.state.value.visibleSourceResults[source] as SearchItemResult.Success).result shouldContainExactly listOf(
+            initiallyFresh,
+            initiallyFav,
+        )
+        (vm.state.value.sheetSourceEntry?.result as SearchItemResult.Success).result shouldContainExactly listOf(
+            initiallyFresh,
+            initiallyFav,
+        )
+    }
+
+    @Test
+    fun `search resets focusedSourceId on new query and preserves it on same query`() = runTest(testDispatcher) {
+        val source = FakeSource(id = 10L, name = "Alpha", lang = "en") { _, q, _ ->
+            MangasPage(listOf(createSManga("/a", q)), false)
+        }
+        coEvery { sourceManager.getAll() } returns listOf(source)
+
+        val vm = createTestViewModel()
+        vm.updateSearchQuery("first")
+        vm.search()
+        advanceUntilIdle()
+
+        vm.selectFocusedSource(source.id)
+        vm.state.value.focusedSourceId shouldBe source.id
+
+        // Same query with changed SourceFilter preserves focusedSourceId
+        vm.setSourceFilter(SourceFilter.All)
+        advanceUntilIdle()
+        vm.state.value.focusedSourceId shouldBe source.id
+
+        // New query resets focusedSourceId
+        vm.updateSearchQuery("second")
+        vm.search()
+        advanceUntilIdle()
+        vm.state.value.focusedSourceId shouldBe null
     }
 }

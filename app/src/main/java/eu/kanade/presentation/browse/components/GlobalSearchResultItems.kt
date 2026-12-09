@@ -51,8 +51,6 @@ private val BentoSectionShape = RoundedCornerShape(18.dp)
 private val MonogramTileSize = 30.dp
 private val MonogramTileShape = RoundedCornerShape(9.dp)
 private val LangBadgeShape = RoundedCornerShape(4.dp)
-private val PrimaryTextColor = Color(0xFFF4F4F2)
-private val SecondaryTextColor = Color(0xFF9CA3AF)
 private val ErrorCardFillColor = Color(0x24C99A90)
 private val ErrorCardBorderColor = Color(0x52C99A90)
 private val ErrorRetryPillFillColor = Color(0x33C99A90)
@@ -152,7 +150,7 @@ fun GlobalSearchResultItem(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = PrimaryTextColor,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontFeatureSettings = "tnum",
                         ),
                     )
@@ -195,7 +193,7 @@ internal fun SourceHeaderIdentity(
                         fontSize = 11.sp,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.SemiBold,
-                        color = PrimaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
             }
@@ -217,7 +215,7 @@ internal fun SourceHeaderIdentity(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = PrimaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
                 if (langCode.isNotBlank()) {
@@ -245,7 +243,7 @@ internal fun SourceHeaderIdentity(
                 maxLines = 1,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
-                    color = SecondaryTextColor,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -308,7 +306,7 @@ fun GlobalSearchErrorCard(
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = PrimaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
                 Text(
@@ -334,7 +332,7 @@ fun GlobalSearchErrorCard(
                     style = MaterialTheme.typography.labelMedium.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = PrimaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
             }
@@ -382,7 +380,7 @@ fun GlobalSearchCollapsedEmptyCard(
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = SecondaryTextColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFeatureSettings = "tnum",
                     ),
                 )
@@ -406,7 +404,7 @@ fun GlobalSearchCollapsedEmptyCard(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = PrimaryTextColor,
+                            color = MaterialTheme.colorScheme.onSurface,
                         ),
                     )
                 }
@@ -434,7 +432,7 @@ fun GlobalSearchCollapsedEmptyCard(
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 13.sp,
-                                    color = PrimaryTextColor,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 ),
                             )
                             if (source.lang.isNotBlank()) {
@@ -451,7 +449,7 @@ fun GlobalSearchCollapsedEmptyCard(
                             Icon(
                                 imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                                 contentDescription = null,
-                                tint = SecondaryTextColor,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp),
                             )
                         }

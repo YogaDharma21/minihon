@@ -86,7 +86,6 @@ fun GlobalSearchScreen(
         GlobalSearchSourceSheet(
             source = sheetEntry.source,
             items = sheetEntry.result.result,
-            hideInLibrary = state.hideInLibrary,
             getManga = getManga,
             onDismissRequest = onCloseSourceSheet,
             onClickSource = onClickSource,
