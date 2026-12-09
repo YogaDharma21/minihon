@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -34,6 +35,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +112,6 @@ internal class WebViewScrollChromeBridge(private val chromeState: ScrollChromeSt
     fun onWindowChanged(scrollY: Int) {
         atTop = scrollY <= 0
         chromeState.reveal()
-        chromeState.notifyBoundaryChanged()
     }
 }
 
@@ -149,10 +150,10 @@ fun WebViewScreenContent(
     }
 
     val currentWindow = windowStack.lastItemOrNull!!
+    val activeWindow by rememberUpdatedState(currentWindow)
     val navigator = currentWindow.navigator
 
     val uriHandler = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
 
     var currentUrl by remember { mutableStateOf(url) }
     var showCloudflareHelp by remember { mutableStateOf(false) }
@@ -179,6 +180,7 @@ fun WebViewScreenContent(
         object : AccompanistWebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                if (view != activeWindow.webView) return
                 bridge.onWindowChanged(view.scrollY)
                 url?.let {
                     currentUrl = it
@@ -188,7 +190,8 @@ fun WebViewScreenContent(
 
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
-                scope.launch {
+                if (view != activeWindow.webView) return
+                coroutineScope.launch {
                     val html = view.getHtml()
                     showCloudflareHelp = "window._cf_chl_opt" in html || "Ray ID is" in html
                 }
@@ -200,6 +203,7 @@ fun WebViewScreenContent(
                 isReload: Boolean,
             ) {
                 super.doUpdateVisitedHistory(view, url, isReload)
+                if (view != activeWindow.webView) return
                 url?.let {
                     currentUrl = it
                     onUrlChange(it)
@@ -356,8 +360,10 @@ fun WebViewScreenContent(
                     currentWindow.webView
                         ?: WebView(context).also { webView ->
                             currentWindow.webView = webView
-                            webView.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-                                bridge.onScrollChanged(scrollY, oldScrollY)
+                            webView.setOnScrollChangeListener { view, _, scrollY, _, oldScrollY ->
+                                if (view == activeWindow.webView) {
+                                    bridge.onScrollChanged(scrollY, oldScrollY)
+                                }
                             }
                             currentWindow.popupMessage?.let {
                                 initializePopup(webView, it)
@@ -376,111 +382,114 @@ fun WebViewScreenContent(
                 .align(Alignment.TopCenter)
                 .zIndex(10f),
         ) {
-            Box {
-                Column {
-                    AppBar(
-                        title = currentWindow.state.pageTitle ?: initialTitle,
-                        subtitle = currentUrl,
-                        navigateUp = onNavigateUp,
-                        navigationIcon = MaterialSymbols.Rounded.Close,
-                        actions = {
-                            AppBarActions(
-                                listOf(
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.action_webview_back),
-                                        icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
-                                        onClick = {
-                                            if (navigator.canGoBack) {
-                                                navigator.navigateBack()
-                                            }
-                                        },
-                                        enabled = navigator.canGoBack,
-                                    ),
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.action_webview_forward),
-                                        icon = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                                        onClick = {
-                                            if (navigator.canGoForward) {
-                                                navigator.navigateForward()
-                                            }
-                                        },
-                                        enabled = navigator.canGoForward,
-                                    ),
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_webview_refresh),
-                                        icon = MaterialSymbols.Rounded.Refresh,
-                                        onClick = { navigator.reload() },
-                                        group = 0,
-                                    ),
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_share),
-                                        icon = MaterialSymbols.Rounded.Share,
-                                        onClick = { onShare(currentUrl) },
-                                        group = 1,
-                                    ),
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_open_in_browser),
-                                        icon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
-                                        onClick = { onOpenInBrowser(currentUrl) },
-                                        group = 1,
-                                    ),
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.pref_clear_cookies),
-                                        icon = MaterialSymbols.Rounded.DeleteSweep,
-                                        onClick = { onClearCookies(currentUrl) },
-                                        isDestructive = true,
-                                        group = 2,
-                                    ),
-                                ).toMutableList().apply {
-                                    if (windowStack.size > 1) {
-                                        add(
-                                            0,
-                                            AppBar.Action(
-                                                title = stringResource(MR.strings.action_webview_close_tab),
-                                                icon = MaterialSymbols.Rounded.TabClose,
-                                                onClick = popState,
-                                            ),
-                                        )
-                                    }
-                                },
-                            )
-                        },
-                    )
-
-                    if (showCloudflareHelp) {
-                        Surface(
-                            modifier = Modifier.padding(8.dp),
-                            shape = MaterialTheme.shapes.small,
-                            color = Color.Transparent,
-                        ) {
-                            WarningBanner(
-                                textRes = MR.strings.information_cloudflare_help,
-                                modifier = Modifier
-                                    .clip(MaterialTheme.shapes.small)
-                                    .clickable {
-                                        uriHandler.openUri(
-                                            "https://mihon.app/docs/guides/troubleshooting/#cloudflare",
-                                        )
+            Column {
+                AppBar(
+                    title = currentWindow.state.pageTitle ?: initialTitle,
+                    subtitle = currentUrl,
+                    navigateUp = onNavigateUp,
+                    navigationIcon = MaterialSymbols.Rounded.Close,
+                    actions = {
+                        AppBarActions(
+                            listOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_webview_back),
+                                    icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                                    onClick = {
+                                        if (navigator.canGoBack) {
+                                            navigator.navigateBack()
+                                        }
                                     },
-                            )
-                        }
+                                    enabled = navigator.canGoBack,
+                                ),
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_webview_forward),
+                                    icon = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                                    onClick = {
+                                        if (navigator.canGoForward) {
+                                            navigator.navigateForward()
+                                        }
+                                    },
+                                    enabled = navigator.canGoForward,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_webview_refresh),
+                                    icon = MaterialSymbols.Rounded.Refresh,
+                                    onClick = { navigator.reload() },
+                                    group = 0,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_share),
+                                    icon = MaterialSymbols.Rounded.Share,
+                                    onClick = { onShare(currentUrl) },
+                                    group = 1,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_open_in_browser),
+                                    icon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                                    onClick = { onOpenInBrowser(currentUrl) },
+                                    group = 1,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.pref_clear_cookies),
+                                    icon = MaterialSymbols.Rounded.DeleteSweep,
+                                    onClick = { onClearCookies(currentUrl) },
+                                    isDestructive = true,
+                                    group = 2,
+                                ),
+                            ).toMutableList().apply {
+                                if (windowStack.size > 1) {
+                                    add(
+                                        0,
+                                        AppBar.Action(
+                                            title = stringResource(MR.strings.action_webview_close_tab),
+                                            icon = MaterialSymbols.Rounded.TabClose,
+                                            onClick = popState,
+                                        ),
+                                    )
+                                }
+                            },
+                        )
+                    },
+                )
+
+                if (showCloudflareHelp) {
+                    Surface(
+                        modifier = Modifier.padding(8.dp),
+                        shape = MaterialTheme.shapes.small,
+                        color = Color.Transparent,
+                    ) {
+                        WarningBanner(
+                            textRes = MR.strings.information_cloudflare_help,
+                            modifier = Modifier
+                                .clip(MaterialTheme.shapes.small)
+                                .clickable {
+                                    uriHandler.openUri(
+                                        "https://mihon.app/docs/guides/troubleshooting/#cloudflare",
+                                    )
+                                },
+                        )
                     }
                 }
-                when (val loadingState = currentWindow.state.loadingState) {
-                    is LoadingState.Initializing -> LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter),
-                    )
-                    is LoadingState.Loading -> LinearProgressIndicator(
-                        progress = { loadingState.progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.BottomCenter),
-                    )
-                    else -> {}
-                }
             }
+        }
+
+        when (val loadingState = currentWindow.state.loadingState) {
+            is LoadingState.Initializing -> LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .align(Alignment.TopCenter)
+                    .zIndex(11f),
+            )
+            is LoadingState.Loading -> LinearProgressIndicator(
+                progress = { loadingState.progress },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .align(Alignment.TopCenter)
+                    .zIndex(11f),
+            )
+            else -> {}
         }
     }
 }
