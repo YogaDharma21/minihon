@@ -10,17 +10,25 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import cafe.adriel.voyager.core.stack.mutableStateStackOf
 import com.kevinnzou.web.AccompanistWebChromeClient
@@ -44,6 +56,10 @@ import com.kevinnzou.web.WebViewState
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
+import eu.kanade.presentation.theme.ScrollChromeState
+import eu.kanade.presentation.theme.rememberScrollChromeState
+import eu.kanade.presentation.theme.topAppBarEnterTransition
+import eu.kanade.presentation.theme.topAppBarExitTransition
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.util.system.getHtml
 import eu.kanade.tachiyomi.util.system.setDefaultSettings
@@ -62,8 +78,41 @@ import mihon.icons.materialsymbols.rounded.Share
 import mihon.icons.materialsymbols.rounded.TabClose
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.ScrollChromeBoundaryEntry
 import tachiyomi.presentation.core.i18n.stringResource
+
+internal class WebViewScrollChromeBridge(private val chromeState: ScrollChromeState) {
+    var atTop by mutableStateOf(true)
+        private set
+
+    fun register(): () -> Unit {
+        return chromeState.register(
+            ScrollChromeBoundaryEntry(
+                isActive = { true },
+                isAtBoundary = { atTop },
+            ),
+        )
+    }
+
+    fun onScrollChanged(scrollY: Int, oldScrollY: Int) {
+        atTop = scrollY <= 0
+        if (atTop) {
+            chromeState.notifyBoundaryChanged()
+        } else {
+            chromeState.nestedScrollConnection.onPostScroll(
+                consumed = Offset(0f, (oldScrollY - scrollY).toFloat()),
+                available = Offset.Zero,
+                source = NestedScrollSource.UserInput,
+            )
+        }
+    }
+
+    fun onWindowChanged(scrollY: Int) {
+        atTop = scrollY <= 0
+        chromeState.reveal()
+        chromeState.notifyBoundaryChanged()
+    }
+}
 
 class WebViewWindow(webContent: WebContent, val navigator: WebViewNavigator) {
     var state by mutableStateOf(WebViewState(webContent))
@@ -109,16 +158,28 @@ fun WebViewScreenContent(
     var showCloudflareHelp by remember { mutableStateOf(false) }
     var isActive by remember { mutableStateOf(true) }
 
+    val chromeState = rememberScrollChromeState(isPinned = { showCloudflareHelp })
+    val bridge = remember(chromeState) { WebViewScrollChromeBridge(chromeState) }
+
     DisposableEffect(Unit) {
         onDispose { isActive = false }
     }
 
+    DisposableEffect(bridge) {
+        onDispose(bridge.register())
+    }
+
+    LaunchedEffect(currentWindow) {
+        bridge.onWindowChanged(currentWindow.webView?.scrollY ?: 0)
+    }
+
     val headersHost = remember { url.toUri().host }
 
-    val webClient = remember {
+    val webClient = remember(bridge) {
         object : AccompanistWebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
+                bridge.onWindowChanged(view.scrollY)
                 url?.let {
                     currentUrl = it
                     onUrlChange(it)
@@ -248,8 +309,73 @@ fun WebViewScreenContent(
 
     BackHandler(windowStack.size > 1, popState)
 
-    Scaffold(
-        topBar = {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // We need to key the WebView composable to the window object since simply updating the WebView composable will
+        // not cause it to re-invoke the WebView factory and render the new current window's WebView. This lets us
+        // completely reset the WebView composable when the current window switches.
+        key(currentWindow) {
+            WebView(
+                state = currentWindow.state,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)),
+                navigator = navigator,
+                onCreated = { webView ->
+                    webView.setDefaultSettings()
+
+                    // Debug mode (chrome://inspect/#devices)
+                    if (BuildConfig.DEBUG &&
+                        0 != webView.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE
+                    ) {
+                        WebView.setWebContentsDebuggingEnabled(true)
+                    }
+
+                    webView.setUserAgent(headers["user-agent"] ?: defaultUserAgentProvider())
+                },
+                onDispose = { webView ->
+                    val window = windowStack.items.find { it.webView == webView }
+                    if (window == null) {
+                        // If we couldn't find any window on the stack that owns this WebView, it means that we can
+                        // safely dispose of it because the window containing it has been closed.
+                        webView.setOnScrollChangeListener(null)
+                        webView.destroy()
+                    } else {
+                        // The composable is being disposed but the WebView object is not.
+                        // When the WebView element is recomposed, we will want the WebView to resume from its state
+                        // before it was unmounted, we won't want it to reset back to its original target.
+                        window.state.content = WebContent.NavigatorOnly
+                    }
+                },
+                client = webClient,
+                chromeClient = webChromeClient,
+                factory = { context ->
+                    currentWindow.webView
+                        ?: WebView(context).also { webView ->
+                            currentWindow.webView = webView
+                            webView.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
+                                bridge.onScrollChanged(scrollY, oldScrollY)
+                            }
+                            currentWindow.popupMessage?.let {
+                                initializePopup(webView, it)
+                            }
+                        }
+                },
+            )
+        }
+
+        AnimatedVisibility(
+            visible = chromeState.isVisible || showCloudflareHelp,
+            enter = topAppBarEnterTransition,
+            exit = topAppBarExitTransition,
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .zIndex(10f),
+        ) {
             Box {
                 Column {
                     AppBar(
@@ -324,6 +450,8 @@ fun WebViewScreenContent(
                     if (showCloudflareHelp) {
                         Surface(
                             modifier = Modifier.padding(8.dp),
+                            shape = MaterialTheme.shapes.small,
+                            color = Color.Transparent,
                         ) {
                             WarningBanner(
                                 textRes = MR.strings.information_cloudflare_help,
@@ -353,55 +481,6 @@ fun WebViewScreenContent(
                     else -> {}
                 }
             }
-        },
-    ) { contentPadding ->
-        // We need to key the WebView composable to the window object since simply updating the WebView composable will
-        // not cause it to re-invoke the WebView factory and render the new current window's WebView. This lets us
-        // completely reset the WebView composable when the current window switches.
-        key(currentWindow) {
-            WebView(
-                state = currentWindow.state,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding),
-                navigator = navigator,
-                onCreated = { webView ->
-                    webView.setDefaultSettings()
-
-                    // Debug mode (chrome://inspect/#devices)
-                    if (BuildConfig.DEBUG &&
-                        0 != webView.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE
-                    ) {
-                        WebView.setWebContentsDebuggingEnabled(true)
-                    }
-
-                    webView.setUserAgent(headers["user-agent"] ?: defaultUserAgentProvider())
-                },
-                onDispose = { webView ->
-                    val window = windowStack.items.find { it.webView == webView }
-                    if (window == null) {
-                        // If we couldn't find any window on the stack that owns this WebView, it means that we can
-                        // safely dispose of it because the window containing it has been closed.
-                        webView.destroy()
-                    } else {
-                        // The composable is being disposed but the WebView object is not.
-                        // When the WebView element is recomposed, we will want the WebView to resume from its state
-                        // before it was unmounted, we won't want it to reset back to its original target.
-                        window.state.content = WebContent.NavigatorOnly
-                    }
-                },
-                client = webClient,
-                chromeClient = webChromeClient,
-                factory = { context ->
-                    currentWindow.webView
-                        ?: WebView(context).also { webView ->
-                            currentWindow.webView = webView
-                            currentWindow.popupMessage?.let {
-                                initializePopup(webView, it)
-                            }
-                        }
-                },
-            )
         }
     }
 }
