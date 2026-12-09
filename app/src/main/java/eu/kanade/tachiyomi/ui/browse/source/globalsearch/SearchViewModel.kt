@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -27,6 +29,7 @@ import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
+import java.util.concurrent.ConcurrentHashMap
 
 abstract class SearchViewModel(
     initialState: State = State(),
@@ -36,6 +39,7 @@ abstract class SearchViewModel(
     private val networkToLocalManga: NetworkToLocalManga,
     private val getManga: GetManga,
     private val preferences: SourcePreferences,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -47,8 +51,13 @@ abstract class SearchViewModel(
         state.update(function)
     }
 
-    private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
+    private val coroutineDispatcher = if (ioDispatcher === Dispatchers.IO) {
+        ioDispatcher.limitedParallelism(5)
+    } else {
+        ioDispatcher
+    }
     private var searchJob: Job? = null
+    private val retryJobs = ConcurrentHashMap<Long, Job>()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledSources.get()
@@ -124,6 +133,53 @@ abstract class SearchViewModel(
         preferences.globalSearchFilterState.toggle()
     }
 
+    fun cycleLanguageFilter() {
+        state.update { current ->
+            val options = listOf<String?>(null) + current.availableLanguages
+            val currentIndex = options.indexOf(current.selectedLang)
+            val nextLang = options[(currentIndex + 1) % options.size]
+            val focusedStillVisible = current.focusedSourceId == null ||
+                nextLang == null ||
+                current.items.keys.any { it.id == current.focusedSourceId && it.lang == nextLang }
+            current.copy(
+                selectedLang = nextLang,
+                focusedSourceId = if (focusedStillVisible) current.focusedSourceId else null,
+            )
+        }
+    }
+
+    fun toggleHideInLibrary() {
+        state.update { it.copy(hideInLibrary = !it.hideInLibrary) }
+    }
+
+    fun selectFocusedSource(sourceId: Long?) {
+        state.update { current ->
+            val nextSourceId = if (sourceId == null || current.focusedSourceId == sourceId) {
+                null
+            } else {
+                sourceId
+            }
+            current.copy(focusedSourceId = nextSourceId)
+        }
+    }
+
+    fun retrySource(source: Source) {
+        val query = lastQuery?.takeIf { it.isNotBlank() } ?: state.value.searchQuery
+        if (query.isNullOrBlank()) return
+
+        retryJobs.remove(source.id)?.cancel()
+        updateItem(source, SearchItemResult.Loading)
+
+        val job = viewModelScope.launch(ioDispatcher) {
+            val result = fetchSourceResult(source, query)
+            if (isActive) {
+                updateItem(source, result)
+            }
+        }
+        retryJobs[source.id] = job
+        job.invokeOnCompletion { retryJobs.remove(source.id, job) }
+    }
+
     fun search() {
         val query = state.value.searchQuery
         val sourceFilter = state.value.sourceFilter
@@ -137,8 +193,10 @@ abstract class SearchViewModel(
         this.lastSourceFilter = sourceFilter
 
         searchJob?.cancel()
+        retryJobs.values.forEach { it.cancel() }
+        retryJobs.clear()
 
-        searchJob = viewModelScope.launch(Dispatchers.IO) {
+        searchJob = viewModelScope.launch(ioDispatcher) {
             val sources = getSelectedSources()
 
             // Reuse previous results if possible
@@ -161,27 +219,32 @@ abstract class SearchViewModel(
                         return@async
                     }
 
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, source.getFilterList())
-                        }
-
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
-                        }
+                    val result = fetchSourceResult(source, query)
+                    if (isActive) {
+                        updateItem(source, result)
                     }
                 }
             }
                 .awaitAll()
+        }
+    }
+
+    private suspend fun fetchSourceResult(source: Source, query: String): SearchItemResult {
+        return try {
+            val page = withContext(coroutineDispatcher) {
+                source.getSearchManga(1, query, source.getFilterList())
+            }
+
+            val titles = page.mangas
+                .map { it.toDomainManga(source.id) }
+                .distinctBy { it.url }
+                .let { networkToLocalManga(it) }
+
+            SearchItemResult.Success(titles)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SearchItemResult.Error(e)
         }
     }
 
@@ -204,7 +267,7 @@ abstract class SearchViewModel(
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val current = getManga.await(currentId) ?: return@launch
             state.update { it.copy(dialog = Dialog.Migrate(target, current)) }
         }
@@ -220,12 +283,54 @@ abstract class SearchViewModel(
         val searchQuery: String? = null,
         val sourceFilter: SourceFilter = SourceFilter.PinnedOnly,
         val onlyShowHasResults: Boolean = false,
+        val selectedLang: String? = null,
+        val hideInLibrary: Boolean = false,
+        val focusedSourceId: Long? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
         val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
+
+        val availableLanguages: List<String> = items.keys
+            .asSequence()
+            .map { it.lang }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+            .toList()
+
+        val visibleSourceResults: Map<Source, SearchItemResult> =
+            projectVisibleResults(applyFocusedSource = true)
+
+        val resultPartitions: SearchResultPartitions =
+            partitionSearchResults(visibleSourceResults)
+
+        val jumpStripPills: List<JumpStripPill> =
+            buildJumpStripPills(
+                entries = projectVisibleResults(applyFocusedSource = false),
+                focusedSourceId = focusedSourceId,
+            )
+
+        private fun projectVisibleResults(applyFocusedSource: Boolean): Map<Source, SearchItemResult> {
+            return buildMap {
+                for ((source, result) in items) {
+                    if (selectedLang != null && source.lang != selectedLang) continue
+                    if (applyFocusedSource && focusedSourceId != null && source.id != focusedSourceId) continue
+
+                    val projectedResult = if (hideInLibrary && result is SearchItemResult.Success) {
+                        SearchItemResult.Success(result.result.filterNot { it.favorite })
+                    } else {
+                        result
+                    }
+
+                    if (projectedResult.isVisible(onlyShowHasResults)) {
+                        put(source, projectedResult)
+                    }
+                }
+            }
+        }
     }
 
     sealed interface Dialog {
@@ -254,5 +359,100 @@ sealed interface SearchItemResult {
 
     fun isVisible(onlyShowHasResults: Boolean): Boolean {
         return !onlyShowHasResults || (this is Success && !this.isEmpty)
+    }
+}
+
+@Immutable
+data class SourceSearchEntry(
+    val source: Source,
+    val result: SearchItemResult,
+)
+
+@Immutable
+data class SearchResultPartitions(
+    val populated: List<SourceSearchEntry> = emptyList(),
+    val loading: List<SourceSearchEntry> = emptyList(),
+    val errored: List<SourceSearchEntry> = emptyList(),
+    val empty: List<SourceSearchEntry> = emptyList(),
+) {
+    val active: List<SourceSearchEntry>
+        get() = populated + loading
+}
+
+@Immutable
+sealed interface JumpStripPill {
+    val selected: Boolean
+
+    @Immutable
+    data class All(
+        override val selected: Boolean,
+    ) : JumpStripPill
+
+    @Immutable
+    data class SourcePill(
+        val source: Source,
+        val status: SourcePillStatus,
+        override val selected: Boolean,
+    ) : JumpStripPill
+}
+
+@Immutable
+sealed interface SourcePillStatus {
+    data object Loading : SourcePillStatus
+    data object Error : SourcePillStatus
+    data class Success(val count: Int) : SourcePillStatus
+}
+
+fun partitionSearchResults(results: Map<Source, SearchItemResult>): SearchResultPartitions {
+    val populated = mutableListOf<SourceSearchEntry>()
+    val loading = mutableListOf<SourceSearchEntry>()
+    val errored = mutableListOf<SourceSearchEntry>()
+    val empty = mutableListOf<SourceSearchEntry>()
+
+    for ((source, result) in results) {
+        val entry = SourceSearchEntry(source, result)
+        when (result) {
+            SearchItemResult.Loading -> loading.add(entry)
+            is SearchItemResult.Error -> errored.add(entry)
+            is SearchItemResult.Success -> {
+                if (result.isEmpty) {
+                    empty.add(entry)
+                } else {
+                    populated.add(entry)
+                }
+            }
+        }
+    }
+
+    return SearchResultPartitions(
+        populated = populated,
+        loading = loading,
+        errored = errored,
+        empty = empty,
+    )
+}
+
+fun buildJumpStripPills(
+    entries: Map<Source, SearchItemResult>,
+    focusedSourceId: Long?,
+): List<JumpStripPill> {
+    if (entries.isEmpty()) return emptyList()
+
+    return buildList(entries.size + 1) {
+        add(JumpStripPill.All(selected = focusedSourceId == null))
+        for ((source, result) in entries) {
+            val status = when (result) {
+                SearchItemResult.Loading -> SourcePillStatus.Loading
+                is SearchItemResult.Error -> SourcePillStatus.Error
+                is SearchItemResult.Success -> SourcePillStatus.Success(count = result.result.size)
+            }
+            add(
+                JumpStripPill.SourcePill(
+                    source = source,
+                    status = status,
+                    selected = focusedSourceId == source.id,
+                ),
+            )
+        }
     }
 }
