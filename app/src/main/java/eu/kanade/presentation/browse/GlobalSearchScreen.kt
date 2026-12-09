@@ -12,6 +12,7 @@ import eu.kanade.presentation.browse.components.GlobalSearchCollapsedEmptyCard
 import eu.kanade.presentation.browse.components.GlobalSearchErrorCard
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
+import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
 import eu.kanade.tachiyomi.source.Source
@@ -37,6 +38,8 @@ fun GlobalSearchScreen(
     onToggleHideInLibrary: () -> Unit = {},
     onSelectJumpItem: (Long?) -> Unit = {},
     onRetrySource: (Source) -> Unit = {},
+    onOpenSourceSheet: (Long) -> Unit = {},
+    onCloseSourceSheet: () -> Unit = {},
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -71,8 +74,22 @@ fun GlobalSearchScreen(
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
-            onClickViewAll = { source -> onSelectJumpItem(source.id) },
+            onClickViewAll = { source -> onOpenSourceSheet(source.id) },
             onRetrySource = onRetrySource,
+            onClickItem = onClickItem,
+            onLongClickItem = onLongClickItem,
+        )
+    }
+
+    val sheetEntry = state.sheetSourceEntry
+    if (sheetEntry != null && sheetEntry.result is SearchItemResult.Success) {
+        GlobalSearchSourceSheet(
+            source = sheetEntry.source,
+            items = sheetEntry.result.result,
+            hideInLibrary = state.hideInLibrary,
+            getManga = getManga,
+            onDismissRequest = onCloseSourceSheet,
+            onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
         )
@@ -209,7 +226,7 @@ private fun SourceSearchBentoSection(
     }
 }
 
-private fun formatDisplaySourceName(source: Source, fromSourceId: Long?): String {
+internal fun formatDisplaySourceName(source: Source, fromSourceId: Long?): String {
     return fromSourceId?.let {
         "▶ ${source.name}".takeIf { source.id == fromSourceId }
     } ?: source.name

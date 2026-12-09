@@ -2,8 +2,10 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import tachiyomi.domain.manga.model.Manga
@@ -22,6 +24,8 @@ fun MigrateSearchScreen(
     onToggleHideInLibrary: () -> Unit = {},
     onSelectJumpItem: (Long?) -> Unit = {},
     onRetrySource: (Source) -> Unit = {},
+    onOpenSourceSheet: (Long) -> Unit = {},
+    onCloseSourceSheet: () -> Unit = {},
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -57,8 +61,23 @@ fun MigrateSearchScreen(
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
-            onClickViewAll = { source -> onSelectJumpItem(source.id) },
+            onClickViewAll = { source -> onOpenSourceSheet(source.id) },
             onRetrySource = onRetrySource,
+            onClickItem = onClickItem,
+            onLongClickItem = onLongClickItem,
+        )
+    }
+
+    val sheetEntry = state.sheetSourceEntry
+    if (sheetEntry != null && sheetEntry.result is SearchItemResult.Success) {
+        GlobalSearchSourceSheet(
+            source = sheetEntry.source,
+            displayTitle = formatDisplaySourceName(sheetEntry.source, fromSourceId),
+            items = sheetEntry.result.result,
+            hideInLibrary = state.hideInLibrary,
+            getManga = getManga,
+            onDismissRequest = onCloseSourceSheet,
+            onClickSource = onClickSource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
         )

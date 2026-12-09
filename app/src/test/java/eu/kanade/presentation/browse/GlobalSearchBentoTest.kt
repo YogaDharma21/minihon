@@ -3,6 +3,7 @@ package eu.kanade.presentation.browse
 import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
+import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatLanguageFilterCode
 import eu.kanade.presentation.browse.components.formatSourceMonogram
@@ -188,5 +189,24 @@ class GlobalSearchBentoTest {
         formatSourceMonogram("▶ Comic Park") shouldBe "CP"
         formatSourceMonogram("X") shouldBe "X"
         formatSourceMonogram("   ") shouldBe "?"
+    }
+
+    @Test
+    fun `filterSourceSheetItems handles blank queries, trimming, case-insensitive matching, and empty matches`() {
+        val items = listOf(
+            createManga(1L).copy(title = "One Piece"),
+            createManga(2L).copy(title = "ONE PIECE: Stampede"),
+            createManga(3L).copy(title = "Vagabond"),
+            createManga(4L).copy(title = "Chainsaw Man"),
+        )
+
+        filterSourceSheetItems(items, "") shouldContainExactly items
+        filterSourceSheetItems(items, "   \t ") shouldContainExactly items
+
+        filterSourceSheetItems(items, "one piece").map { it.id } shouldContainExactly listOf(1L, 2L)
+        filterSourceSheetItems(items, "  vAgA  ").map { it.id } shouldContainExactly listOf(3L)
+
+        filterSourceSheetItems(items, "Berserk") shouldBe emptyList()
+        filterSourceSheetItems(emptyList(), "one") shouldBe emptyList()
     }
 }

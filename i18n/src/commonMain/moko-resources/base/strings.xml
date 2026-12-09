@@ -783,6 +783,7 @@
     <string name="global_search_source_failed">%1$s failed</string>
     <string name="global_search_empty_sources_list">List</string>
     <string name="global_search_empty_sources_hide">Hide</string>
+    <string name="global_search_sheet_filter_hint">Filter within %1$s…</string>
     <string name="local_source_help_guide">Local source guide</string>
     <string name="chapter_not_found">Chapter not found</string>
     <string name="local_invalid_format">Invalid chapter format</string>

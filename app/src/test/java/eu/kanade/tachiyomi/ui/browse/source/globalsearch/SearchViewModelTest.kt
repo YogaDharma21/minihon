@@ -524,4 +524,56 @@ class SearchViewModelTest {
         completed.searchQuery shouldBe "Vagabond"
         completed.items.keys.map { it.id } shouldContainExactly listOf(10L, 20L)
     }
+
+    @Test
+    fun `sheetSourceId tracks live visible results and resets on clear or new search`() = runTest(testDispatcher) {
+        val enSource = FakeSource(id = 10L, name = "EnSource", lang = "en")
+        val jaSource = FakeSource(id = 20L, name = "JaSource", lang = "ja")
+        val libManga = createManga(id = 1L, sourceId = 10L, title = "InLib", favorite = true)
+        val freshManga = createManga(id = 2L, sourceId = 10L, title = "Fresh", favorite = false)
+        val jaManga = createManga(id = 3L, sourceId = 20L, title = "JaTitle", favorite = false)
+
+        coEvery { sourceManager.getAll() } returns listOf(enSource, jaSource)
+
+        val vm = createTestViewModel(
+            initialState = SearchViewModel.State(
+                searchQuery = "query",
+                items = linkedMapOf(
+                    enSource to SearchItemResult.Success(listOf(libManga, freshManga)),
+                    jaSource to SearchItemResult.Success(listOf(jaManga)),
+                ),
+            ),
+        )
+
+        vm.openSourceSheet(enSource.id)
+        vm.state.value.sheetSourceId shouldBe enSource.id
+        (vm.state.value.sheetSourceEntry?.result as? SearchItemResult.Success)?.result shouldContainExactly listOf(
+            libManga,
+            freshManga,
+        )
+
+        // Live hideInLibrary update reflects inside sheetSourceEntry
+        vm.toggleHideInLibrary()
+        (vm.state.value.sheetSourceEntry?.result as? SearchItemResult.Success)?.result shouldContainExactly listOf(
+            freshManga,
+        )
+
+        // Cycling to language without sheet source resets sheetSourceId
+        vm.cycleLanguageFilter() // "en"
+        vm.state.value.sheetSourceId shouldBe enSource.id
+        vm.cycleLanguageFilter() // "ja"
+        vm.state.value.sheetSourceId shouldBe null
+
+        // Clearing search query resets sheetSourceId
+        vm.openSourceSheet(jaSource.id)
+        vm.updateSearchQuery("   ")
+        vm.state.value.sheetSourceId shouldBe null
+
+        // Re-running search resets sheetSourceId
+        vm.updateSearchQuery("new query")
+        vm.openSourceSheet(enSource.id)
+        vm.search()
+        advanceUntilIdle()
+        vm.state.value.sheetSourceId shouldBe null
+    }
 }

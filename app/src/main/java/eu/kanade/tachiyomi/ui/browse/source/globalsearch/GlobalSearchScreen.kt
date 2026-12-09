@@ -65,6 +65,8 @@ class GlobalSearchScreen(
                 onToggleHideInLibrary = viewModel::toggleHideInLibrary,
                 onSelectJumpItem = viewModel::selectFocusedSource,
                 onRetrySource = viewModel::retrySource,
+                onOpenSourceSheet = viewModel::openSourceSheet,
+                onCloseSourceSheet = viewModel::closeSourceSheet,
                 onClickSource = {
                     navigator.push(BrowseSourceScreen(it.id, state.searchQuery))
                 },

@@ -120,6 +120,7 @@ fun GlobalSearchCardRow(
                 isFavorite = title.favorite,
                 onClick = { onClick(title) },
                 onLongClick = { onLongClick(title) },
+                modifier = Modifier.width(CarouselCardWidth),
             )
         }
 
@@ -136,12 +137,13 @@ fun GlobalSearchCardRow(
 }
 
 @Composable
-private fun BentoSearchMangaCard(
+internal fun BentoSearchMangaCard(
     title: String,
     cover: MangaCoverModel,
     isFavorite: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val borderColor = if (isFavorite) {
         MaterialTheme.colorScheme.emerald
@@ -150,8 +152,7 @@ private fun BentoSearchMangaCard(
     }
 
     Surface(
-        modifier = Modifier
-            .width(CarouselCardWidth)
+        modifier = modifier
             .clip(CarouselCardShape)
             .combinedClickable(
                 onClick = onClick,

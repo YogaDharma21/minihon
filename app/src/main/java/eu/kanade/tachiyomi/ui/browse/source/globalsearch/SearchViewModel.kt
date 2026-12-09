@@ -121,7 +121,12 @@ abstract class SearchViewModel(
     }
 
     fun updateSearchQuery(query: String?) {
-        state.update { it.copy(searchQuery = query) }
+        state.update { current ->
+            current.copy(
+                searchQuery = query,
+                sheetSourceId = if (query.isNullOrBlank()) null else current.sheetSourceId,
+            )
+        }
     }
 
     fun setSourceFilter(filter: SourceFilter) {
@@ -141,9 +146,13 @@ abstract class SearchViewModel(
             val focusedStillVisible = current.focusedSourceId == null ||
                 nextLang == null ||
                 current.items.keys.any { it.id == current.focusedSourceId && it.lang == nextLang }
+            val sheetStillVisible = current.sheetSourceId == null ||
+                nextLang == null ||
+                current.items.keys.any { it.id == current.sheetSourceId && it.lang == nextLang }
             current.copy(
                 selectedLang = nextLang,
                 focusedSourceId = if (focusedStillVisible) current.focusedSourceId else null,
+                sheetSourceId = if (sheetStillVisible) current.sheetSourceId else null,
             )
         }
     }
@@ -159,8 +168,19 @@ abstract class SearchViewModel(
             } else {
                 sourceId
             }
-            current.copy(focusedSourceId = nextSourceId)
+            current.copy(
+                focusedSourceId = nextSourceId,
+                sheetSourceId = null,
+            )
         }
+    }
+
+    fun openSourceSheet(sourceId: Long) {
+        state.update { it.copy(sheetSourceId = sourceId) }
+    }
+
+    fun closeSourceSheet() {
+        state.update { it.copy(sheetSourceId = null) }
     }
 
     fun retrySource(source: Source) {
@@ -195,6 +215,7 @@ abstract class SearchViewModel(
         searchJob?.cancel()
         retryJobs.values.forEach { it.cancel() }
         retryJobs.clear()
+        state.update { it.copy(sheetSourceId = null) }
 
         searchJob = viewModelScope.launch(ioDispatcher) {
             val sources = getSelectedSources()
@@ -286,6 +307,7 @@ abstract class SearchViewModel(
         val selectedLang: String? = null,
         val hideInLibrary: Boolean = false,
         val focusedSourceId: Long? = null,
+        val sheetSourceId: Long? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
         val dialog: Dialog? = null,
     ) {
@@ -312,6 +334,14 @@ abstract class SearchViewModel(
                 entries = projectVisibleResults(applyFocusedSource = false),
                 focusedSourceId = focusedSourceId,
             )
+
+        val sheetSourceEntry: SourceSearchEntry? = sheetSourceId?.let { id ->
+            visibleSourceResults.entries
+                .firstOrNull { (source, result) ->
+                    source.id == id && result is SearchItemResult.Success
+                }
+                ?.let { (source, result) -> SourceSearchEntry(source, result) }
+        }
 
         private fun projectVisibleResults(applyFocusedSource: Boolean): Map<Source, SearchItemResult> {
             return buildMap {

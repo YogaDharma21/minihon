@@ -128,78 +128,12 @@ fun GlobalSearchResultItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(
-                    modifier = Modifier.size(MonogramTileSize),
-                    shape = MonogramTileShape,
-                    color = BentoCardDefaults.IconWellColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = formatSourceMonogram(title),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PrimaryTextColor,
-                            ),
-                        )
-                    }
-                }
-
-                Column(
+                SourceHeaderIdentity(
+                    title = title,
+                    langCode = langCode,
+                    countText = countText,
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(
-                            text = title,
-                            modifier = Modifier.weight(1f, fill = false),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PrimaryTextColor,
-                            ),
-                        )
-                        if (langCode.isNotBlank()) {
-                            Surface(
-                                shape = LangBadgeShape,
-                                color = MaterialTheme.colorScheme.surfaceInset,
-                            ) {
-                                Text(
-                                    text = langCode.uppercase(Locale.ROOT),
-                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = countText,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp,
-                            color = SecondaryTextColor,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                }
+                )
 
                 Surface(
                     onClick = if (showViewAll) onClickViewAll else onClickSource,
@@ -228,6 +162,93 @@ fun GlobalSearchResultItem(
             Spacer(modifier = Modifier.height(10.dp))
 
             content()
+        }
+    }
+}
+
+@Composable
+internal fun SourceHeaderIdentity(
+    title: String,
+    langCode: String,
+    countText: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Surface(
+            modifier = Modifier.size(MonogramTileSize),
+            shape = MonogramTileShape,
+            color = BentoCardDefaults.IconWellColor,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = formatSourceMonogram(title),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryTextColor,
+                    ),
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f, fill = false),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PrimaryTextColor,
+                    ),
+                )
+                if (langCode.isNotBlank()) {
+                    Surface(
+                        shape = LangBadgeShape,
+                        color = MaterialTheme.colorScheme.surfaceInset,
+                    ) {
+                        Text(
+                            text = langCode.uppercase(Locale.ROOT),
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                            maxLines = 1,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = countText,
+                maxLines = 1,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    color = SecondaryTextColor,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
         }
     }
 }
