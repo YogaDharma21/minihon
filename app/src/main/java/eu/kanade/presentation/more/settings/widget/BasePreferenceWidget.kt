@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
@@ -39,6 +40,7 @@ import kotlin.time.Duration.Companion.seconds
 internal fun BasePreferenceWidget(
     modifier: Modifier = Modifier,
     title: String? = null,
+    titleMaxLines: Int = 2,
     subcomponent: @Composable (ColumnScope.() -> Unit)? = null,
     icon: @Composable (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
@@ -48,6 +50,7 @@ internal fun BasePreferenceWidget(
     val contentAlpha = if (enabled) 1f else DisabledAlpha
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    val textStartPadding = resolvePreferenceTextStartPadding(hasIcon = icon != null)
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
@@ -59,7 +62,7 @@ internal fun BasePreferenceWidget(
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .padding(start = PrefsHorizontalPadding, end = 8.dp)
+                    .padding(start = PreferenceIconStartPadding, end = PreferenceIconTextGap)
                     .alpha(contentAlpha),
                 content = { icon() },
             )
@@ -72,10 +75,10 @@ internal fun BasePreferenceWidget(
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
-                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                    modifier = Modifier.padding(start = textStartPadding, end = PrefsHorizontalPadding),
                     text = title,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
+                    maxLines = titleMaxLines,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = TitleFontSize,
                 )
@@ -91,6 +94,10 @@ internal fun BasePreferenceWidget(
     }
 }
 
+internal fun resolvePreferenceTextStartPadding(hasIcon: Boolean): Dp {
+    return if (hasIcon) 0.dp else PrefsHorizontalPadding
+}
+
 @Composable
 internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier {
     var highlightFlag by remember { mutableStateOf(false) }
@@ -103,7 +110,7 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier {
     }
     val highlight by animateColorAsState(
         targetValue = if (highlightFlag) {
-            MaterialTheme.colorScheme.surfaceTint.copy(alpha = .12f)
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
         } else {
             Color.Transparent
         },
@@ -127,6 +134,8 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier {
 
 internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
-internal val PrefsVerticalPadding = 16.dp
+internal val PrefsVerticalPadding = 12.dp
+internal val PreferenceIconStartPadding = 14.dp
+internal val PreferenceIconTextGap = 12.dp
 internal val TitleFontSize = 16.sp
 internal val DisabledAlpha = 0.38f

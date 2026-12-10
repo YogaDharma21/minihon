@@ -1,6 +1,7 @@
 package eu.kanade.presentation.download
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableState
@@ -12,10 +13,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,8 +44,11 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.MenuDivider
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -51,7 +56,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.DeleteSweep
 import mihon.icons.materialsymbols.rounded.DragHandle
+import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
+import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.MoreVert
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
@@ -313,7 +324,11 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
 
     Surface(
-        modifier = modifier,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
         color = listItemContainerColor(isDragging),
         shadowElevation = listItemElevation(isDragging),
     ) {
@@ -404,10 +419,21 @@ private fun DownloadQueueItemMenu(
                 contentDescription = stringResource(MR.strings.action_menu),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = closeMenu,
+            offset = DpOffset(0.dp, 4.dp),
+        ) {
             if (canMoveToTop) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_top)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.ArrowUpward,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     onClick = {
                         closeMenu()
                         onMove(true)
@@ -416,6 +442,13 @@ private fun DownloadQueueItemMenu(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_move_to_top_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.KeyboardArrowUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onMoveSeries(true)
@@ -424,6 +457,13 @@ private fun DownloadQueueItemMenu(
             if (canMoveToBottom) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_bottom)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     onClick = {
                         closeMenu()
                         onMove(false)
@@ -432,24 +472,48 @@ private fun DownloadQueueItemMenu(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_move_to_bottom_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onMoveSeries(false)
                 },
             )
+            MenuDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_cancel)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onCancel()
                 },
+                isDestructive = true,
             )
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.cancel_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.DeleteSweep,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onCancelSeries()
                 },
+                isDestructive = true,
             )
         }
     }

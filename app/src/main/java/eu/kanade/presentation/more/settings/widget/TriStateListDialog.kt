@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +29,7 @@ import mihon.icons.materialsymbols.roundedfilled.CheckBox
 import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 
 private enum class State {
     CHECKED,
@@ -61,14 +61,15 @@ fun <T> TriStateListDialog(
     }
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = PreferenceDialogDefaults.shape,
+        containerColor = PreferenceDialogDefaults.containerColor,
+        titleContentColor = PreferenceDialogDefaults.titleContentColor,
+        textContentColor = PreferenceDialogDefaults.textContentColor,
         title = { Text(text = title) },
         text = {
             Column {
                 if (message != null) {
-                    Text(
-                        text = message,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
+                    PreferenceDialogMessage(message)
                 }
 
                 Box {
@@ -98,7 +99,7 @@ fun <T> TriStateListDialog(
                                         State.INVERSED -> MaterialSymbols.RoundedFilled.DisabledByDefault
                                     },
                                     tint = if (state == State.UNCHECKED) {
-                                        LocalContentColor.current
+                                        MaterialTheme.colorScheme.onSurfaceVariant
                                     } else {
                                         MaterialTheme.colorScheme.primary
                                     },
@@ -110,23 +111,40 @@ fun <T> TriStateListDialog(
                                         },
                                     ),
                                 )
-                                Text(text = itemLabel(item))
+                                Text(
+                                    text = itemLabel(item),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
                             }
                         }
                     }
 
-                    if (listState.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-                    if (listState.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
+                    if (listState.canScrollBackward) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.borderHairline,
+                            modifier = Modifier.align(Alignment.TopCenter),
+                        )
+                    }
+                    if (listState.canScrollForward) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.borderHairline,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                        )
+                    }
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(
+                onClick = onDismissRequest,
+                colors = PreferenceDialogDefaults.dismissButtonColors(),
+            ) {
                 Text(text = stringResource(MR.strings.action_cancel))
             }
         },
         confirmButton = {
             TextButton(
+                colors = PreferenceDialogDefaults.confirmButtonColors(),
                 onClick = {
                     val included = items.mapIndexedNotNull { index, category ->
                         if (selected[index] == State.CHECKED) category else null

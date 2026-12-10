@@ -11,6 +11,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.extension.interactor.GetExtensionLanguages
 import eu.kanade.domain.source.interactor.ToggleLanguage
 import eu.kanade.domain.source.service.SourcePreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,7 +36,7 @@ class ExtensionFilterViewModel(
     private val toggleLanguage: ToggleLanguage,
 ) : ViewModel() {
 
-    private val _events: Channel<ExtensionFilterEvent> = Channel()
+    private val _events: Channel<ExtensionFilterEvent> = Channel(Channel.UNLIMITED)
     val events: Flow<ExtensionFilterEvent> = _events.receiveAsFlow()
 
     val state: StateFlow<ExtensionFilterState> = combine(
@@ -47,15 +48,24 @@ class ExtensionFilterViewModel(
             enabledLanguages = enabledLanguages,
         )
     }
-        .catch { throwable ->
+        .catch<ExtensionFilterState> { throwable ->
+            if (throwable is CancellationException) throw throwable
             logcat(LogPriority.ERROR, throwable)
             _events.send(ExtensionFilterEvent.FailedFetchingLanguages)
+            emit(ExtensionFilterState.Error)
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ExtensionFilterState.Loading)
 
     fun toggle(language: String) {
         toggleLanguage.await(language)
+    }
+
+    fun keepEnglishOnly() {
+        val currentState = state.value as? ExtensionFilterState.Success ?: return
+        if ("en" in currentState.languages) {
+            preferences.enabledLanguages.set(setOf("en"))
+        }
     }
 }
 
@@ -67,6 +77,9 @@ sealed interface ExtensionFilterState {
 
     @Immutable
     data object Loading : ExtensionFilterState
+
+    @Immutable
+    data object Error : ExtensionFilterState
 
     @Immutable
     data class Success(

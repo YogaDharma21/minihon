@@ -67,6 +67,7 @@ import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.OrientationSelectDialog
+import eu.kanade.presentation.reader.ReaderChapterListSheet
 import eu.kanade.presentation.reader.ReaderContentOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlay
 import eu.kanade.presentation.reader.ReaderNavigationOverlayState
@@ -103,6 +104,7 @@ import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -153,6 +155,7 @@ class ReaderActivity : BaseActivity() {
     private val windowInsetsController by lazy { WindowInsetsControllerCompat(window, window.decorView) }
 
     private var isLoadingViewer by mutableStateOf(false)
+    private var chapterLoadJob: Job? = null
 
     /**
      * Viewer used to display the pages (pager, webtoon, ...).
@@ -317,6 +320,27 @@ class ReaderActivity : BaseActivity() {
                         onSetAsCover = viewModel::setAsCover,
                         onShare = viewModel::shareImage,
                         onSave = viewModel::saveImage,
+                    )
+                }
+                is ReaderViewModel.Dialog.ChapterList -> {
+                    ReaderChapterListSheet(
+                        chapters = viewModel.getChapters(),
+                        currentChapterId = state.currentChapter?.chapter?.id,
+                        pages = state.currentChapter?.pages ?: emptyList(),
+                        currentPageIndex = (state.currentPage - 1).coerceAtLeast(0),
+                        onDismissRequest = onDismissRequest,
+                        onChapterClicked = { chapter ->
+                            onDismissRequest()
+                            loadChapter(chapter)
+                        },
+                        onPageClicked = { pageIndex ->
+                            onDismissRequest()
+                            moveToPageIndex(pageIndex)
+                        },
+                        onToggleBookmark = { chapter ->
+                            viewModel.toggleChapterBookmark(chapter)
+                        },
+                        onSelectChapterForPreview = ::loadChapter,
                     )
                 }
                 null -> {}
@@ -544,11 +568,6 @@ class ReaderActivity : BaseActivity() {
         val isHttpSource = state.source is HttpSource
         val readingMode = ReadingMode.fromPreference(viewModel.getMangaReadingMode())
 
-        val cropBorderPaged by readerPreferences.cropBorders.collectAsState()
-        val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
-        val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
-        val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
-
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
         val verticalNavigator = verticalNavigatorModes.contains(readingMode)
         val verticalNavigatorOnLeft by readerPreferences.verticalNavigatorOnLeft.collectAsState()
@@ -560,7 +579,8 @@ class ReaderActivity : BaseActivity() {
             mangaTitle = state.manga?.title,
             chapterTitle = state.currentChapter?.chapter?.name,
             navigateUp = onBackPressedDispatcher::onBackPressed,
-            onClickTopAppBar = ::openMangaScreen,
+            onClickTopAppBar = viewModel::openChapterListDialog,
+            onClickChapterList = viewModel::openChapterListDialog,
             bookmarked = state.bookmarked,
             onToggleBookmarked = viewModel::toggleChapterBookmark,
             onOpenInWebView = ::openChapterInWebView.takeIf { isHttpSource },
@@ -595,20 +615,6 @@ class ReaderActivity : BaseActivity() {
                 isScrollingThroughPages = false
             },
 
-            readingMode = ReadingMode.fromPreference(
-                viewModel.getMangaReadingMode(resolveDefault = false),
-            ),
-            onClickReadingMode = viewModel::openReadingModeSelectDialog,
-            orientation = ReaderOrientation.fromPreference(
-                viewModel.getMangaOrientation(resolveDefault = false),
-            ),
-            onClickOrientation = viewModel::openOrientationModeSelectDialog,
-            cropEnabled = cropEnabled,
-            onClickCropBorder = {
-                val enabled = viewModel.toggleCropBorders()
-                menuToggleToast?.cancel()
-                menuToggleToast = toast(if (enabled) MR.strings.on else MR.strings.off)
-            },
             onClickSettings = viewModel::openSettingsDialog,
         )
     }
@@ -727,15 +733,21 @@ class ReaderActivity : BaseActivity() {
         viewer.moveToPage(page)
     }
 
+    private fun launchChapterLoad(load: suspend () -> Boolean) {
+        chapterLoadJob?.cancel()
+        chapterLoadJob = lifecycleScope.launch {
+            if (load()) {
+                moveToPageIndex(0)
+            }
+        }
+    }
+
     /**
      * Tells the presenter to load the next chapter and mark it as active. The progress dialog
      * should be automatically shown.
      */
     private fun loadNextChapter() {
-        lifecycleScope.launch {
-            viewModel.loadNextChapter()
-            moveToPageIndex(0)
-        }
+        launchChapterLoad(viewModel::loadNextChapter)
     }
 
     /**
@@ -743,10 +755,11 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadPreviousChapter() {
-        lifecycleScope.launch {
-            viewModel.loadPreviousChapter()
-            moveToPageIndex(0)
-        }
+        launchChapterLoad(viewModel::loadPreviousChapter)
+    }
+
+    private fun loadChapter(chapter: ReaderChapter) {
+        launchChapterLoad { viewModel.loadChapter(chapter) }
     }
 
     /**

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mihon</string>
+    <string name="app_name" translatable="false">Minihon</string>
 
     <!-- Generic strings -->
     <string name="on">On</string>
@@ -28,6 +28,7 @@
     <string name="label_recent_updates">Updates</string>
     <string name="label_upcoming">Upcoming</string>
     <string name="label_recent_manga">History</string>
+    <string name="label_activity">Activity</string>
     <string name="label_sources">Sources</string>
     <string name="label_backup">Backup and restore</string>
     <string name="label_data_storage">Data and storage</string>
@@ -163,6 +164,7 @@
     <string name="action_start_downloading_now">Start downloading now</string>
     <string name="action_not_now">Not now</string>
     <string name="action_add_anyway">Add anyway</string>
+    <string name="action_clear_filters">Clear filters</string>
 
     <!-- Operations -->
     <string name="loading">Loading…</string>
@@ -198,6 +200,12 @@
     <string name="onboarding_guides_returning_user">Reinstalling %s?</string>
 
     <!-- Preferences -->
+      <!-- Sections -->
+    <string name="pref_section_quick_access">Quick access</string>
+    <string name="pref_section_core">Core</string>
+    <string name="pref_section_services_sources">Services &amp; Sources</string>
+    <string name="pref_section_system">System</string>
+    <string name="pref_section_resources">Resources</string>
       <!-- Subsections -->
     <string name="pref_category_general">General</string>
     <string name="pref_category_appearance">Appearance</string>
@@ -208,6 +216,10 @@
     <string name="pref_category_advanced">Advanced</string>
     <string name="pref_category_about">About</string>
 
+    <string name="pref_download_queue_idle">No downloads in queue</string>
+    <string name="pref_download_queue_paused_summary">Paused, %1$s</string>
+    <string name="pref_categories_summary">Organize library entries</string>
+    <string name="pref_stats_summary">Reading time, library metrics</string>
     <string name="pref_appearance_summary">Theme, date &amp; time format</string>
     <string name="pref_library_summary">Categories, global update, chapter swipe</string>
     <string name="pref_reader_summary">Reading mode, display, navigation</string>
@@ -290,6 +302,11 @@
     <string name="update_48hour">Every 2 days</string>
     <string name="update_72hour">Every 3 days</string>
     <string name="update_weekly">Weekly</string>
+    <string name="pref_library_update_time">Update time</string>
+    <string name="update_time_flexible">Flexible</string>
+    <string name="update_time_next_run">%1$s (Next: %2$s)</string>
+    <string name="update_time_switch_to_input">Switch to text input</string>
+    <string name="update_time_switch_to_picker">Switch to clock picker</string>
     <string name="pref_library_update_restriction">Automatic updates device restrictions</string>
     <string name="connected_to_wifi">Only on Wi-Fi</string>
     <string name="network_not_metered">Only on unmetered network</string>
@@ -395,6 +412,25 @@
     <string name="extensionStoresScreen.addStoreDeeplink.bodyText">Do you wish to add the extension store below?</string>
     <string name="extensionStoresScreen.deleteStore.title">Remove extension store</string>
     <string name="extensionStoresScreen.deleteStore.body">Do you wish to remove the extension store \"%1$s\" (%2$s)?</string>
+    <string name="extension_stores_configured_header">Configured repositories</string>
+    <string name="extension_stores_badge_verified">Verified</string>
+    <string name="extension_stores_badge_legacy">Legacy</string>
+    <string name="extension_stores_badge_unverified">Unverified</string>
+    <string name="extension_stores_copy_url">Copy URL</string>
+    <string name="extension_stores_discord">Discord</string>
+    <string name="extension_stores_add_desc">Paste a repository index.min.json URL to subscribe to extensions.</string>
+    <string name="extension_stores_valid_url">Valid index URL</string>
+    <string name="extension_stores_empty_hint">Tap Add in the top bar to register an index URL.</string>
+
+    <!-- Extension Filter Screen -->
+    <string name="extension_filter_title">Extension languages</string>
+    <string name="extension_filter_enabled_count">%1$d enabled</string>
+    <string name="extension_filter_search_hint">Filter %1$d extension languages…</string>
+    <string name="extension_filter_popular_count">Popular (%1$d)</string>
+    <string name="extension_filter_enabled_header">Enabled</string>
+    <string name="extension_filter_all_header">All languages</string>
+    <string name="extension_filter_keep_english">Keep English only</string>
+    <string name="extension_filter_no_matches">No matching languages.</string>
 
       <!-- Reader section -->
     <string name="pref_fullscreen">Fullscreen</string>
@@ -703,6 +739,15 @@
     <string name="licenses">Open source licenses</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="check_for_updates">Check for updates</string>
+    <string name="about_updates_label">Updates</string>
+    <string name="about_tap_to_check">Tap to check</string>
+    <string name="about_checking_updates">Checking…</string>
+    <string name="about_up_to_date">Up to date</string>
+    <string name="about_update_check_failed">Check failed</string>
+    <string name="about_os_unsupported">OS unsupported</string>
+    <string name="about_diagnostics_label">Diagnostics</string>
+    <string name="about_copy_debug_info">Copy debug info</string>
+    <string name="about_copied_debug_info">Copied info</string>
 
     <!-- ACRA -->
 
@@ -750,6 +795,15 @@
     <string name="popular">Popular</string>
     <string name="browse">Browse</string>
     <string name="has_results">Has results</string>
+    <string name="hide_in_library">Hide in library</string>
+    <string name="global_search_lang_filter">Lang: %1$s</string>
+    <string name="global_search_searching">Searching...</string>
+    <string name="global_search_all_count">All %1$d</string>
+    <string name="global_search_view_all_count">View all %1$d</string>
+    <string name="global_search_source_failed">%1$s failed</string>
+    <string name="global_search_empty_sources_list">List</string>
+    <string name="global_search_empty_sources_hide">Hide</string>
+    <string name="global_search_sheet_filter_hint">Filter within %1$s…</string>
     <string name="local_source_help_guide">Local source guide</string>
     <string name="chapter_not_found">Chapter not found</string>
     <string name="local_invalid_format">Invalid chapter format</string>
@@ -762,6 +816,7 @@
     <string name="unknown_author">Unknown author</string>
     <string name="author">Author</string>
     <string name="artist">Artist</string>
+    <string name="year">Year</string>
     <!-- reserved for #6163 -->
     <string name="licensed">Licensed</string>
     <string name="publishing_finished">Publishing finished</string>
@@ -915,6 +970,14 @@
 
     <!-- Source Filter Screen -->
     <string name="source_filter_empty_screen">No installed source found</string>
+    <string name="sources_filter_title">Filter sources</string>
+    <string name="sources_visible_count">%1$d visible</string>
+    <string name="sources_filter_search_hint">Filter %1$d languages or sources…</string>
+    <string name="sources_filter_inactive_header">Inactive languages</string>
+    <string name="sources_filter_all_count">All (%1$d)</string>
+    <string name="sources_filter_enabled_count">Enabled (%1$d)</string>
+    <string name="sources_filter_disabled_count">Disabled (%1$d)</string>
+    <string name="sources_filter_no_matches">No matching languages or sources.</string>
 
     <!-- Source migration screen -->
     <string name="migration_help_guide">Source migration guide</string>
@@ -925,6 +988,11 @@
     <string name="copy">Copy</string>
     <string name="empty_screen">Well, this is awkward</string>
     <string name="not_installed">Not installed</string>
+    <string name="migrate_search_hint">Filter library sources…</string>
+    <string name="migrate_sort_name">Name</string>
+    <string name="migrate_sort_count">Title count</string>
+    <string name="migrate_select_source_count">Select source</string>
+    <string name="migrate_filter_no_matches">No library sources match.</string>
 
     <!-- Crash screen -->
     <string name="crash_screen_title">Whoops!</string>
@@ -948,6 +1016,30 @@
     <string name="hour_short">%dh</string>
     <string name="minute_short">%dm</string>
     <string name="seconds_short">%ds</string>
+    <string name="stats_timeframe_7d">7D</string>
+    <string name="stats_timeframe_30d">30D</string>
+    <string name="stats_streak">Streak</string>
+    <string name="stats_daily_avg">Daily avg</string>
+    <string name="stats_heatmap_last_12_weeks">Last 12 weeks</string>
+    <string name="stats_heatmap_less">Less</string>
+    <string name="stats_heatmap_more">More</string>
+    <string name="stats_heatmap_day_readout">%1$s · %2$s · %3$s</string>
+    <string name="stats_heatmap_day_empty">%1$s · No reading</string>
+    <string name="stats_heatmap_tap_hint">Tap a day for details</string>
+    <string name="stats_chapters_backlog">Chapters &amp; backlog</string>
+    <string name="stats_completion_percent">%1$d%% complete</string>
+    <string name="stats_estimated_backlog">Est. backlog</string>
+    <string name="stats_total_count">%1$d total</string>
+    <string name="stats_library_health">Library health</string>
+    <string name="stats_top_sources">Top sources</string>
+    <string name="stats_unstarted">Unstarted</string>
+    <string name="stats_top_genres">Top genres</string>
+    <string name="stats_most_read_titles">Most-read titles</string>
+    <string name="stats_score_distribution">Score distribution</string>
+    <string name="stats_no_trackers_logged_in">No trackers logged in</string>
+    <string name="stats_no_scored_entries">No scored entries yet</string>
+    <string name="stats_empty_title">No statistics yet</string>
+    <string name="stats_empty_subtitle">Add entries to your library or start reading to see your statistics.</string>
 
     <!-- Downloads activity and service -->
     <string name="download_insufficient_space">Couldn\'t download chapters due to low storage space</string>

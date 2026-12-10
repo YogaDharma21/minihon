@@ -107,6 +107,40 @@ track_dupes AS (
     AND T1.remote_id != 0
     AND T1.manga_id != T2.manga_id
     WHERE T1.manga_id = :id
+),
+candidate_manga AS (
+    SELECT
+        M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
+        M.remote_description, M.remote_genre, M.remote_status, M.remote_cover,
+        M.remote_update_strategy, M.remote_memo, M.user_favorite_at, M.user_notes,
+        M.user_reader_flags, M.user_chapter_flags, M.state_chapter_last_update,
+        M.state_chapter_next_update, M.state_chapter_fetch_interval,
+        M.state_cover_last_modified, M.state_initialized
+    FROM manga M
+    WHERE M.user_favorite_at IS NOT NULL
+    AND M.id != :id
+    -- A blank title would match every title
+    AND (
+        (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
+        OR M.id IN (SELECT manga_id FROM track_dupes)
+    )
+),
+logical_chapters AS (
+    SELECT manga_id, count(*) AS chapter_count
+    FROM (
+        SELECT C.manga_id
+        FROM chapter C
+        LEFT JOIN excluded_scanlator ES
+        ON C.manga_id = ES.manga_id
+        AND C.remote_scanlator = ES.scanlator
+        WHERE ES.scanlator IS NULL
+        AND C.manga_id IN (SELECT id FROM candidate_manga)
+        GROUP BY
+            C.manga_id,
+            CASE WHEN C.remote_chapter_number > 0.0 THEN 1 ELSE 0 END,
+            CASE WHEN C.remote_chapter_number > 0.0 THEN C.remote_chapter_number ELSE C.id END
+    )
+    GROUP BY manga_id
 )
 SELECT
     M.id, M.source_id, M.remote_url, M.remote_title, M.remote_author, M.remote_artist,
@@ -115,23 +149,10 @@ SELECT
     M.user_reader_flags, M.user_chapter_flags, M.state_chapter_last_update,
     M.state_chapter_next_update, M.state_chapter_fetch_interval,
     M.state_cover_last_modified, M.state_initialized,
-    (
-        SELECT count(*)
-        FROM chapter C
-        LEFT JOIN excluded_scanlator ES
-        ON C.manga_id = ES.manga_id
-        AND C.remote_scanlator = ES.scanlator
-        WHERE C.manga_id = M.id
-        AND ES.scanlator IS NULL
-    ) AS chapter_count
-FROM manga M
-WHERE M.user_favorite_at IS NOT NULL
-AND M.id != :id
--- A blank title would match every title
-AND (
-    (trim(:remoteTitle) != '' AND lower(M.remote_title) LIKE '%' || lower(:remoteTitle) || '%')
-    OR M.id IN (SELECT manga_id FROM track_dupes)
-);
+    coalesce(LC.chapter_count, 0) AS chapter_count
+FROM candidate_manga M
+LEFT JOIN logical_chapters LC
+ON LC.manga_id = M.id;
 
 getUpcomingManga:
 SELECT

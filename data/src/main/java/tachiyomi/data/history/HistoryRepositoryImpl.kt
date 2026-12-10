@@ -15,6 +15,7 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadingPulseEntry
 import tachiyomi.domain.history.repository.HistoryRepository
 
 @Inject
@@ -40,6 +41,12 @@ class HistoryRepositoryImpl(
         return database.historyQueries
             .getReadDuration()
             .awaitAsOne()
+    }
+
+    override suspend fun getReadingPulseEntries(): List<ReadingPulseEntry> {
+        return database.historyQueries
+            .getReadingPulseEntries(HistoryMapper::mapReadingPulseEntry)
+            .awaitAsList()
     }
 
     override suspend fun getHistoryByMangaId(mangaId: Long): List<History> {
