@@ -146,4 +146,14 @@
         <item quantity="one">%1$d tracked across %2$d service</item>
         <item quantity="other">%1$d tracked across %2$d services</item>
     </plurals>
+
+    <!-- Global search -->
+    <plurals name="global_search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="global_search_empty_sources_summary">
+        <item quantity="one">%1$d source returned 0 hits</item>
+        <item quantity="other">%1$d sources returned 0 hits</item>
+    </plurals>
 </resources>
