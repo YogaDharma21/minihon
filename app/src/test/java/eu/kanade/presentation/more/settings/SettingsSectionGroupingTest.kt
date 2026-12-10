@@ -1,5 +1,8 @@
 package eu.kanade.presentation.more.settings
 
+import androidx.compose.ui.graphics.Color
+import eu.kanade.presentation.more.DownloadQueueVisualStyle
+import eu.kanade.presentation.more.resolveDownloadQueueVisualStyle
 import eu.kanade.presentation.more.settings.screen.SettingsAdvancedScreen
 import eu.kanade.presentation.more.settings.screen.SettingsAppearanceScreen
 import eu.kanade.presentation.more.settings.screen.SettingsBrowseScreen
@@ -178,5 +181,52 @@ class SettingsSectionGroupingTest {
             it.showPill shouldBe true
             it.pillText shouldBe "12"
         }
+    }
+
+    @Test
+    fun `download queue visual styles use borderless icon wells and retain pill borders`() {
+        val onSurface = Color(0xFFF4F4F2)
+        val surfaceInset = Color(0x09FFFFFF)
+        val emerald = Color(0xFFA9BFA9)
+        val amber = Color(0xFFD2BD93)
+
+        resolveDownloadQueueVisualStyle(
+            tone = DownloadQueueTone.Neutral,
+            onSurface = onSurface,
+            surfaceInset = surfaceInset,
+            emerald = emerald,
+            amber = amber,
+        ) shouldBe DownloadQueueVisualStyle(
+            iconTint = onSurface,
+            iconContainerColor = surfaceInset,
+            iconBorderColor = null,
+            pillBorderColor = null,
+        )
+
+        resolveDownloadQueueVisualStyle(
+            tone = DownloadQueueTone.Emerald,
+            onSurface = onSurface,
+            surfaceInset = surfaceInset,
+            emerald = emerald,
+            amber = amber,
+        ) shouldBe DownloadQueueVisualStyle(
+            iconTint = emerald,
+            iconContainerColor = emerald.copy(alpha = 0.12f),
+            iconBorderColor = null,
+            pillBorderColor = emerald.copy(alpha = 0.18f),
+        )
+
+        resolveDownloadQueueVisualStyle(
+            tone = DownloadQueueTone.Amber,
+            onSurface = onSurface,
+            surfaceInset = surfaceInset,
+            emerald = emerald,
+            amber = amber,
+        ) shouldBe DownloadQueueVisualStyle(
+            iconTint = amber,
+            iconContainerColor = amber.copy(alpha = 0.12f),
+            iconBorderColor = null,
+            pillBorderColor = amber.copy(alpha = 0.18f),
+        )
     }
 }
