@@ -240,6 +240,8 @@ fun BentoFilterRail(
     onSelectFilter: (BentoFilterChip) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = rememberMatteLedgerPalette()
+    val colorScheme = MaterialTheme.colorScheme
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -253,14 +255,14 @@ fun BentoFilterRail(
             Surface(
                 onClick = { onSelectFilter(chip) },
                 shape = BentoCardDefaults.PillShape,
-                color = if (isSelected) Color(0xFFF2F1EC) else Color(0x0AFFFFFF),
-                border = if (isSelected) null else BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
+                color = if (isSelected) colorScheme.primary else palette.surfaceInset,
+                border = if (isSelected) null else BorderStroke(1.dp, palette.hairline),
             ) {
                 Text(
                     text = chip.label,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (isSelected) Color(0xFF0A0A0B) else Color(0xFF8A8C92),
+                        color = if (isSelected) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         fontFeatureSettings = "tnum",
                     ),
@@ -303,12 +305,14 @@ fun BentoSheetButton(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     border: BorderStroke? = null,
     leadingIcon: ImageVector? = null,
 ) {
     Surface(
         onClick = onClick,
         modifier = modifier,
+        enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         color = containerColor,
         border = border,

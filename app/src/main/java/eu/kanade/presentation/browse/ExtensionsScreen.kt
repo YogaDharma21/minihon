@@ -62,7 +62,9 @@ import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.presentation.browse.components.formatVersionTag
+import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
@@ -101,7 +103,6 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.plus
-import java.net.URI
 
 @Composable
 fun ExtensionScreen(
@@ -460,12 +461,6 @@ private fun ExtensionUiModel.Header.stableKey(): String = when (this) {
     is ExtensionUiModel.Header.Text -> "text-$text"
 }
 
-internal fun isHttpWebUrl(url: String?): Boolean {
-    val trimmed = url?.trim() ?: return false
-    return trimmed.startsWith("http://", ignoreCase = true) ||
-        trimmed.startsWith("https://", ignoreCase = true)
-}
-
 internal fun formatInstalledEnginesHeader(count: Int): String = "Installed Engines ($count)"
 
 internal fun formatRepoProvenance(badgeLabel: String?, storeName: String?): String {
@@ -498,22 +493,6 @@ internal fun resolveExtensionLangLabel(
             null
         },
     )
-}
-
-internal fun extractSourceHost(url: String?): String? {
-    if (url.isNullOrBlank()) return null
-    val trimmed = url.trim()
-    val parsed = runCatching {
-        URI(trimmed).host
-    }.getOrNull()
-    val rawHost = parsed ?: trimmed
-        .substringAfter("://", "")
-        .substringBefore('/')
-        .substringBefore('?')
-        .substringBefore(':')
-    return rawHost
-        .removePrefix("www.")
-        .takeIf { it.isNotBlank() }
 }
 
 internal fun formatExtensionSublabel(

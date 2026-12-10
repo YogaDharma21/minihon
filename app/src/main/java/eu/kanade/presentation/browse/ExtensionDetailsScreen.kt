@@ -82,6 +82,8 @@ import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.extractSourceHost
+import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.extension.model.Extension

@@ -2,6 +2,7 @@ package eu.kanade.presentation.browse
 
 import eu.kanade.domain.extension.interactor.ExtensionSourceItem
 import eu.kanade.presentation.browse.components.BentoFilterChip
+import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.online.HttpSource

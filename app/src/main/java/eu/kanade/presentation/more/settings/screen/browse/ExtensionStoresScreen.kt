@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreConfirmDialog
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreCreateDialog
 import eu.kanade.presentation.more.settings.screen.browse.components.ExtensionStoreDeleteDialog
@@ -47,8 +48,12 @@ class ExtensionStoresScreen(
             state = successState,
             onClickCreate = { viewModel.showDialog(ExtensionStoreDialog.Create()) },
             onCopy = { context.copyToClipboard(it.indexUrl, it.indexUrl) },
-            onOpenWebsite = { it.contact.website.let(context::openInBrowser) },
-            onOpenDiscord = { it.contact.discord?.let(context::openInBrowser) },
+            onOpenWebsite = {
+                it.contact.website.trim().takeIf(::isHttpWebUrl)?.let(context::openInBrowser)
+            },
+            onOpenDiscord = {
+                it.contact.discord?.trim()?.takeIf(::isHttpWebUrl)?.let(context::openInBrowser)
+            },
             onClickDelete = { viewModel.showDialog(ExtensionStoreDialog.Delete(it)) },
             onClickRefresh = { viewModel.refreshRepos() },
             navigateUp = navigator::pop,
@@ -76,7 +81,7 @@ class ExtensionStoresScreen(
             is ExtensionStoreDialog.Confirm -> {
                 ExtensionStoreConfirmDialog(
                     onDismissRequest = viewModel::dismissDialog,
-                    onCreate = { viewModel.createRepo(dialog.url) },
+                    onCreate = { viewModel.createRepo(dialog.url.trim()) },
                     storeIndexUrl = dialog.url,
                     storeAlreadyExists = dialog.alreadyExists,
                     processing = dialog.processing,

@@ -1,5 +1,7 @@
 package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.browse.components.extractSourceHost
+import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.ui.browse.extension.ExtensionUiModel
