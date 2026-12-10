@@ -32,6 +32,12 @@ class MigrateSearchScreen(private val mangaId: Long) : Screen() {
             getManga = { viewModel.getManga(it) },
             onChangeSearchFilter = viewModel::setSourceFilter,
             onToggleResults = viewModel::toggleFilterResults,
+            onCycleLanguage = viewModel::cycleLanguageFilter,
+            onToggleHideInLibrary = viewModel::toggleHideInLibrary,
+            onSelectJumpItem = viewModel::selectFocusedSource,
+            onRetrySource = viewModel::retrySource,
+            onOpenSourceSheet = viewModel::openSourceSheet,
+            onCloseSourceSheet = viewModel::closeSourceSheet,
             onClickSource = { navigator.push(MigrateSourceSearchScreen(state.from!!, it.id, state.searchQuery)) },
             onClickItem = {
                 val migrateListScreen = navigator.items

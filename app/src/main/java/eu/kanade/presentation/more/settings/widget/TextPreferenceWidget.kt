@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Preview
-import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
 fun TextPreferenceWidget(
@@ -28,9 +28,9 @@ fun TextPreferenceWidget(
     title: String? = null,
     subtitle: String? = null,
     icon: ImageVector? = null,
-    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceInset,
+    iconBorderColor: Color? = null,
     titleMaxLines: Int = 2,
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
@@ -44,7 +44,10 @@ fun TextPreferenceWidget(
             {
                 Text(
                     text = subtitle,
-                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                    modifier = Modifier.padding(
+                        start = resolvePreferenceTextStartPadding(hasIcon = icon != null),
+                        end = PrefsHorizontalPadding,
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 10,
@@ -75,26 +78,30 @@ fun TextPreferenceWidget(
 internal fun SettingsIconBadge(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    iconBorderColor: Color = MaterialTheme.colorScheme.borderHairline,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceInset,
+    iconBorderColor: Color? = null,
 ) {
     Surface(
-        modifier = modifier.size(36.dp),
-        shape = RoundedCornerShape(10.dp),
+        modifier = modifier.size(SettingsIconBadgeSize),
+        shape = RoundedCornerShape(SettingsIconBadgeCornerRadius),
         color = iconContainerColor,
-        border = BorderStroke(1.dp, iconBorderColor),
+        border = iconBorderColor?.takeIf { it != Color.Transparent }?.let { BorderStroke(1.dp, it) },
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 tint = iconTint,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(SettingsIconGlyphSize),
                 contentDescription = null,
             )
         }
     }
 }
+
+internal val SettingsIconBadgeSize = 34.dp
+internal val SettingsIconBadgeCornerRadius = 10.dp
+internal val SettingsIconGlyphSize = 18.dp
 
 @PreviewLightDark
 @Composable

@@ -37,8 +37,8 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
-import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.theme.tabular
 
 @Composable
@@ -183,51 +183,72 @@ fun MoreScreen(
     }
 }
 
+internal data class DownloadQueueVisualStyle(
+    val iconTint: Color,
+    val iconContainerColor: Color,
+    val iconBorderColor: Color?,
+    val pillBorderColor: Color?,
+)
+
+internal fun resolveDownloadQueueVisualStyle(
+    tone: DownloadQueueTone,
+    onSurface: Color,
+    surfaceInset: Color,
+    emerald: Color,
+    amber: Color,
+): DownloadQueueVisualStyle {
+    return when (tone) {
+        DownloadQueueTone.Emerald -> DownloadQueueVisualStyle(
+            iconTint = emerald,
+            iconContainerColor = emerald.copy(alpha = 0.12f),
+            iconBorderColor = null,
+            pillBorderColor = emerald.copy(alpha = 0.18f),
+        )
+        DownloadQueueTone.Amber -> DownloadQueueVisualStyle(
+            iconTint = amber,
+            iconContainerColor = amber.copy(alpha = 0.12f),
+            iconBorderColor = null,
+            pillBorderColor = amber.copy(alpha = 0.18f),
+        )
+        DownloadQueueTone.Neutral -> DownloadQueueVisualStyle(
+            iconTint = onSurface,
+            iconContainerColor = surfaceInset,
+            iconBorderColor = null,
+            pillBorderColor = null,
+        )
+    }
+}
+
 @Composable
 private fun DownloadQueueUtilityRow(
     downloadQueueState: DownloadQueueState,
     onClick: () -> Unit,
 ) {
     val presentation = resolveDownloadQueuePresentation(downloadQueueState)
-    val iconTint: Color
-    val iconContainerColor: Color
-    val iconBorderColor: Color
-    when (presentation.tone) {
-        DownloadQueueTone.Emerald -> {
-            val emerald = MaterialTheme.colorScheme.emerald
-            iconTint = emerald
-            iconContainerColor = emerald.copy(alpha = 0.12f)
-            iconBorderColor = emerald.copy(alpha = 0.18f)
-        }
-        DownloadQueueTone.Amber -> {
-            val amber = MaterialTheme.colorScheme.amber
-            iconTint = amber
-            iconContainerColor = amber.copy(alpha = 0.12f)
-            iconBorderColor = amber.copy(alpha = 0.18f)
-        }
-        DownloadQueueTone.Neutral -> {
-            iconTint = MaterialTheme.colorScheme.onSurfaceVariant
-            iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            iconBorderColor = MaterialTheme.colorScheme.borderHairline
-        }
-    }
+    val style = resolveDownloadQueueVisualStyle(
+        tone = presentation.tone,
+        onSurface = MaterialTheme.colorScheme.onSurface,
+        surfaceInset = MaterialTheme.colorScheme.surfaceInset,
+        emerald = MaterialTheme.colorScheme.emerald,
+        amber = MaterialTheme.colorScheme.amber,
+    )
     val pillText = presentation.pillText
     SettingsHubRow(
         title = stringResource(MoreUtilityItem.DownloadQueue.titleRes),
         subtitle = presentation.subtitle.asString(),
         icon = MoreUtilityItem.DownloadQueue.icon,
         onClick = onClick,
-        iconTint = iconTint,
-        iconContainerColor = iconContainerColor,
-        iconBorderColor = iconBorderColor,
+        iconTint = style.iconTint,
+        iconContainerColor = style.iconContainerColor,
+        iconBorderColor = style.iconBorderColor,
         trailingContent = if (pillText != null) {
             {
                 Pill(
                     text = pillText,
-                    color = iconContainerColor,
-                    contentColor = iconTint,
+                    color = style.iconContainerColor,
+                    contentColor = style.iconTint,
                     style = MaterialTheme.typography.tabular,
-                    border = BorderStroke(1.dp, iconBorderColor),
+                    border = style.pillBorderColor?.let { BorderStroke(1.dp, it) },
                 )
             }
         } else {

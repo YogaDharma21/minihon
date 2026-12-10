@@ -44,6 +44,7 @@ class SourcesFilterScreen : Screen() {
             state = successState,
             onClickLanguage = viewModel::toggleLanguage,
             onClickSource = viewModel::toggleSource,
+            onToggleLanguageSources = viewModel::toggleSources,
             onClickSettings = { navigator.push(MoreTab) },
         )
     }

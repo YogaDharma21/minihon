@@ -61,6 +61,12 @@ class GlobalSearchScreen(
                 getManga = { viewModel.getManga(it) },
                 onChangeSearchFilter = viewModel::setSourceFilter,
                 onToggleResults = viewModel::toggleFilterResults,
+                onCycleLanguage = viewModel::cycleLanguageFilter,
+                onToggleHideInLibrary = viewModel::toggleHideInLibrary,
+                onSelectJumpItem = viewModel::selectFocusedSource,
+                onRetrySource = viewModel::retrySource,
+                onOpenSourceSheet = viewModel::openSourceSheet,
+                onCloseSourceSheet = viewModel::closeSourceSheet,
                 onClickSource = {
                     navigator.push(BrowseSourceScreen(it.id, state.searchQuery))
                 },

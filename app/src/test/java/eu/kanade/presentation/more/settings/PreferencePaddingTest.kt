@@ -5,6 +5,14 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.more.settings.widget.PreferenceIconStartPadding
+import eu.kanade.presentation.more.settings.widget.PreferenceIconTextGap
+import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
+import eu.kanade.presentation.more.settings.widget.PrefsVerticalPadding
+import eu.kanade.presentation.more.settings.widget.SettingsIconBadgeCornerRadius
+import eu.kanade.presentation.more.settings.widget.SettingsIconBadgeSize
+import eu.kanade.presentation.more.settings.widget.SettingsIconGlyphSize
+import eu.kanade.presentation.more.settings.widget.resolvePreferenceTextStartPadding
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -35,5 +43,26 @@ class PreferencePaddingTest {
         val padded = PaddingValues(bottom = 24.dp).withSettingsBottomPadding()
 
         padded.calculateBottomPadding() shouldBe 40.dp
+    }
+
+    @Test
+    fun `resolvePreferenceTextStartPadding omits duplicate start padding when icon is present`() {
+        resolvePreferenceTextStartPadding(hasIcon = true) shouldBe 0.dp
+        resolvePreferenceTextStartPadding(hasIcon = false) shouldBe PrefsHorizontalPadding
+    }
+
+    @Test
+    fun `preference spacing constants match variant A spec`() {
+        PreferenceIconStartPadding shouldBe 14.dp
+        PreferenceIconTextGap shouldBe 12.dp
+        PrefsVerticalPadding shouldBe 12.dp
+    }
+
+    @Test
+    fun `settings icon badge and card geometry match variant A spec`() {
+        SettingsIconBadgeSize shouldBe 34.dp
+        SettingsIconBadgeCornerRadius shouldBe 10.dp
+        SettingsIconGlyphSize shouldBe 18.dp
+        SettingsCardCornerRadius shouldBe 20.dp
     }
 }
