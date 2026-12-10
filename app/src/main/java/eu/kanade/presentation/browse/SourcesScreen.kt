@@ -57,7 +57,10 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.flow.emptyFlow
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Keep
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.rounded.Schedule
 import mihon.icons.materialsymbols.rounded.Verified
 import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.icons.materialsymbols.roundedfilled.Keep
@@ -142,6 +145,7 @@ fun buildSourceFilterChips(
             id = SOURCE_FILTER_ALL,
             label = "All (${sources.size})",
             count = sources.size,
+            leadingIcon = MaterialSymbols.Rounded.DoneAll,
         ),
     )
 
@@ -152,6 +156,7 @@ fun buildSourceFilterChips(
                 id = SOURCE_FILTER_PINNED,
                 label = "Pinned ($pinnedCount)",
                 count = pinnedCount,
+                leadingIcon = MaterialSymbols.Rounded.Keep,
             ),
         )
     }
@@ -163,6 +168,7 @@ fun buildSourceFilterChips(
                 id = SOURCE_FILTER_LAST_USED,
                 label = "Last Used ($lastUsedCount)",
                 count = lastUsedCount,
+                leadingIcon = MaterialSymbols.Rounded.Schedule,
             ),
         )
     }
@@ -187,6 +193,7 @@ fun buildSourceFilterChips(
                 id = id,
                 label = "$displayName (${langSources.size})",
                 count = langSources.size,
+                leadingIcon = MaterialSymbols.Rounded.Public,
             ),
         )
     }

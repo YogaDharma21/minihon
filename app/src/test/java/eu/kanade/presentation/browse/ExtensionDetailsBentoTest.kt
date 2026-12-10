@@ -18,6 +18,10 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import mihon.domain.extension.model.ContentWarning
 import mihon.domain.extension.model.ExtensionStore
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Settings
 import org.junit.jupiter.api.Test
 
 class ExtensionDetailsBentoTest {
@@ -108,9 +112,24 @@ class ExtensionDetailsBentoTest {
             enabledCount = 4,
             configurableCount = 2,
         ) shouldContainExactly listOf(
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_ALL, label = "All (6)", count = 6),
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_ACTIVE, label = "Active (4)", count = 4),
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_SETTINGS, label = "Settings (2)", count = 2),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_ALL,
+                label = "All (6)",
+                count = 6,
+                leadingIcon = MaterialSymbols.Rounded.DoneAll,
+            ),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_ACTIVE,
+                label = "Active (4)",
+                count = 4,
+                leadingIcon = MaterialSymbols.Rounded.Check,
+            ),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_SETTINGS,
+                label = "Settings (2)",
+                count = 2,
+                leadingIcon = MaterialSymbols.Rounded.Settings,
+            ),
         )
 
         buildExtensionSourceFilterChips(
@@ -118,8 +137,18 @@ class ExtensionDetailsBentoTest {
             enabledCount = 0,
             configurableCount = 1,
         ) shouldContainExactly listOf(
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_ALL, label = "All (3)", count = 3),
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_SETTINGS, label = "Settings (1)", count = 1),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_ALL,
+                label = "All (3)",
+                count = 3,
+                leadingIcon = MaterialSymbols.Rounded.DoneAll,
+            ),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_SETTINGS,
+                label = "Settings (1)",
+                count = 1,
+                leadingIcon = MaterialSymbols.Rounded.Settings,
+            ),
         )
 
         buildExtensionSourceFilterChips(
@@ -127,7 +156,12 @@ class ExtensionDetailsBentoTest {
             enabledCount = 0,
             configurableCount = 0,
         ) shouldContainExactly listOf(
-            BentoFilterChip(id = EXTENSION_SOURCE_FILTER_ALL, label = "All (0)", count = 0),
+            BentoFilterChip(
+                id = EXTENSION_SOURCE_FILTER_ALL,
+                label = "All (0)",
+                count = 0,
+                leadingIcon = MaterialSymbols.Rounded.DoneAll,
+            ),
         )
     }
 

@@ -2,6 +2,11 @@ package eu.kanade.presentation.browse
 
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Keep
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.rounded.Schedule
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Pins
@@ -117,6 +122,14 @@ class SourcesScreenBentoTest {
             "English (2)",
             "Japanese (1)",
         )
+        chips.map { it.leadingIcon } shouldContainExactly listOf(
+            MaterialSymbols.Rounded.DoneAll,
+            MaterialSymbols.Rounded.Keep,
+            MaterialSymbols.Rounded.Schedule,
+            MaterialSymbols.Rounded.Public,
+            MaterialSymbols.Rounded.Public,
+            MaterialSymbols.Rounded.Public,
+        )
     }
 
     @Test
@@ -133,6 +146,10 @@ class SourcesScreenBentoTest {
         chips.map { it.label } shouldContainExactly listOf(
             "All (2)",
             "en (1)",
+        )
+        chips.map { it.leadingIcon } shouldContainExactly listOf(
+            MaterialSymbols.Rounded.DoneAll,
+            MaterialSymbols.Rounded.Public,
         )
     }
 
