@@ -932,11 +932,6 @@ class MangaViewModel(
         }
     }
 
-    fun toggleUnreadFilter() {
-        val manga = successState?.manga ?: return
-        setUnreadFilter(nextUnreadFilterState(manga.unreadFilter))
-    }
-
     /**
      * Sets the download filter and requests an UI update.
      * @param state whether to display only downloaded chapters or all chapters.
@@ -1220,12 +1215,12 @@ class MangaViewModel(
             }
 
             val missingChapterCount by lazy {
-                if (hideMissingChapters || searchQuery.isNotBlank()) return@lazy 0
+                if (suppressMissingChapters) return@lazy 0
                 processedChapters.fastMap { it.chapter.chapterNumber }.missingChaptersCount()
             }
 
             val chapterListItems by lazy {
-                val rawItems = if (hideMissingChapters || searchQuery.isNotBlank()) {
+                val rawItems = if (suppressMissingChapters) {
                     processedChapters
                 } else {
                     processedChapters.insertSeparators { before, after ->
@@ -1262,6 +1257,9 @@ class MangaViewModel(
             val filterActive: Boolean
                 get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
 
+            private val suppressMissingChapters: Boolean
+                get() = hideMissingChapters || filterActive || searchQuery.isNotBlank()
+
             /**
              * Applies the view filters to the list of chapters obtained from the database.
              * @return an observable of the list of chapters filtered and sorted.
@@ -1289,13 +1287,5 @@ class MangaViewModel(
                     .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
             }
         }
-    }
-}
-
-internal fun nextUnreadFilterState(current: TriState): TriState {
-    return if (current == TriState.ENABLED_IS) {
-        TriState.DISABLED
-    } else {
-        TriState.ENABLED_IS
     }
 }

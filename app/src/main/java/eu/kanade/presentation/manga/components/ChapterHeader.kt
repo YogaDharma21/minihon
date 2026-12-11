@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -34,7 +32,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
@@ -50,9 +47,6 @@ fun ChapterHeader(
     missingChapterCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    unreadCount: Int = 0,
-    unreadFilterActive: Boolean = false,
-    onUnreadFilterToggle: (() -> Unit)? = null,
     searchQuery: String = "",
     onSearchQueryChange: ((String) -> Unit)? = null,
 ) {
@@ -78,10 +72,9 @@ fun ChapterHeader(
                 )
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(
-                modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
             ) {
                 Text(
@@ -95,29 +88,6 @@ fun ChapterHeader(
                 )
 
                 MissingChaptersWarning(missingChapterCount)
-            }
-
-            if (shouldShowUnreadFilterPill(unreadCount, unreadFilterActive, onUnreadFilterToggle != null)) {
-                val toggleUnreadFilter = onUnreadFilterToggle!!
-                FilterChip(
-                    selected = unreadFilterActive,
-                    onClick = toggleUnreadFilter,
-                    enabled = enabled,
-                    leadingIcon = {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.FilterList,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = pluralStringResource(MR.plurals.chapters_unread_count, unreadCount, unreadCount),
-                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                            maxLines = 1,
-                        )
-                    },
-                )
             }
         }
     }
@@ -208,9 +178,3 @@ private fun MissingChaptersWarning(count: Int) {
         color = MaterialTheme.colorScheme.error.copy(alpha = SECONDARY_ALPHA),
     )
 }
-
-internal fun shouldShowUnreadFilterPill(
-    unreadCount: Int,
-    unreadFilterActive: Boolean,
-    hasToggle: Boolean,
-): Boolean = hasToggle && (unreadCount > 0 || unreadFilterActive)

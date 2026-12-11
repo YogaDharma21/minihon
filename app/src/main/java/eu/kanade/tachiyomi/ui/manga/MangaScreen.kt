@@ -176,7 +176,6 @@ class MangaScreen(
             onInvertSelection = viewModel::invertSelection,
             onSearchQueryChange = viewModel::searchChapters,
             onToggleDuplicateChapterExpanded = viewModel::toggleDuplicateChapterExpanded,
-            onUnreadFilterToggle = viewModel::toggleUnreadFilter,
         )
 
         var showScanlatorsDialog by remember { mutableStateOf(false) }
