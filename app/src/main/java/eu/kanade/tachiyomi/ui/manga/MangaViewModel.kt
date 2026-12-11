@@ -1220,12 +1220,12 @@ class MangaViewModel(
             }
 
             val missingChapterCount by lazy {
-                if (hideMissingChapters || searchQuery.isNotBlank()) return@lazy 0
+                if (suppressMissingChapters) return@lazy 0
                 processedChapters.fastMap { it.chapter.chapterNumber }.missingChaptersCount()
             }
 
             val chapterListItems by lazy {
-                val rawItems = if (hideMissingChapters || searchQuery.isNotBlank()) {
+                val rawItems = if (suppressMissingChapters) {
                     processedChapters
                 } else {
                     processedChapters.insertSeparators { before, after ->
@@ -1261,6 +1261,9 @@ class MangaViewModel(
 
             val filterActive: Boolean
                 get() = scanlatorFilterActive || manga.chaptersFiltered(downloadedOnly)
+
+            private val suppressMissingChapters: Boolean
+                get() = hideMissingChapters || filterActive || searchQuery.isNotBlank()
 
             /**
              * Applies the view filters to the list of chapters obtained from the database.

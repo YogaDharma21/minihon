@@ -32,6 +32,7 @@ class MangaChapterStateTest {
         name: String = "Chapter $chapterNumber",
         scanlator: String? = "Scanlator $id",
         read: Boolean = false,
+        bookmark: Boolean = false,
         lastPageRead: Int = 0,
     ): Chapter {
         return Chapter.create().copy(
@@ -41,6 +42,7 @@ class MangaChapterStateTest {
             name = name,
             scanlator = scanlator,
             read = read,
+            bookmark = bookmark,
             lastPageRead = lastPageRead,
             url = "/chapter/$id",
         )
@@ -59,7 +61,10 @@ class MangaChapterStateTest {
     private fun createSuccessState(
         manga: Manga,
         chapters: List<ChapterList.Item>,
+        availableScanlators: Set<String> = emptySet(),
+        excludedScanlators: Set<String> = emptySet(),
         searchQuery: String = "",
+        downloadedOnly: Boolean = false,
     ): MangaViewModel.State.Success {
         return MangaViewModel.State.Success(
             manga = manga,
@@ -67,9 +72,10 @@ class MangaChapterStateTest {
             sourceName = "Test Source",
             isFromSource = false,
             chapters = chapters,
-            availableScanlators = emptySet(),
-            excludedScanlators = emptySet(),
+            availableScanlators = availableScanlators,
+            excludedScanlators = excludedScanlators,
             searchQuery = searchQuery,
+            downloadedOnly = downloadedOnly,
         )
     }
 
@@ -316,5 +322,105 @@ class MangaChapterStateTest {
 
         state.totalChapterCount shouldBe 2
         state.unreadChapterCount shouldBe 0
+    }
+
+    @Test
+    fun `unfiltered chapters with real gaps report missingChapterCount and emit MissingCount`() {
+        val ch1 = createItem(createChapter(id = 1L, chapterNumber = 1.0))
+        val ch5 = createItem(createChapter(id = 2L, chapterNumber = 5.0))
+
+        val state = createSuccessState(
+            manga = createManga(),
+            chapters = listOf(ch5, ch1),
+        )
+
+        state.missingChapterCount shouldBe 3
+        state.chapterListItems.filterIsInstance<ChapterList.MissingCount>().map { it.count } shouldBe listOf(3)
+    }
+
+    @Test
+    fun `contiguous chapters with unread filter leaving 1 chapter suppress missing chapters`() {
+        val chapters = (1..28).map { number ->
+            createItem(
+                createChapter(
+                    id = number.toLong(),
+                    chapterNumber = number.toDouble(),
+                    read = number < 28,
+                ),
+            )
+        }
+
+        val state = createSuccessState(
+            manga = createManga(
+                Manga.CHAPTER_SORTING_NUMBER or Manga.CHAPTER_SORT_DESC or Manga.CHAPTER_SHOW_UNREAD,
+            ),
+            chapters = chapters,
+        )
+
+        state.processedChapters.map { it.chapter.chapterNumber } shouldBe listOf(28.0)
+        state.missingChapterCount shouldBe 0
+        state.chapterListItems.filterIsInstance<ChapterList.MissingCount>() shouldBe emptyList()
+    }
+
+    @Test
+    fun `active chapter filters suppress missing chapters even when chapter gaps exist`() {
+        val baseFlags = Manga.CHAPTER_SORTING_NUMBER or Manga.CHAPTER_SORT_DESC
+        val gappedUnreadChapters = listOf(
+            createItem(createChapter(id = 1L, chapterNumber = 1.0, scanlator = "Scan A", read = false)),
+            createItem(createChapter(id = 2L, chapterNumber = 5.0, scanlator = "Scan A", read = false)),
+        )
+        val gappedReadChapters = listOf(
+            createItem(createChapter(id = 1L, chapterNumber = 1.0, read = true)),
+            createItem(createChapter(id = 2L, chapterNumber = 5.0, read = true)),
+        )
+        val gappedDownloadedChapters = listOf(
+            createItem(createChapter(id = 1L, chapterNumber = 1.0), downloadState = Download.State.DOWNLOADED),
+            createItem(createChapter(id = 2L, chapterNumber = 5.0), downloadState = Download.State.DOWNLOADED),
+        )
+        val gappedBookmarkedChapters = listOf(
+            createItem(createChapter(id = 1L, chapterNumber = 1.0, bookmark = true)),
+            createItem(createChapter(id = 2L, chapterNumber = 5.0, bookmark = true)),
+        )
+
+        val states = listOf(
+            createSuccessState(
+                manga = createManga(baseFlags or Manga.CHAPTER_SHOW_UNREAD),
+                chapters = gappedUnreadChapters,
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags or Manga.CHAPTER_SHOW_READ),
+                chapters = gappedReadChapters,
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags or Manga.CHAPTER_SHOW_DOWNLOADED),
+                chapters = gappedDownloadedChapters,
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags or Manga.CHAPTER_SHOW_BOOKMARKED),
+                chapters = gappedBookmarkedChapters,
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags),
+                chapters = gappedDownloadedChapters,
+                downloadedOnly = true,
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags),
+                chapters = gappedUnreadChapters,
+                availableScanlators = setOf("Scan A", "Scan B"),
+                excludedScanlators = setOf("Scan B"),
+            ),
+            createSuccessState(
+                manga = createManga(baseFlags),
+                chapters = gappedUnreadChapters,
+                searchQuery = "Chapter",
+            ),
+        )
+
+        states.forEach { state ->
+            state.processedChapters.size shouldBe 2
+            state.missingChapterCount shouldBe 0
+            state.chapterListItems.filterIsInstance<ChapterList.MissingCount>() shouldBe emptyList()
+        }
     }
 }
