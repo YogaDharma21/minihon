@@ -1,13 +1,11 @@
 package eu.kanade.tachiyomi.ui.manga
 
-import eu.kanade.presentation.manga.components.shouldShowUnreadFilterPill
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
-import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 
@@ -221,18 +219,6 @@ class MangaChapterStateTest {
         showAllState.unreadChapterCount shouldBe 2
         showUnreadState.unreadChapterCount shouldBe 2
         showUnreadState.processedChapters.map { it.id } shouldBe listOf(1L, 4L)
-    }
-
-    @Test
-    fun `nextUnreadFilterState and ChapterHeader unread pill visibility follow toggle contract`() {
-        nextUnreadFilterState(TriState.DISABLED) shouldBe TriState.ENABLED_IS
-        nextUnreadFilterState(TriState.ENABLED_IS) shouldBe TriState.DISABLED
-        nextUnreadFilterState(TriState.ENABLED_NOT) shouldBe TriState.ENABLED_IS
-
-        shouldShowUnreadFilterPill(unreadCount = 0, unreadFilterActive = false, hasToggle = true) shouldBe false
-        shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = false, hasToggle = true) shouldBe true
-        shouldShowUnreadFilterPill(unreadCount = 0, unreadFilterActive = true, hasToggle = true) shouldBe true
-        shouldShowUnreadFilterPill(unreadCount = 3, unreadFilterActive = true, hasToggle = false) shouldBe false
     }
 
     @Test

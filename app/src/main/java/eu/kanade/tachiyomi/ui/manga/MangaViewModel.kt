@@ -932,11 +932,6 @@ class MangaViewModel(
         }
     }
 
-    fun toggleUnreadFilter() {
-        val manga = successState?.manga ?: return
-        setUnreadFilter(nextUnreadFilterState(manga.unreadFilter))
-    }
-
     /**
      * Sets the download filter and requests an UI update.
      * @param state whether to display only downloaded chapters or all chapters.
@@ -1292,13 +1287,5 @@ class MangaViewModel(
                     .sortedWith { (chapter1), (chapter2) -> chapterSort(chapter1, chapter2) }
             }
         }
-    }
-}
-
-internal fun nextUnreadFilterState(current: TriState): TriState {
-    return if (current == TriState.ENABLED_IS) {
-        TriState.DISABLED
-    } else {
-        TriState.ENABLED_IS
     }
 }
