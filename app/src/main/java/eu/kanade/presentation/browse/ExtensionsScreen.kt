@@ -54,7 +54,6 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.components.BentoCard
 import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.BentoCardDefaults
-import eu.kanade.presentation.browse.components.BentoCardIconWell
 import eu.kanade.presentation.browse.components.BentoCircularActionButton
 import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.BentoFilterRail
@@ -686,14 +685,12 @@ private fun BentoExtensionCard(
         onLongClick = { onLongClickItem(extension) },
         hasUpdate = hasUpdate,
         icon = {
-            BentoCardIconWell {
-                ExtensionIcon(
-                    extension = extension,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(6.dp)),
-                )
-            }
+            ExtensionIcon(
+                extension = extension,
+                modifier = Modifier
+                    .size(BentoCardDefaults.IconSize)
+                    .clip(BentoCardDefaults.IconShape),
+            )
         },
         action = {
             when {
@@ -1047,21 +1044,12 @@ private fun ExtensionDetailsSheet(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                modifier = Modifier.size(46.dp),
-                shape = RoundedCornerShape(12.dp),
-                color = BentoCardDefaults.IconWellColor,
-                border = BentoCardDefaults.IconWellBorder,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    ExtensionIcon(
-                        extension = extension,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                    )
-                }
-            }
+            ExtensionIcon(
+                extension = extension,
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp)),
+            )
 
             Column(
                 modifier = Modifier.weight(1f),
