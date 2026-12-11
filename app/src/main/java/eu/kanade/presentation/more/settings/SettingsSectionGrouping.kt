@@ -53,7 +53,6 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
-import tachiyomi.presentation.core.theme.surfaceInset
 import kotlin.reflect.KClass
 import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
@@ -365,8 +364,6 @@ internal fun SettingsHubRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconTint: Color = MaterialTheme.colorScheme.onSurface,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceInset,
-    iconBorderColor: Color? = null,
     titleMaxLines: Int = 2,
     trailingContent: (@Composable () -> Unit)? = null,
     showChevron: Boolean = true,
@@ -398,8 +395,6 @@ internal fun SettingsHubRow(
         subtitle = subtitle,
         icon = icon,
         iconTint = iconTint,
-        iconContainerColor = iconContainerColor,
-        iconBorderColor = iconBorderColor,
         titleMaxLines = titleMaxLines,
         widget = widget,
         onPreferenceClick = onClick,

@@ -184,7 +184,7 @@ class SettingsSectionGroupingTest {
     }
 
     @Test
-    fun `download queue visual styles use borderless icon wells and retain pill borders`() {
+    fun `download queue visual styles resolve icon tint and pill styling`() {
         val onSurface = Color(0xFFF4F4F2)
         val surfaceInset = Color(0x09FFFFFF)
         val emerald = Color(0xFFA9BFA9)
@@ -198,8 +198,7 @@ class SettingsSectionGroupingTest {
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = onSurface,
-            iconContainerColor = surfaceInset,
-            iconBorderColor = null,
+            pillContainerColor = surfaceInset,
             pillBorderColor = null,
         )
 
@@ -211,8 +210,7 @@ class SettingsSectionGroupingTest {
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = emerald,
-            iconContainerColor = emerald.copy(alpha = 0.12f),
-            iconBorderColor = null,
+            pillContainerColor = emerald.copy(alpha = 0.12f),
             pillBorderColor = emerald.copy(alpha = 0.18f),
         )
 
@@ -224,8 +222,7 @@ class SettingsSectionGroupingTest {
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = amber,
-            iconContainerColor = amber.copy(alpha = 0.12f),
-            iconBorderColor = null,
+            pillContainerColor = amber.copy(alpha = 0.12f),
             pillBorderColor = amber.copy(alpha = 0.18f),
         )
     }
