@@ -644,8 +644,6 @@ private fun AboutDocRow(
                 subtitle = null,
                 icon = MaterialSymbols.Rounded.Newspaper,
                 iconTint = palette.steelBlue,
-                iconContainerColor = palette.steelBlue.copy(alpha = 0.12f),
-                iconBorderColor = null,
                 showChevron = false,
                 trailingContent = {
                     Text(
@@ -675,8 +673,6 @@ private fun AboutDocRow(
                 subtitle = null,
                 icon = MaterialSymbols.Rounded.VerifiedUser,
                 iconTint = palette.emerald,
-                iconContainerColor = palette.emerald.copy(alpha = 0.12f),
-                iconBorderColor = null,
                 showChevron = false,
                 trailingContent = { ExternalLinkTrailingIcon() },
                 onClick = { onOpenUrl("https://mihon.app/privacy/") },

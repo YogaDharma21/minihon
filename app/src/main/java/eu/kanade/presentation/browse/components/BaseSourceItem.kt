@@ -2,11 +2,9 @@ package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,25 +70,12 @@ fun BaseSourceItem(
 }
 
 private val defaultIcon: @Composable RowScope.(Source) -> Unit = { source ->
-    Surface(
-        modifier = Modifier.size(48.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = Color(0xFF17181C),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-        shadowElevation = 2.dp,
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            SourceIcon(
-                source = source,
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-            )
-        }
-    }
+    SourceIcon(
+        source = source,
+        modifier = Modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(8.dp)),
+    )
 }
 
 private val defaultAction: @Composable RowScope.(Source, (() -> Unit)?, (() -> Unit)?) -> Unit = {

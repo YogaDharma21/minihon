@@ -37,7 +37,6 @@ import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
-import eu.kanade.presentation.browse.components.LedgerIconWell
 import eu.kanade.presentation.browse.components.LedgerIsoChip
 import eu.kanade.presentation.browse.components.LedgerSearchPill
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
@@ -430,14 +429,12 @@ private fun ActiveSourceRow(
         LedgerStatusBar(
             tone = if (enabled) LedgerTone.Emerald else LedgerTone.Neutral,
         )
-        LedgerIconWell {
-            SourceIcon(
-                source = source,
-                modifier = Modifier
-                    .size(26.dp)
-                    .clip(RoundedCornerShape(6.dp)),
-            )
-        }
+        SourceIcon(
+            source = source,
+            modifier = Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(7.dp)),
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),

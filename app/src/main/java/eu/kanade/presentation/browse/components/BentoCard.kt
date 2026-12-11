@@ -48,8 +48,8 @@ object BentoCardDefaults {
     val Shape = RoundedCornerShape(12.dp)
 
     val IconWellColor = Color(0xFF17181C)
-    val IconWellSize = 38.dp
-    val IconWellShape = RoundedCornerShape(10.dp)
+    val IconSize = 36.dp
+    val IconShape = RoundedCornerShape(8.dp)
     val IconWellBorder = BorderStroke(1.dp, HairlineBorderColor)
 
     val ActionContainerSize = 28.dp
@@ -65,25 +65,6 @@ object BentoCardDefaults {
         width = 1.dp,
         color = if (hasUpdate) UpdateAccentBorderColor else HairlineBorderColor,
     )
-}
-
-@Composable
-fun BentoCardIconWell(
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    Surface(
-        modifier = modifier.size(BentoCardDefaults.IconWellSize),
-        shape = BentoCardDefaults.IconWellShape,
-        color = BentoCardDefaults.IconWellColor,
-        border = BentoCardDefaults.IconWellBorder,
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-            content = content,
-        )
-    }
 }
 
 @Composable

@@ -45,7 +45,6 @@ import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
-import eu.kanade.presentation.browse.components.LedgerIconWell
 import eu.kanade.presentation.browse.components.LedgerSearchPill
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
 import eu.kanade.presentation.browse.components.LedgerStatusBar
@@ -346,17 +345,12 @@ private fun MigrateSourceRow(
             tone = if (source.isStub) LedgerTone.Crimson else LedgerTone.Emerald,
         )
 
-        LedgerIconWell(
-            size = 40.dp,
-            cornerRadius = 11.dp,
-        ) {
-            SourceIcon(
-                source = source,
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(7.dp)),
-            )
-        }
+        SourceIcon(
+            source = source,
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(7.dp)),
+        )
 
         Column(
             modifier = Modifier.weight(1f),
