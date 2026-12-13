@@ -102,7 +102,7 @@ fun SourceFilterListContent(
     onCancel: (() -> Unit)? = null,
 ) {
     // Filter<T>.state is mutated in place, so a local tick forces LazyColumn items to recompose.
-    var filterRevision by remember(filters) { mutableIntStateOf(0) }
+    var filterRevision by remember { mutableIntStateOf(0) }
     val updateFilters = {
         filterRevision++
         onUpdate(filters)
@@ -119,15 +119,21 @@ fun SourceFilterListContent(
         }
 
         items(filters) { filter ->
-            @Suppress("UNUSED_VARIABLE")
-            val revision = filterRevision
-            SourceFilterItem(filter, updateFilters)
+            SourceFilterItem(
+                filter = filter,
+                revision = filterRevision,
+                onUpdate = updateFilters,
+            )
         }
     }
 }
 
 @Composable
-fun SourceFilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
+fun SourceFilterItem(
+    filter: Filter<*>,
+    revision: Int = 0,
+    onUpdate: () -> Unit,
+) {
     when (filter) {
         is Filter.Header -> {
             HeadingItem(filter.name)
@@ -176,28 +182,11 @@ fun SourceFilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
             CollapsibleBox(
                 heading = filter.name,
             ) {
-                Column {
-                    filter.values.mapIndexed { index, item ->
-                        val sortAscending = filter.state?.ascending
-                            ?.takeIf { index == filter.state?.index }
-                        SortItem(
-                            label = item,
-                            sortDescending = if (sortAscending != null) !sortAscending else null,
-                            onClick = {
-                                val ascending = if (index == filter.state?.index) {
-                                    !filter.state!!.ascending
-                                } else {
-                                    filter.state?.ascending ?: true
-                                }
-                                filter.state = Filter.Sort.Selection(
-                                    index = index,
-                                    ascending = ascending,
-                                )
-                                onUpdate()
-                            },
-                        )
-                    }
-                }
+                SortFilterContent(
+                    filter = filter,
+                    revision = revision,
+                    onUpdate = onUpdate,
+                )
             }
         }
         is Filter.Group<*> -> {
@@ -207,9 +196,40 @@ fun SourceFilterItem(filter: Filter<*>, onUpdate: () -> Unit) {
                 Column {
                     filter.state
                         .filterIsInstance<Filter<*>>()
-                        .map { SourceFilterItem(filter = it, onUpdate = onUpdate) }
+                        .map { SourceFilterItem(filter = it, revision = revision, onUpdate = onUpdate) }
                 }
             }
+        }
+    }
+}
+
+@Suppress("UNUSED_PARAMETER")
+@Composable
+private fun SortFilterContent(
+    filter: Filter.Sort,
+    revision: Int,
+    onUpdate: () -> Unit,
+) {
+    Column {
+        filter.values.forEachIndexed { index, item ->
+            val sortAscending = filter.state?.ascending
+                ?.takeIf { index == filter.state?.index }
+            SortItem(
+                label = item,
+                sortDescending = if (sortAscending != null) !sortAscending else null,
+                onClick = {
+                    val ascending = if (index == filter.state?.index) {
+                        !filter.state!!.ascending
+                    } else {
+                        filter.state?.ascending ?: true
+                    }
+                    filter.state = Filter.Sort.Selection(
+                        index = index,
+                        ascending = ascending,
+                    )
+                    onUpdate()
+                },
+            )
         }
     }
 }

@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -136,7 +133,6 @@ fun GlobalSearchSourceSheet(
 
     var showFilters by rememberSaveable(source.id) { mutableStateOf(false) }
     var draftBaseline by remember(source.id) { mutableStateOf<List<Any?>>(emptyList()) }
-    var filterRevision by remember(filters) { mutableIntStateOf(0) }
 
     LaunchedEffect(showFilters, source.id) {
         if (showFilters && draftBaseline.isEmpty() && filters.isNotEmpty()) {
@@ -146,11 +142,13 @@ fun GlobalSearchSourceSheet(
 
     val exitFilterMode = {
         discardFilterDraft(filters, draftBaseline, onUpdateFilters)
+        draftBaseline = emptyList()
         showFilters = false
     }
     val dismissSheet = {
         if (showFilters) {
             discardFilterDraft(filters, draftBaseline, onUpdateFilters)
+            draftBaseline = emptyList()
             showFilters = false
         }
         onDismissRequest()
@@ -242,30 +240,20 @@ fun GlobalSearchSourceSheet(
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
 
-                SourceFilterActionRow(
+                SourceFilterListContent(
+                    filters = filters,
                     onReset = onResetFilters,
                     onCancel = exitFilterMode,
                     onFilter = {
+                        draftBaseline = emptyList()
                         showFilters = false
                         onApplyFilters(filters)
                     },
-                )
-                HorizontalDivider(color = FilterHairlineColor)
-
-                LazyColumn(
+                    onUpdate = onUpdateFilters,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                ) {
-                    items(filters) { filter ->
-                        @Suppress("UNUSED_VARIABLE")
-                        val revision = filterRevision
-                        SourceFilterItem(filter) {
-                            filterRevision++
-                            onUpdateFilters(filters)
-                        }
-                    }
-                }
+                )
             } else {
                 Spacer(modifier = Modifier.height(10.dp))
 
