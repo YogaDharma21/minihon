@@ -83,17 +83,16 @@ fun formatSourceMonogram(name: String): String {
     return words[0].take(2).uppercase(Locale.ROOT)
 }
 
-fun shouldShowViewAllAction(itemCount: Int, focusedSourceId: Long?): Boolean {
-    return focusedSourceId == null && itemCount > GLOBAL_SEARCH_PREVIEW_CAP
+fun shouldShowViewAllAction(itemCount: Int): Boolean {
+    return itemCount > GLOBAL_SEARCH_PREVIEW_CAP
 }
 
 fun resolveSourceHeaderActions(
     itemCount: Int,
-    focusedSourceId: Long?,
     hasActiveFilters: Boolean,
 ): SourceHeaderActions {
     return SourceHeaderActions(
-        showViewAll = shouldShowViewAllAction(itemCount = itemCount, focusedSourceId = focusedSourceId),
+        showViewAll = shouldShowViewAllAction(itemCount = itemCount),
         showFilterReopen = hasActiveFilters,
     )
 }
@@ -112,10 +111,9 @@ fun partitionEmptySourcesForDisplay(
 fun buildEmptySourcesSummary(
     emptyEntries: List<SourceSearchEntry>,
     onlyShowHasResults: Boolean,
-    focusedSourceId: Long?,
     activeFilterSourceIds: Set<Long> = emptySet(),
 ): EmptySourcesSummary? {
-    if (onlyShowHasResults || focusedSourceId != null) {
+    if (onlyShowHasResults) {
         return null
     }
     val collapsible = partitionEmptySourcesForDisplay(
@@ -134,7 +132,6 @@ fun GlobalSearchResultItem(
     langCode: String,
     isLoading: Boolean,
     itemCount: Int,
-    focusedSourceId: Long?,
     onClickSource: () -> Unit,
     onClickViewAll: () -> Unit,
     modifier: Modifier = Modifier,
@@ -143,7 +140,6 @@ fun GlobalSearchResultItem(
 ) {
     val actions = resolveSourceHeaderActions(
         itemCount = itemCount,
-        focusedSourceId = focusedSourceId,
         hasActiveFilters = hasActiveFilters,
     )
     val countText = if (isLoading) {

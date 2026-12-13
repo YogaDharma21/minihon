@@ -15,7 +15,6 @@ import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchCollapsedEmptyCard
 import eu.kanade.presentation.browse.components.GlobalSearchErrorCard
 import eu.kanade.presentation.browse.components.GlobalSearchFilterSheet
-import eu.kanade.presentation.browse.components.GlobalSearchJumpDock
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
@@ -45,7 +44,6 @@ fun GlobalSearchScreen(
     onSelectLanguage: (String?) -> Unit = {},
     onToggleHideInLibrary: () -> Unit = {},
     onResetFilters: () -> Unit = {},
-    onSelectJumpItem: (Long?) -> Unit = {},
     onRetrySource: (Source) -> Unit = {},
     onOpenSourceSheet: (Long) -> Unit = {},
     onCloseSourceSheet: () -> Unit = {},
@@ -73,20 +71,11 @@ fun GlobalSearchScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
-        bottomBar = {
-            if (state.jumpStripPills.isNotEmpty()) {
-                GlobalSearchJumpDock(
-                    jumpItems = state.jumpStripPills,
-                    onSelectJumpItem = onSelectJumpItem,
-                )
-            }
-        },
     ) { paddingValues ->
         GlobalSearchContent(
             items = state.visibleSourceResults,
             partitions = state.resultPartitions,
             onlyShowHasResults = state.onlyShowHasResults,
-            focusedSourceId = state.effectiveFocusedSourceId,
             activeFilterSourceIds = state.activeFilterSourceIds,
             contentPadding = paddingValues,
             getManga = getManga,
@@ -171,7 +160,6 @@ internal fun GlobalSearchContent(
     fromSourceId: Long? = null,
     partitions: SearchResultPartitions = partitionSearchResults(items),
     onlyShowHasResults: Boolean = false,
-    focusedSourceId: Long? = null,
     activeFilterSourceIds: Set<Long> = emptySet(),
     onClickViewAll: (Source) -> Unit = {},
     onRetrySource: (Source) -> Unit = {},
@@ -183,14 +171,9 @@ internal fun GlobalSearchContent(
     val emptySummary = buildEmptySourcesSummary(
         emptyEntries = partitions.empty,
         onlyShowHasResults = onlyShowHasResults,
-        focusedSourceId = focusedSourceId,
         activeFilterSourceIds = activeFilterSourceIds,
     )
-    val inlineEmptyEntries = if (focusedSourceId != null) {
-        partitions.empty
-    } else {
-        emptyPartition.activeFiltered
-    }
+    val inlineEmptyEntries = emptyPartition.activeFiltered
 
     LazyColumn(
         contentPadding = contentPadding + PaddingValues(vertical = 6.dp),
@@ -202,7 +185,6 @@ internal fun GlobalSearchContent(
             SourceSearchBentoSection(
                 entry = entry,
                 fromSourceId = fromSourceId,
-                focusedSourceId = focusedSourceId,
                 hasActiveFilters = entry.source.id in activeFilterSourceIds,
                 getManga = getManga,
                 onClickSource = onClickSource,
@@ -234,7 +216,6 @@ internal fun GlobalSearchContent(
             SourceSearchBentoSection(
                 entry = entry,
                 fromSourceId = fromSourceId,
-                focusedSourceId = focusedSourceId,
                 hasActiveFilters = entry.source.id in activeFilterSourceIds,
                 getManga = getManga,
                 onClickSource = onClickSource,
@@ -261,7 +242,6 @@ internal fun GlobalSearchContent(
 private fun SourceSearchBentoSection(
     entry: SourceSearchEntry,
     fromSourceId: Long?,
-    focusedSourceId: Long?,
     hasActiveFilters: Boolean,
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
@@ -280,7 +260,6 @@ private fun SourceSearchBentoSection(
         langCode = source.lang,
         isLoading = isLoading,
         itemCount = itemCount,
-        focusedSourceId = focusedSourceId,
         hasActiveFilters = hasActiveFilters,
         onClickSource = { onClickSource(source) },
         onClickViewAll = { onClickViewAll(source) },
@@ -296,7 +275,6 @@ private fun SourceSearchBentoSection(
                     getManga = getManga,
                     onClick = onClickItem,
                     onLongClick = onLongClickItem,
-                    focusedSourceId = focusedSourceId,
                     onClickViewAll = { onClickViewAll(source) },
                 )
             }
