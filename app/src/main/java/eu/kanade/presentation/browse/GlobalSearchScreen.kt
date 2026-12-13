@@ -81,7 +81,7 @@ fun GlobalSearchScreen(
             items = state.visibleSourceResults,
             partitions = state.resultPartitions,
             onlyShowHasResults = state.onlyShowHasResults,
-            focusedSourceId = state.focusedSourceId,
+            focusedSourceId = state.effectiveFocusedSourceId,
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,

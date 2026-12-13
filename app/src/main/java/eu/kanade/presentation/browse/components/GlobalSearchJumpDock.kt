@@ -114,9 +114,10 @@ fun GlobalSearchJumpDock(
 }
 
 @Composable
-private fun JumpDockPillSurface(
+internal fun GlobalSearchPillSurface(
     selected: Boolean,
     onClick: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
     content: @Composable RowScope.(contentColor: Color) -> Unit,
 ) {
     val containerColor = if (selected) {
@@ -136,7 +137,7 @@ private fun JumpDockPillSurface(
         border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.padding(contentPadding),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -150,7 +151,7 @@ private fun JumpStripPillItem(
     display: JumpPillDisplay,
     onClick: () -> Unit,
 ) {
-    JumpDockPillSurface(
+    GlobalSearchPillSurface(
         selected = display.selected,
         onClick = onClick,
     ) { contentColor ->

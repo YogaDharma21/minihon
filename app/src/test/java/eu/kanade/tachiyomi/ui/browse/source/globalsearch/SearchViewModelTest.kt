@@ -311,7 +311,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `cycleLanguageFilter cycles deterministically through available languages and wraps to null`() = runTest(
+    fun `selectLanguageFilter filters deterministically through available languages and resets on null`() = runTest(
         testDispatcher,
     ) {
         val en1 = FakeSource(id = 1L, name = "EnOne", lang = "en")
@@ -332,20 +332,20 @@ class SearchViewModelTest {
         vm.state.value.availableLanguages shouldContainExactly listOf("all", "en", "ja")
         vm.state.value.selectedLang shouldBe null
 
-        vm.cycleLanguageFilter()
+        vm.selectLanguageFilter("all")
         vm.state.value.selectedLang shouldBe "all"
 
-        vm.cycleLanguageFilter()
+        vm.selectLanguageFilter("en")
         vm.state.value.selectedLang shouldBe "en"
 
         vm.selectFocusedSource(en1.id)
         vm.state.value.focusedSourceId shouldBe en1.id
 
-        vm.cycleLanguageFilter()
+        vm.selectLanguageFilter("ja")
         vm.state.value.selectedLang shouldBe "ja"
         vm.state.value.focusedSourceId shouldBe null
 
-        vm.cycleLanguageFilter()
+        vm.selectLanguageFilter(null)
         vm.state.value.selectedLang shouldBe null
     }
 
@@ -438,7 +438,7 @@ class SearchViewModelTest {
             jaResults to SearchItemResult.Success(listOf(jaManga)),
         )
 
-        vm.cycleLanguageFilter() // "en"
+        vm.selectLanguageFilter("en")
         vm.state.value.visibleSourceResults shouldContainExactly mapOf(
             enMixed to SearchItemResult.Success(listOf(nonLibManga)),
         )
@@ -588,10 +588,10 @@ class SearchViewModelTest {
             freshManga,
         )
 
-        // Cycling to language without sheet source resets sheetSourceId
-        vm.cycleLanguageFilter() // "en"
+        // Selecting language without sheet source resets sheetSourceId
+        vm.selectLanguageFilter("en")
         vm.state.value.sheetSourceId shouldBe enSource.id
-        vm.cycleLanguageFilter() // "ja"
+        vm.selectLanguageFilter("ja")
         vm.state.value.sheetSourceId shouldBe null
 
         // Clearing search query resets sheetSourceId
@@ -773,5 +773,90 @@ class SearchViewModelTest {
         vm.state.value.selectedLang shouldBe null
         vm.state.value.hideInLibrary shouldBe false
         vm.state.value.activeFilterCount shouldBe 0
+    }
+
+    @Test
+    fun `focusedSourceId falls back when onlyShowHasResults or hideInLibrary excludes it`() = runTest(
+        testDispatcher,
+    ) {
+        val emptySource = FakeSource(id = 1L, name = "EmptySrc", lang = "en")
+        val libOnlySource = FakeSource(id = 2L, name = "LibOnlySrc", lang = "en")
+        val freshSource = FakeSource(id = 3L, name = "FreshSrc", lang = "en")
+        val libManga = createManga(id = 10L, sourceId = 2L, title = "InLib", favorite = true)
+        val freshManga = createManga(id = 20L, sourceId = 3L, title = "Fresh", favorite = false)
+
+        val items = linkedMapOf<Source, SearchItemResult>(
+            emptySource to SearchItemResult.Success(emptyList()),
+            libOnlySource to SearchItemResult.Success(listOf(libManga)),
+            freshSource to SearchItemResult.Success(listOf(freshManga)),
+        )
+
+        // State projection itself guards against stale focusedSourceId
+        val staleState = SearchViewModel.State(
+            items = items,
+            onlyShowHasResults = true,
+            focusedSourceId = emptySource.id,
+        )
+        staleState.effectiveFocusedSourceId shouldBe null
+        staleState.visibleSourceResults shouldContainExactly mapOf(
+            libOnlySource to SearchItemResult.Success(listOf(libManga)),
+            freshSource to SearchItemResult.Success(listOf(freshManga)),
+        )
+        staleState.jumpStripPills shouldContainExactly listOf(
+            JumpStripPill.SourcePill(libOnlySource, SourcePillStatus.Success(1), selected = false),
+            JumpStripPill.SourcePill(freshSource, SourcePillStatus.Success(1), selected = false),
+        )
+
+        // ViewModel clears focusedSourceId when onlyShowHasResults excludes it
+        val filterFlow = MutableStateFlow(false)
+        val filterPref = mockk<Preference<Boolean>> {
+            every { get() } answers { filterFlow.value }
+            every { set(any()) } answers { filterFlow.value = firstArg() }
+            every { changes() } returns filterFlow
+        }
+        val reactivePreferences = mockk<SourcePreferences> {
+            every { enabledLanguages } returns sourcePreferences.enabledLanguages
+            every { disabledSources } returns sourcePreferences.disabledSources
+            every { pinnedSources } returns sourcePreferences.pinnedSources
+            every { globalSearchFilterState } returns filterPref
+        }
+        val vm = TestSearchViewModel(
+            initialState = SearchViewModel.State(items = items),
+            sourcePreferences = reactivePreferences,
+            sourceManager = sourceManager,
+            extensionManager = extensionManager,
+            networkToLocalManga = networkToLocalManga,
+            getManga = getManga,
+            ioDispatcher = testDispatcher,
+        )
+        advanceUntilIdle()
+
+        vm.selectFocusedSource(emptySource.id)
+        vm.state.value.focusedSourceId shouldBe emptySource.id
+
+        vm.toggleFilterResults()
+        advanceUntilIdle()
+        vm.state.value.onlyShowHasResults shouldBe true
+        vm.state.value.focusedSourceId shouldBe null
+        vm.state.value.effectiveFocusedSourceId shouldBe null
+        vm.state.value.visibleSourceResults shouldContainExactly mapOf(
+            libOnlySource to SearchItemResult.Success(listOf(libManga)),
+            freshSource to SearchItemResult.Success(listOf(freshManga)),
+        )
+
+        // ViewModel clears focusedSourceId when hideInLibrary empties it under onlyShowHasResults
+        vm.selectFocusedSource(libOnlySource.id)
+        vm.state.value.focusedSourceId shouldBe libOnlySource.id
+
+        vm.toggleHideInLibrary()
+        vm.state.value.hideInLibrary shouldBe true
+        vm.state.value.focusedSourceId shouldBe null
+        vm.state.value.effectiveFocusedSourceId shouldBe null
+        vm.state.value.visibleSourceResults shouldContainExactly mapOf(
+            freshSource to SearchItemResult.Success(listOf(freshManga)),
+        )
+        vm.state.value.jumpStripPills shouldContainExactly listOf(
+            JumpStripPill.SourcePill(freshSource, SourcePillStatus.Success(1), selected = false),
+        )
     }
 }
