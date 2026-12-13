@@ -92,6 +92,7 @@ import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.StatusLineIndicator
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.surfaceInset
@@ -726,23 +727,19 @@ private fun ChapterListItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (isCurrent) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                StatusLineIndicator(
+                    color = MaterialTheme.colorScheme.primary,
+                    width = 3.dp,
+                    height = 16.dp,
                 )
                 Spacer(modifier = Modifier.width(10.dp))
             } else if (isSubChapter) {
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = if (isRead) 0.38f else 0.7f,
-                            ),
-                        ),
+                StatusLineIndicator(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                        alpha = if (isRead) 0.38f else 0.7f,
+                    ),
+                    width = 3.dp,
+                    height = 12.dp,
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
@@ -863,11 +860,10 @@ private fun ChapterVersionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isCurrent) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+            StatusLineIndicator(
+                color = MaterialTheme.colorScheme.primary,
+                width = 3.dp,
+                height = 16.dp,
             )
             Spacer(modifier = Modifier.width(8.dp))
         }
