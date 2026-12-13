@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Filter
+import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -61,6 +63,8 @@ abstract class SearchViewModel(
     }
     private var searchJob: Job? = null
     private val retryJobs = ConcurrentHashMap<Long, Job>()
+    private val defaultFilterSnapshots = ConcurrentHashMap<Long, List<Any?>>()
+    private val sourceRequestTokens = ConcurrentHashMap<Long, Any>()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledSources.get()
@@ -190,10 +194,92 @@ abstract class SearchViewModel(
 
     fun openSourceSheet(sourceId: Long) {
         state.update { it.copy(sheetSourceId = sourceId) }
+        if (sourceId !in state.value.sourceFilters) {
+            val source = state.value.items.keys.firstOrNull { it.id == sourceId } ?: return
+            viewModelScope.launch(ioDispatcher) {
+                val filters = source.getFilterList()
+                defaultFilterSnapshots.putIfAbsent(sourceId, snapshotFilterStates(filters))
+                state.update { current ->
+                    if (sourceId in current.sourceFilters) {
+                        current
+                    } else {
+                        current.copy(sourceFilters = current.sourceFilters + (sourceId to filters))
+                    }
+                }
+            }
+        }
     }
 
     fun closeSourceSheet() {
         state.update { it.copy(sheetSourceId = null) }
+    }
+
+    fun updateSourceFilters(sourceId: Long, filters: FilterList) {
+        state.update { current ->
+            current.copy(sourceFilters = current.sourceFilters + (sourceId to filters))
+        }
+    }
+
+    fun resetSourceFilters(source: Source) {
+        viewModelScope.launch(ioDispatcher) {
+            val freshFilters = source.getFilterList()
+            defaultFilterSnapshots[source.id] = snapshotFilterStates(freshFilters)
+            state.update { current ->
+                current.copy(sourceFilters = current.sourceFilters + (source.id to freshFilters))
+            }
+        }
+    }
+
+    fun applySourceFilters(source: Source, filters: FilterList) {
+        val query = lastQuery?.takeIf { it.isNotBlank() } ?: state.value.searchQuery.orEmpty()
+        retryJobs.remove(source.id)?.cancel()
+
+        val currentSnapshot = snapshotFilterStates(filters)
+        val existingDefault = defaultFilterSnapshots[source.id]
+        state.update { current ->
+            val newItems = current.items + (source to SearchItemResult.Loading)
+            val newActiveIds = if (existingDefault != null) {
+                if (currentSnapshot != existingDefault) {
+                    current.activeFilterSourceIds + source.id
+                } else {
+                    current.activeFilterSourceIds - source.id
+                }
+            } else {
+                current.activeFilterSourceIds
+            }
+            current.copy(
+                items = newItems.toSortedMap(sortComparator(newItems)),
+                sourceFilters = current.sourceFilters + (source.id to filters),
+                activeFilterSourceIds = newActiveIds,
+            )
+        }
+
+        val token = Any()
+        sourceRequestTokens[source.id] = token
+        val job = viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+            if (existingDefault == null) {
+                val defaultSnapshot = defaultFilterSnapshots.getOrPut(source.id) {
+                    snapshotFilterStates(source.getFilterList())
+                }
+                val isActiveFilter = currentSnapshot != defaultSnapshot
+                state.update { current ->
+                    val newActiveIds = if (isActiveFilter) {
+                        current.activeFilterSourceIds + source.id
+                    } else {
+                        current.activeFilterSourceIds - source.id
+                    }
+                    current.copy(activeFilterSourceIds = newActiveIds)
+                }
+            }
+
+            val result = fetchSourceResult(source, query, filters)
+            if (isActive && sourceRequestTokens[source.id] === token) {
+                updateItem(source, result)
+            }
+        }
+        retryJobs[source.id] = job
+        job.invokeOnCompletion { retryJobs.remove(source.id, job) }
+        job.start()
     }
 
     fun retrySource(source: Source) {
@@ -203,9 +289,12 @@ abstract class SearchViewModel(
         retryJobs.remove(source.id)?.cancel()
         updateItem(source, SearchItemResult.Loading)
 
+        val filters = state.value.sourceFilters[source.id]
+        val token = Any()
+        sourceRequestTokens[source.id] = token
         val job = viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
-            val result = fetchSourceResult(source, query)
-            if (isActive) {
+            val result = fetchSourceResult(source, query, filters ?: source.getFilterList())
+            if (isActive && sourceRequestTokens[source.id] === token) {
                 updateItem(source, result)
             }
         }
@@ -229,10 +318,16 @@ abstract class SearchViewModel(
         searchJob?.cancel()
         retryJobs.values.forEach { it.cancel() }
         retryJobs.clear()
+        if (!sameQuery) {
+            defaultFilterSnapshots.clear()
+            sourceRequestTokens.clear()
+        }
         state.update { current ->
             current.copy(
                 sheetSourceId = null,
                 focusedSourceId = if (sameQuery) current.focusedSourceId else null,
+                sourceFilters = if (sameQuery) current.sourceFilters else emptyMap(),
+                activeFilterSourceIds = if (sameQuery) current.activeFilterSourceIds else emptySet(),
             )
         }
 
@@ -259,8 +354,11 @@ abstract class SearchViewModel(
                         return@async
                     }
 
-                    val result = fetchSourceResult(source, query)
-                    if (isActive) {
+                    val token = Any()
+                    sourceRequestTokens[source.id] = token
+                    val filters = state.value.sourceFilters[source.id] ?: source.getFilterList()
+                    val result = fetchSourceResult(source, query, filters)
+                    if (isActive && sourceRequestTokens[source.id] === token) {
                         updateItem(source, result)
                     }
                 }
@@ -269,10 +367,14 @@ abstract class SearchViewModel(
         }
     }
 
-    private suspend fun fetchSourceResult(source: Source, query: String): SearchItemResult {
+    private suspend fun fetchSourceResult(
+        source: Source,
+        query: String,
+        filters: FilterList,
+    ): SearchItemResult {
         return try {
             val page = withContext(coroutineDispatcher) {
-                source.getSearchManga(1, query, source.getFilterList())
+                source.getSearchManga(1, query, filters)
             }
 
             val titles = page.mangas
@@ -329,6 +431,8 @@ abstract class SearchViewModel(
         val sheetSourceId: Long? = null,
         val libraryMangaKeys: Set<Pair<Long, String>>? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
+        val sourceFilters: Map<Long, FilterList> = emptyMap(),
+        val activeFilterSourceIds: Set<Long> = emptySet(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
@@ -359,11 +463,19 @@ abstract class SearchViewModel(
             )
 
         val sheetSourceEntry: SourceSearchEntry? = sheetSourceId?.let { id ->
-            visibleSourceResults.entries
-                .firstOrNull { (source, result) ->
-                    source.id == id && result is SearchItemResult.Success
+            items.entries
+                .firstOrNull { (source, _) ->
+                    source.id == id && (selectedLang == null || source.lang == selectedLang)
                 }
-                ?.let { (source, result) -> SourceSearchEntry(source, result) }
+                ?.let { (source, result) -> SourceSearchEntry(source, projectResult(result)) }
+        }
+
+        private fun projectResult(result: SearchItemResult): SearchItemResult {
+            return if (hideInLibrary && result is SearchItemResult.Success) {
+                SearchItemResult.Success(result.result.filterNot(::isInLibrary))
+            } else {
+                result
+            }
         }
 
         private fun projectVisibleResults(applyFocusedSource: Boolean): Map<Source, SearchItemResult> {
@@ -372,13 +484,9 @@ abstract class SearchViewModel(
                     if (selectedLang != null && source.lang != selectedLang) continue
                     if (applyFocusedSource && focusedSourceId != null && source.id != focusedSourceId) continue
 
-                    val projectedResult = if (hideInLibrary && result is SearchItemResult.Success) {
-                        SearchItemResult.Success(result.result.filterNot(::isInLibrary))
-                    } else {
-                        result
-                    }
+                    val projectedResult = projectResult(result)
 
-                    if (projectedResult.isVisible(onlyShowHasResults)) {
+                    if (source.id in activeFilterSourceIds || projectedResult.isVisible(onlyShowHasResults)) {
                         put(source, projectedResult)
                     }
                 }
@@ -506,6 +614,38 @@ fun buildJumpStripPills(
                     selected = focusedSourceId == source.id,
                 ),
             )
+        }
+    }
+}
+
+fun snapshotFilterStates(filters: List<*>): List<Any?> {
+    return filters.map { filter ->
+        when (filter) {
+            is Filter.Group<*> -> snapshotFilterStates(filter.state)
+            is Filter<*> -> filter.state
+            else -> filter
+        }
+    }
+}
+
+fun restoreFilterStates(filters: List<*>, snapshot: List<Any?>) {
+    filters.forEachIndexed { index, filter ->
+        if (index >= snapshot.size) return@forEachIndexed
+        val saved = snapshot[index]
+        if (filter is Filter<*>) {
+            when (filter) {
+                is Filter.Group<*> -> {
+                    if (saved is List<*>) {
+                        restoreFilterStates(filter.state, saved)
+                    }
+                }
+                is Filter.Select<*> -> if (saved is Int) filter.state = saved
+                is Filter.Text -> if (saved is String) filter.state = saved
+                is Filter.CheckBox -> if (saved is Boolean) filter.state = saved
+                is Filter.TriState -> if (saved is Int) filter.state = saved
+                is Filter.Sort -> if (saved == null || saved is Filter.Sort.Selection) filter.state = saved
+                is Filter.Header, is Filter.Separator -> Unit
+            }
         }
     }
 }
