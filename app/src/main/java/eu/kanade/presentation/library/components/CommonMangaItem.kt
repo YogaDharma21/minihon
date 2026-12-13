@@ -276,6 +276,7 @@ fun MangaComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
+    cardColor: Color = Color(0xFF121316),
 ) {
     GridItemSelectable(
         isSelected = isSelected,
@@ -283,7 +284,7 @@ fun MangaComfortableGridItem(
         onLongClick = onLongClick,
     ) {
         Column(
-            modifier = Modifier.background(Color(0xFF121316)),
+            modifier = Modifier.background(cardColor),
         ) {
             MangaGridCover(
                 cover = {
@@ -314,7 +315,7 @@ fun MangaComfortableGridItem(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF121316)),
+                    .background(cardColor),
             ) {
                 ReadingProgressBar(progress = readProgress)
                 GridItemTitle(

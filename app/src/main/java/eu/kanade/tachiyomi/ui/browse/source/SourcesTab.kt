@@ -18,7 +18,7 @@ import eu.kanade.presentation.util.CascadeSurface
 import eu.kanade.presentation.util.LocalCascadeMotionTrigger
 import eu.kanade.presentation.util.rememberCascadeMotionTrigger
 import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceScreen
-import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
+import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceSheetHost
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import kotlinx.coroutines.flow.collectLatest
@@ -69,7 +69,7 @@ fun Screen.sourcesTab(): TabContent {
                     state = state,
                     contentPadding = contentPadding,
                     onClickItem = { source, listing ->
-                        navigator.push(BrowseSourceScreen(source.id, listing.query))
+                        viewModel.openBrowseSheet(source, listing.query)
                     },
                     onClickPin = viewModel::togglePin,
                     onLongClickItem = viewModel::showSourceDialog,
@@ -81,12 +81,12 @@ fun Screen.sourcesTab(): TabContent {
                         source = source,
                         onClickPopular = {
                             viewModel.closeDialog()
-                            navigator.push(BrowseSourceScreen(source.id, Listing.Popular.query))
+                            viewModel.openBrowseSheet(source, Listing.Popular.query)
                         },
                         onClickLatest = if (source.supportsLatest) {
                             {
                                 viewModel.closeDialog()
-                                navigator.push(BrowseSourceScreen(source.id, Listing.Latest.query))
+                                viewModel.openBrowseSheet(source, Listing.Latest.query)
                             }
                         } else {
                             null
@@ -100,6 +100,14 @@ fun Screen.sourcesTab(): TabContent {
                             viewModel.closeDialog()
                         },
                         onDismiss = viewModel::closeDialog,
+                    )
+                }
+
+                state.activeSheet?.let { sheetTarget ->
+                    BrowseSourceSheetHost(
+                        target = sheetTarget,
+                        sheetViewModelStoreOwner = viewModel.sheetViewModelStoreOwner,
+                        onDismissRequest = viewModel::closeBrowseSheet,
                     )
                 }
 

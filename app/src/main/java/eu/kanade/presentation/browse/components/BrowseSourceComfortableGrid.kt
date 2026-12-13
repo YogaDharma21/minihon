@@ -13,12 +13,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.presentation.library.components.MangaComfortableGridItem
 import eu.kanade.presentation.util.cascadeItemMotion
+import eu.kanade.presentation.util.formattedMessage
 import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
@@ -32,7 +34,10 @@ fun BrowseSourceComfortableGrid(
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
     modifier: Modifier = Modifier,
+    cardColor: Color = Color(0xFF121316),
+    cardBorder: BorderStroke = BorderStroke(1.dp, Color(0x12FFFFFF)),
 ) {
+    val context = LocalContext.current
     LazyVerticalGrid(
         columns = columns,
         modifier = modifier,
@@ -40,9 +45,17 @@ fun BrowseSourceComfortableGrid(
         verticalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridVerticalSpacer),
         horizontalArrangement = Arrangement.spacedBy(CommonMangaItemDefaults.GridHorizontalSpacer),
     ) {
-        if (mangaList.loadState.prepend is LoadState.Loading) {
+        val prepend = mangaList.loadState.prepend
+        if (prepend is LoadState.Loading) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 BrowseSourceLoadingItem()
+            }
+        } else if (prepend is LoadState.Error) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                BrowseSourceErrorItem(
+                    message = with(context) { prepend.error.formattedMessage },
+                    onRetry = mangaList::retry,
+                )
             }
         }
 
@@ -51,14 +64,24 @@ fun BrowseSourceComfortableGrid(
             BrowseSourceComfortableGridItem(
                 index = index,
                 manga = manga,
+                cardColor = cardColor,
+                cardBorder = cardBorder,
                 onClick = { onMangaClick(manga) },
                 onLongClick = { onMangaLongClick(manga) },
             )
         }
 
-        if (mangaList.loadState.refresh is LoadState.Loading || mangaList.loadState.append is LoadState.Loading) {
+        val append = mangaList.loadState.append
+        if (mangaList.loadState.refresh is LoadState.Loading || append is LoadState.Loading) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 BrowseSourceLoadingItem()
+            }
+        } else if (append is LoadState.Error) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                BrowseSourceErrorItem(
+                    message = with(context) { append.error.formattedMessage },
+                    onRetry = mangaList::retry,
+                )
             }
         }
     }
@@ -68,14 +91,16 @@ fun BrowseSourceComfortableGrid(
 private fun BrowseSourceComfortableGridItem(
     index: Int,
     manga: Manga,
+    cardColor: Color,
+    cardBorder: BorderStroke,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = onClick,
 ) {
     Surface(
         modifier = Modifier.cascadeItemMotion(index = index),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF121316),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+        color = cardColor,
+        border = cardBorder,
     ) {
         MangaComfortableGridItem(
             title = manga.title,
@@ -92,6 +117,7 @@ private fun BrowseSourceComfortableGridItem(
             },
             onLongClick = onLongClick,
             onClick = onClick,
+            cardColor = cardColor,
         )
     }
 }
