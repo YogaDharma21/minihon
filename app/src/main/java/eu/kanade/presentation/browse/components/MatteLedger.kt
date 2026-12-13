@@ -68,11 +68,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.StatusLineIndicator
+import tachiyomi.presentation.core.components.rememberStatusLineColors
+import tachiyomi.presentation.core.components.resolveStatusLineColors
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.amber
-import tachiyomi.presentation.core.theme.crimson
-import tachiyomi.presentation.core.theme.emerald
-import tachiyomi.presentation.core.theme.steelBlue
 import tachiyomi.presentation.core.theme.subtle
 import java.util.Locale
 import kotlin.math.min
@@ -115,12 +114,9 @@ data class MatteLedgerPalette(
 
 fun resolveMatteLedgerPalette(colorScheme: ColorScheme): MatteLedgerPalette {
     val isLight = colorScheme.surface.luminance() > 0.5f
+    val statusColors = resolveStatusLineColors(colorScheme)
     return if (isLight) {
         val ink = Color(0xFF151514)
-        val emerald = Color(0xFF4F7357)
-        val amber = Color(0xFF8A6B34)
-        val crimson = Color(0xFFA2544A)
-        val steelBlue = Color(0xFF5C6B7A)
         MatteLedgerPalette(
             isLight = true,
             canvas = Color(0xFFF2F1ED),
@@ -134,25 +130,21 @@ fun resolveMatteLedgerPalette(colorScheme: ColorScheme): MatteLedgerPalette {
             subtle = Color(0xFF9A9890),
             primary = colorScheme.primary,
             onPrimary = colorScheme.onPrimary,
-            inactiveBar = ink.copy(alpha = 0.12f),
-            emerald = emerald,
-            emeraldBg = emerald.copy(alpha = 0.12f),
-            emeraldBorder = emerald.copy(alpha = 0.25f),
-            amber = amber,
-            amberBg = amber.copy(alpha = 0.12f),
-            amberBorder = amber.copy(alpha = 0.35f),
-            crimson = crimson,
-            crimsonBg = crimson.copy(alpha = 0.13f),
-            crimsonBorder = crimson.copy(alpha = 0.34f),
-            steelBlue = steelBlue,
-            steelBlueBg = steelBlue.copy(alpha = 0.12f),
-            steelBlueBorder = steelBlue.copy(alpha = 0.24f),
+            inactiveBar = statusColors.inactiveBar,
+            emerald = statusColors.emerald,
+            emeraldBg = statusColors.emerald.copy(alpha = 0.12f),
+            emeraldBorder = statusColors.emerald.copy(alpha = 0.25f),
+            amber = statusColors.amber,
+            amberBg = statusColors.amber.copy(alpha = 0.12f),
+            amberBorder = statusColors.amber.copy(alpha = 0.35f),
+            crimson = statusColors.crimson,
+            crimsonBg = statusColors.crimson.copy(alpha = 0.13f),
+            crimsonBorder = statusColors.crimson.copy(alpha = 0.34f),
+            steelBlue = statusColors.steelBlue,
+            steelBlueBg = statusColors.steelBlue.copy(alpha = 0.12f),
+            steelBlueBorder = statusColors.steelBlue.copy(alpha = 0.24f),
         )
     } else {
-        val emerald = colorScheme.emerald
-        val amber = colorScheme.amber
-        val crimson = colorScheme.crimson
-        val steelBlue = colorScheme.steelBlue
         MatteLedgerPalette(
             isLight = false,
             canvas = Color(0xFF08090B),
@@ -166,19 +158,19 @@ fun resolveMatteLedgerPalette(colorScheme: ColorScheme): MatteLedgerPalette {
             subtle = colorScheme.subtle,
             primary = colorScheme.primary,
             onPrimary = colorScheme.onPrimary,
-            inactiveBar = Color.White.copy(alpha = 0.10f),
-            emerald = emerald,
-            emeraldBg = emerald.copy(alpha = 0.12f),
-            emeraldBorder = emerald.copy(alpha = 0.25f),
-            amber = amber,
-            amberBg = amber.copy(alpha = 0.12f),
-            amberBorder = amber.copy(alpha = 0.35f),
-            crimson = crimson,
+            inactiveBar = statusColors.inactiveBar,
+            emerald = statusColors.emerald,
+            emeraldBg = statusColors.emerald.copy(alpha = 0.12f),
+            emeraldBorder = statusColors.emerald.copy(alpha = 0.25f),
+            amber = statusColors.amber,
+            amberBg = statusColors.amber.copy(alpha = 0.12f),
+            amberBorder = statusColors.amber.copy(alpha = 0.35f),
+            crimson = statusColors.crimson,
             crimsonBg = Color(0xFFC2857B).copy(alpha = 0.13f),
-            crimsonBorder = crimson.copy(alpha = 0.34f),
-            steelBlue = steelBlue,
-            steelBlueBg = steelBlue.copy(alpha = 0.12f),
-            steelBlueBorder = steelBlue.copy(alpha = 0.24f),
+            crimsonBorder = statusColors.crimson.copy(alpha = 0.34f),
+            steelBlue = statusColors.steelBlue,
+            steelBlueBg = statusColors.steelBlue.copy(alpha = 0.12f),
+            steelBlueBorder = statusColors.steelBlue.copy(alpha = 0.24f),
         )
     }
 }
@@ -453,21 +445,24 @@ fun LedgerIsoChip(
 fun LedgerStatusBar(
     tone: LedgerTone,
     modifier: Modifier = Modifier,
+    width: Dp = 3.dp,
+    height: Dp = 20.dp,
+    contentDescription: String? = null,
 ) {
-    val palette = rememberMatteLedgerPalette()
+    val statusColors = rememberStatusLineColors()
     val color = when (tone) {
-        LedgerTone.Neutral -> palette.inactiveBar
-        LedgerTone.Emerald -> palette.emerald
-        LedgerTone.Amber -> palette.amber
-        LedgerTone.Crimson -> palette.crimson
-        LedgerTone.Blue -> palette.steelBlue
+        LedgerTone.Neutral -> statusColors.inactiveBar
+        LedgerTone.Emerald -> statusColors.emerald
+        LedgerTone.Amber -> statusColors.amber
+        LedgerTone.Crimson -> statusColors.crimson
+        LedgerTone.Blue -> statusColors.steelBlue
     }
-    Box(
-        modifier = modifier
-            .width(3.dp)
-            .height(20.dp)
-            .clip(CircleShape)
-            .background(color),
+    StatusLineIndicator(
+        color = color,
+        modifier = modifier,
+        width = width,
+        height = height,
+        contentDescription = contentDescription,
     )
 }
 

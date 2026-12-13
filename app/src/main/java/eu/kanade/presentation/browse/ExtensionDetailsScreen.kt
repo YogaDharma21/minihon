@@ -82,6 +82,8 @@ import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.LedgerStatusBar
+import eu.kanade.presentation.browse.components.LedgerTone
 import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.presentation.browse.components.label
@@ -123,7 +125,6 @@ private val MutedForegroundColor = Color(0xFF8A8C92)
 private val SubtleForegroundColor = Color(0xFF5F6065)
 private val InsetRowColor = Color(0x09FFFFFF)
 private val SubtleDividerColor = Color(0x0BFFFFFF)
-private val InactiveIndicatorColor = Color(0x14FFFFFF)
 
 private val EmeraldColor = Color(0xFFA9BFA9)
 private val EmeraldBgColor = Color(0x1FA9BFA9)
@@ -1526,13 +1527,7 @@ private fun SourceLedgerRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .height(20.dp)
-                .clip(BentoCardDefaults.PillShape)
-                .background(if (item.enabled) EmeraldColor else InactiveIndicatorColor),
-        )
+        LedgerStatusBar(tone = if (item.enabled) LedgerTone.Emerald else LedgerTone.Neutral)
 
         Column(
             modifier = Modifier.weight(1f),
