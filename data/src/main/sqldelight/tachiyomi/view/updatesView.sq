@@ -8,7 +8,23 @@ SELECT
     chapter.remote_name AS chapterName,
     chapter.remote_scanlator AS scanlator,
     chapter.remote_url AS chapterUrl,
-    chapter.user_read AS read,
+    (
+        chapter.user_read
+        OR (
+            chapter.remote_chapter_number > 0.0
+            AND EXISTS (
+                SELECT 1
+                FROM chapter AS sibling
+                LEFT JOIN excluded_scanlator AS sibling_excluded
+                ON sibling.manga_id = sibling_excluded.manga_id
+                AND sibling.remote_scanlator = sibling_excluded.scanlator
+                WHERE sibling.manga_id = chapter.manga_id
+                AND sibling.remote_chapter_number = chapter.remote_chapter_number
+                AND sibling.user_read = 1
+                AND sibling_excluded.scanlator IS NULL
+            )
+        )
+    ) AS read,
     chapter.user_bookmark AS bookmark,
     chapter.user_last_page_read AS lastPageRead,
     manga.source_id AS sourceId,

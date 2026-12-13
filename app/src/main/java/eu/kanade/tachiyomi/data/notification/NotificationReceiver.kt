@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
+import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreWorker
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateWorker
@@ -23,13 +24,9 @@ import mihon.app.di.appGraph
 import mihon.core.metro.AppCoroutineScope
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.chapter.interactor.GetChapter
-import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.Chapter
-import tachiyomi.domain.chapter.model.ChapterUpdate
-import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.domain.source.service.SourceManager
 import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
 
 /**
@@ -43,13 +40,9 @@ class NotificationReceiver : BroadcastReceiver() {
 
     @Inject private lateinit var getChapter: GetChapter
 
-    @Inject private lateinit var updateChapter: UpdateChapter
+    @Inject private lateinit var setReadStatus: SetReadStatus
 
     @Inject private lateinit var downloadManager: DownloadManager
-
-    @Inject private lateinit var downloadPreferences: DownloadPreferences
-
-    @Inject private lateinit var sourceManager: SourceManager
 
     @Inject @AppCoroutineScope
     private lateinit var scope: CoroutineScope
@@ -166,20 +159,12 @@ class NotificationReceiver : BroadcastReceiver() {
      */
     private fun markAsRead(chapterUrls: Array<String>, mangaId: Long) {
         launchAsync {
-            val toUpdate = chapterUrls.mapNotNull { getChapter.await(it, mangaId) }
-                .map {
-                    if (downloadPreferences.removeAfterMarkedAsRead.get()) {
-                        val manga = getManga.await(mangaId)
-                        if (manga != null) {
-                            val source = sourceManager.get(manga.source)
-                            if (source != null) {
-                                downloadManager.deleteChapters(listOf(it), manga, source)
-                            }
-                        }
-                    }
-                    ChapterUpdate(it.id) { read = true }
-                }
-            updateChapter.awaitAll(toUpdate)
+            markNotificationChaptersAsRead(
+                chapterUrls = chapterUrls,
+                mangaId = mangaId,
+                getChapter = getChapter,
+                setReadStatus = setReadStatus,
+            )
         }
     }
 
@@ -555,4 +540,18 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
     }
+}
+
+internal suspend fun markNotificationChaptersAsRead(
+    chapterUrls: Array<String>,
+    mangaId: Long,
+    getChapter: GetChapter,
+    setReadStatus: SetReadStatus,
+) {
+    val chapters = chapterUrls.distinct()
+        .mapNotNull { getChapter.await(it, mangaId) }
+        .distinctBy { it.id }
+    if (chapters.isEmpty()) return
+
+    setReadStatus.await(read = true, *chapters.toTypedArray())
 }
