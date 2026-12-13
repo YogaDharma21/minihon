@@ -136,6 +136,7 @@ fun BrowseSourceSheet(
     onLocalSourceHelpClick: () -> Unit,
     modifier: Modifier = Modifier,
     defaultFilters: List<Filter<*>> = remember(source?.id) { source?.getFilterList().orEmpty() },
+    hasActiveFilters: Boolean = hasActiveSourceFilters(filters, defaultFilters),
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     val context = LocalContext.current
@@ -190,7 +191,7 @@ fun BrowseSourceSheet(
                         sourceId = source.id,
                         toolbarQuery = toolbarQuery,
                         hasFilters = filters.isNotEmpty(),
-                        hasActiveFilters = hasActiveSourceFilters(filters, defaultFilters),
+                        hasActiveFilters = hasActiveFilters,
                         onSearchQueryChange = onSearchQueryChange,
                         onSearch = onSearch,
                         onClearSearch = onClearSearch,

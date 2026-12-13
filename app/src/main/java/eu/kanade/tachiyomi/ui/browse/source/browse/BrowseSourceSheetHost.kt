@@ -7,8 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -19,17 +22,21 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.components.BrowseSourceSheet
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
+import eu.kanade.presentation.browse.components.hasActiveSourceFilters
 import eu.kanade.presentation.browse.components.resolveClearSearchListing
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.browse.source.SourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
+import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.webview.WebViewScreen
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +54,8 @@ fun Screen.BrowseSourceSheetHost(
     onDismissRequest: () -> Unit,
 ) {
     val navigator = LocalNavigator.currentOrThrow
+    val tabNavigator = LocalTabNavigator.current
+    val isHostActive = navigator.lastItem is HomeScreen && tabNavigator.current == BrowseTab
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val uriHandler = LocalUriHandler.current
@@ -64,12 +73,19 @@ fun Screen.BrowseSourceSheetHost(
             val state by browseViewModel.state.collectAsStateWithLifecycle()
             val source = state.source
             val defaultFilters = remember(source?.id) { source?.getFilterList().orEmpty() }
+            var hasAppliedFilters by rememberSaveable(target.source.id, target.listingQuery) {
+                mutableStateOf(false)
+            }
             val snackbarHostState = remember { SnackbarHostState() }
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             val mangaList = if (source != null) {
                 browseViewModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
             } else {
                 null
+            }
+
+            if (!isHostActive) {
+                return@CompositionLocalProvider
             }
 
             val onWebViewClick = f@{
@@ -94,20 +110,27 @@ fun Screen.BrowseSourceSheetHost(
                 onDismissRequest = onDismissRequest,
                 onSearchQueryChange = browseViewModel::setToolbarQuery,
                 onSearch = { query ->
-                    browseViewModel.search(query = query, filters = state.filters)
+                    browseViewModel.search(query = query)
                 },
                 onClearSearch = {
                     if (state.listing is Listing.Search) {
-                        val nextListing = resolveClearSearchListing(
-                            filters = state.filters,
-                            defaults = defaultFilters,
-                        )
-                        browseViewModel.setListing(nextListing)
+                        if (hasAppliedFilters) {
+                            val nextListing = resolveClearSearchListing(
+                                filters = state.filters,
+                                defaults = defaultFilters,
+                            )
+                            hasAppliedFilters = nextListing is Listing.Search
+                            browseViewModel.setListing(nextListing)
+                        } else {
+                            browseViewModel.resetFilters()
+                            browseViewModel.setListing(Listing.Popular)
+                        }
                     } else {
                         browseViewModel.setToolbarQuery(null)
                     }
                 },
                 onSelectListing = { listing ->
+                    hasAppliedFilters = false
                     browseViewModel.resetFilters()
                     browseViewModel.setListing(listing)
                 },
@@ -131,6 +154,7 @@ fun Screen.BrowseSourceSheetHost(
                 onHelpClick = { uriHandler.openUri(Constants.URL_HELP) },
                 onLocalSourceHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) },
                 defaultFilters = defaultFilters,
+                hasActiveFilters = hasAppliedFilters,
                 sheetState = sheetState,
             )
 
@@ -141,7 +165,10 @@ fun Screen.BrowseSourceSheetHost(
                         onDismissRequest = onDismissDialog,
                         filters = state.filters,
                         onReset = browseViewModel::resetFilters,
-                        onFilter = { browseViewModel.search(filters = state.filters) },
+                        onFilter = {
+                            hasAppliedFilters = hasActiveSourceFilters(state.filters, defaultFilters)
+                            browseViewModel.search(filters = state.filters)
+                        },
                         onUpdate = browseViewModel::setFilters,
                     )
                 }
