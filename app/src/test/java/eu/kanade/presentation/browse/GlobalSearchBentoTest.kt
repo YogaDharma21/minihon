@@ -3,12 +3,15 @@ package eu.kanade.presentation.browse
 import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
+import eu.kanade.presentation.browse.components.discardFilterDraft
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatLanguageFilterCode
 import eu.kanade.presentation.browse.components.formatSourceMonogram
+import eu.kanade.presentation.browse.components.resolveSheetCountText
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -19,6 +22,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.JumpStripPill
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -208,5 +212,79 @@ class GlobalSearchBentoTest {
 
         filterSourceSheetItems(items, "Berserk") shouldBe emptyList()
         filterSourceSheetItems(emptyList(), "one") shouldBe emptyList()
+    }
+
+    private class TestCheckBox(name: String, state: Boolean = false) : Filter.CheckBox(name, state)
+    private class TestTriState(name: String, state: Int = STATE_IGNORE) : Filter.TriState(name, state)
+    private class TestText(name: String, state: String = "") : Filter.Text(name, state)
+    private class TestSelect(name: String, values: Array<String>, state: Int = 0) :
+        Filter.Select<String>(name, values, state)
+    private class TestSort(name: String, values: Array<String>, state: Selection? = null) :
+        Filter.Sort(name, values, state)
+    private class TestGroup(name: String, state: List<Filter<*>>) : Filter.Group<Filter<*>>(name, state)
+
+    @Test
+    fun `discardFilterDraft restores baseline filter states including nested groups and notifies callback`() {
+        val checkBox = TestCheckBox("Completed", state = true)
+        val triState = TestTriState("Action", state = Filter.TriState.STATE_INCLUDE)
+        val text = TestText("Author", state = "Oda")
+        val select = TestSelect("Status", arrayOf("All", "Ongoing", "Completed"), state = 1)
+        val sort = TestSort("Sort", arrayOf("Title", "Latest"), state = Filter.Sort.Selection(0, true))
+        val nestedCheck = TestCheckBox("Shounen", state = false)
+        val group = TestGroup("Genres", listOf(nestedCheck))
+
+        val filters = FilterList(listOf(checkBox, triState, text, select, sort, group))
+        val baseline = snapshotFilterStates(filters)
+
+        checkBox.state = false
+        triState.state = Filter.TriState.STATE_EXCLUDE
+        text.state = "Miura"
+        select.state = 2
+        sort.state = Filter.Sort.Selection(1, false)
+        nestedCheck.state = true
+
+        var updatedFilters: FilterList? = null
+        discardFilterDraft(filters, baseline) { updatedFilters = it }
+
+        checkBox.state shouldBe true
+        triState.state shouldBe Filter.TriState.STATE_INCLUDE
+        text.state shouldBe "Oda"
+        select.state shouldBe 1
+        sort.state shouldBe Filter.Sort.Selection(0, true)
+        nestedCheck.state shouldBe false
+        updatedFilters shouldBe filters
+    }
+
+    @Test
+    fun `resolveSheetCountText handles Loading, Error, and Success states`() {
+        val formatCount = { count: Int -> if (count == 1) "1 result" else "$count results" }
+
+        resolveSheetCountText(
+            result = SearchItemResult.Loading,
+            filteredCount = 5,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "Searching..."
+
+        resolveSheetCountText(
+            result = SearchItemResult.Error(RuntimeException("Timeout")),
+            filteredCount = 5,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "0 results"
+
+        resolveSheetCountText(
+            result = SearchItemResult.Success(listOf(createManga(1L), createManga(2L))),
+            filteredCount = 1,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "1 result"
+
+        resolveSheetCountText(
+            result = SearchItemResult.Success(listOf(createManga(1L), createManga(2L))),
+            filteredCount = 2,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "2 results"
     }
 }
