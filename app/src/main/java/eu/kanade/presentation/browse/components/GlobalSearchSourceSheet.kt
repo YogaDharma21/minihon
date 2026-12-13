@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,37 +25,53 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.restoreFilterStates
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.Search
+import tachiyomi.core.common.i18n.pluralStringResource
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
 import tachiyomi.presentation.core.theme.subtle
 
 private val SheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
@@ -68,31 +85,90 @@ fun filterSourceSheetItems(
     return items.filter { it.title.contains(trimmed, ignoreCase = true) }
 }
 
+fun resolveSheetCountText(
+    result: SearchItemResult,
+    filteredCount: Int,
+    searchingText: String,
+    formatCount: (Int) -> String,
+): String {
+    return when (result) {
+        SearchItemResult.Loading -> searchingText
+        is SearchItemResult.Error -> formatCount(0)
+        is SearchItemResult.Success -> formatCount(filteredCount)
+    }
+}
+
+fun discardFilterDraft(
+    filters: FilterList,
+    baseline: List<Any?>,
+    onUpdate: (FilterList) -> Unit,
+) {
+    restoreFilterStates(filters, baseline)
+    onUpdate(filters)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSearchSourceSheet(
     source: Source,
-    items: List<Manga>,
     getManga: @Composable (Manga) -> State<Manga>,
     onDismissRequest: () -> Unit,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
+    items: List<Manga> = emptyList(),
     displayTitle: String = source.name,
+    result: SearchItemResult = SearchItemResult.Success(items),
+    filters: FilterList = FilterList(),
+    hasActiveFilters: Boolean = false,
+    onUpdateFilters: (FilterList) -> Unit = {},
+    onResetFilters: () -> Unit = {},
+    onApplyFilters: (FilterList) -> Unit = {},
+    onRetrySource: () -> Unit = {},
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val filterFieldState = key(source.id) { rememberTextFieldState() }
     val filterQuery = filterFieldState.text.toString()
 
-    val filteredItems = filterSourceSheetItems(items, filterQuery)
-    val countText = pluralStringResource(
-        MR.plurals.global_search_result_count,
-        filteredItems.size,
-        filteredItems.size,
+    var showFilters by rememberSaveable(source.id) { mutableStateOf(false) }
+    var draftBaseline by remember(source.id) { mutableStateOf<List<Any?>>(emptyList()) }
+
+    LaunchedEffect(showFilters, source.id) {
+        if (showFilters && draftBaseline.isEmpty() && filters.isNotEmpty()) {
+            draftBaseline = snapshotFilterStates(filters)
+        }
+    }
+
+    val exitFilterMode = {
+        discardFilterDraft(filters, draftBaseline, onUpdateFilters)
+        draftBaseline = emptyList()
+        showFilters = false
+    }
+    val dismissSheet = {
+        if (showFilters) {
+            discardFilterDraft(filters, draftBaseline, onUpdateFilters)
+            draftBaseline = emptyList()
+            showFilters = false
+        }
+        onDismissRequest()
+    }
+
+    val filteredItems = when (result) {
+        is SearchItemResult.Success -> filterSourceSheetItems(result.result, filterQuery)
+        SearchItemResult.Loading, is SearchItemResult.Error -> emptyList()
+    }
+    val countText = resolveSheetCountText(
+        result = result,
+        filteredCount = filteredItems.size,
+        searchingText = context.stringResource(MR.strings.global_search_searching),
+        formatCount = { count ->
+            context.pluralStringResource(MR.plurals.global_search_result_count, count, count)
+        },
     )
 
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dismissSheet,
         sheetState = sheetState,
         shape = SheetTopShape,
         containerColor = BentoCardDefaults.SurfaceColor,
@@ -100,7 +176,12 @@ fun GlobalSearchSourceSheet(
         dragHandle = {
             BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.subtle)
         },
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !showFilters),
     ) {
+        BackHandler(enabled = showFilters) {
+            exitFilterMode()
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -122,7 +203,7 @@ fun GlobalSearchSourceSheet(
 
                 Surface(
                     onClick = {
-                        onDismissRequest()
+                        dismissSheet()
                         onClickSource(source)
                     },
                     shape = BentoCardDefaults.PillShape,
@@ -142,7 +223,7 @@ fun GlobalSearchSourceSheet(
                 }
 
                 BentoCardActionContainer(
-                    onClick = onDismissRequest,
+                    onClick = dismissSheet,
                     color = BentoCardDefaults.IconWellColor,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 ) {
@@ -155,66 +236,192 @@ fun GlobalSearchSourceSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (showFilters) {
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
 
-            SheetFilterField(
-                state = filterFieldState,
-                placeholder = stringResource(
-                    MR.strings.global_search_sheet_filter_hint,
-                    displayTitle.removePrefix("▶ "),
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
-
-            if (filteredItems.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(MR.strings.no_results_found),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    )
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                SourceFilterListContent(
+                    filters = filters,
+                    onReset = onResetFilters,
+                    onCancel = exitFilterMode,
+                    onFilter = {
+                        draftBaseline = emptyList()
+                        showFilters = false
+                        onApplyFilters(filters)
+                    },
+                    onUpdate = onUpdateFilters,
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                )
+            } else {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(
-                        items = filteredItems,
-                        key = { it.url },
-                    ) { item ->
-                        val manga by getManga(item)
-                        BentoSearchMangaCard(
-                            title = manga.title,
-                            cover = manga.asMangaCover(),
-                            isFavorite = manga.favorite,
+                    SheetFilterField(
+                        state = filterFieldState,
+                        placeholder = stringResource(
+                            MR.strings.global_search_sheet_filter_hint,
+                            displayTitle.removePrefix("▶ "),
+                        ),
+                        modifier = Modifier.weight(1f),
+                    )
+
+                    if (filters.isNotEmpty()) {
+                        val containerColor = if (hasActiveFilters) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            BentoCardDefaults.IconWellColor
+                        }
+                        val contentColor = if (hasActiveFilters) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
+                        Surface(
                             onClick = {
-                                onDismissRequest()
-                                onClickItem(manga)
+                                draftBaseline = snapshotFilterStates(filters)
+                                showFilters = true
                             },
-                            onLongClick = {
-                                onDismissRequest()
-                                onLongClickItem(manga)
+                            modifier = Modifier.height(42.dp),
+                            shape = BentoCardDefaults.PillShape,
+                            color = containerColor,
+                            contentColor = contentColor,
+                            border = if (hasActiveFilters) {
+                                null
+                            } else {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.FilterList,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = stringResource(MR.strings.action_filter),
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
+
+                when (result) {
+                    SearchItemResult.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(strokeWidth = 2.dp)
+                        }
+                    }
+
+                    is SearchItemResult.Error -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = result.throwable.message?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(MR.strings.unknown_error),
+                                color = MaterialTheme.colorScheme.crimson,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                onClick = onRetrySource,
+                                shape = BentoCardDefaults.PillShape,
+                                color = BentoCardDefaults.IconWellColor,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.action_retry),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    is SearchItemResult.Success -> {
+                        if (filteredItems.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.no_results_found),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        } else {
+                            LazyVerticalGrid(
+                                columns = GridCells.Fixed(2),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                items(
+                                    items = filteredItems,
+                                    key = { it.url },
+                                ) { item ->
+                                    val manga by getManga(item)
+                                    BentoSearchMangaCard(
+                                        title = manga.title,
+                                        cover = manga.asMangaCover(),
+                                        isFavorite = manga.favorite,
+                                        onClick = {
+                                            dismissSheet()
+                                            onClickItem(manga)
+                                        },
+                                        onLongClick = {
+                                            dismissSheet()
+                                            onLongClickItem(manga)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

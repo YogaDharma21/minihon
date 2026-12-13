@@ -68,6 +68,9 @@ class GlobalSearchScreen(
                 onRetrySource = viewModel::retrySource,
                 onOpenSourceSheet = viewModel::openSourceSheet,
                 onCloseSourceSheet = viewModel::closeSourceSheet,
+                onUpdateSourceFilters = viewModel::updateSourceFilters,
+                onResetSourceFilters = viewModel::resetSourceFilters,
+                onApplySourceFilters = viewModel::applySourceFilters,
                 onClickSource = {
                     navigator.push(BrowseSourceScreen(it.id, state.searchQuery))
                 },

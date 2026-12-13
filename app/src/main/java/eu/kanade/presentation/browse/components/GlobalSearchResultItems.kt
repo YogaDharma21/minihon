@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.roundedfilled.Error
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -62,6 +63,16 @@ data class EmptySourcesSummary(
         get() = sources.size
 }
 
+data class EmptySourcesDisplayPartition(
+    val activeFiltered: List<SourceSearchEntry>,
+    val collapsible: List<SourceSearchEntry>,
+)
+
+data class SourceHeaderActions(
+    val showViewAll: Boolean,
+    val showFilterReopen: Boolean,
+)
+
 fun formatSourceMonogram(name: String): String {
     val cleanName = name.removePrefix("▶ ").trim()
     val words = cleanName.split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -76,15 +87,45 @@ fun shouldShowViewAllAction(itemCount: Int, focusedSourceId: Long?): Boolean {
     return focusedSourceId == null && itemCount > GLOBAL_SEARCH_PREVIEW_CAP
 }
 
+fun resolveSourceHeaderActions(
+    itemCount: Int,
+    focusedSourceId: Long?,
+    hasActiveFilters: Boolean,
+): SourceHeaderActions {
+    return SourceHeaderActions(
+        showViewAll = shouldShowViewAllAction(itemCount = itemCount, focusedSourceId = focusedSourceId),
+        showFilterReopen = hasActiveFilters,
+    )
+}
+
+fun partitionEmptySourcesForDisplay(
+    emptyEntries: List<SourceSearchEntry>,
+    activeFilterSourceIds: Set<Long>,
+): EmptySourcesDisplayPartition {
+    val (activeFiltered, collapsible) = emptyEntries.partition { it.source.id in activeFilterSourceIds }
+    return EmptySourcesDisplayPartition(
+        activeFiltered = activeFiltered,
+        collapsible = collapsible,
+    )
+}
+
 fun buildEmptySourcesSummary(
     emptyEntries: List<SourceSearchEntry>,
     onlyShowHasResults: Boolean,
     focusedSourceId: Long?,
+    activeFilterSourceIds: Set<Long> = emptySet(),
 ): EmptySourcesSummary? {
-    if (onlyShowHasResults || focusedSourceId != null || emptyEntries.isEmpty()) {
+    if (onlyShowHasResults || focusedSourceId != null) {
         return null
     }
-    return EmptySourcesSummary(sources = emptyEntries.map { it.source })
+    val collapsible = partitionEmptySourcesForDisplay(
+        emptyEntries = emptyEntries,
+        activeFilterSourceIds = activeFilterSourceIds,
+    ).collapsible
+    if (collapsible.isEmpty()) {
+        return null
+    }
+    return EmptySourcesSummary(sources = collapsible.map { it.source })
 }
 
 @Composable
@@ -97,9 +138,14 @@ fun GlobalSearchResultItem(
     onClickSource: () -> Unit,
     onClickViewAll: () -> Unit,
     modifier: Modifier = Modifier,
+    hasActiveFilters: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val showViewAll = shouldShowViewAllAction(itemCount = itemCount, focusedSourceId = focusedSourceId)
+    val actions = resolveSourceHeaderActions(
+        itemCount = itemCount,
+        focusedSourceId = focusedSourceId,
+        hasActiveFilters = hasActiveFilters,
+    )
     val countText = if (isLoading) {
         stringResource(MR.strings.global_search_searching)
     } else {
@@ -134,21 +180,55 @@ fun GlobalSearchResultItem(
                     onClick = onClickSource,
                 )
 
-                BentoCardActionContainer(
-                    onClick = if (showViewAll) onClickViewAll else onClickSource,
-                    color = BentoCardDefaults.IconWellColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(
-                        imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                        contentDescription = if (showViewAll) {
-                            stringResource(MR.strings.global_search_view_all_count, itemCount)
-                        } else {
-                            stringResource(MR.strings.browse)
-                        },
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    if (actions.showFilterReopen) {
+                        Surface(
+                            onClick = onClickViewAll,
+                            shape = BentoCardDefaults.PillShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.FilterList,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = stringResource(MR.strings.action_filter),
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    BentoCardActionContainer(
+                        onClick = if (actions.showViewAll) onClickViewAll else onClickSource,
+                        color = BentoCardDefaults.IconWellColor,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                            contentDescription = if (actions.showViewAll) {
+                                stringResource(MR.strings.global_search_view_all_count, itemCount)
+                            } else {
+                                stringResource(MR.strings.browse)
+                            },
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
 

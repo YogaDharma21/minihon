@@ -4,12 +4,17 @@ import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
 import eu.kanade.presentation.browse.components.buildLanguageFilterOptions
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
+import eu.kanade.presentation.browse.components.discardFilterDraft
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatSourceMonogram
+import eu.kanade.presentation.browse.components.partitionEmptySourcesForDisplay
 import eu.kanade.presentation.browse.components.resolveJumpPillClickTarget
+import eu.kanade.presentation.browse.components.resolveSheetCountText
+import eu.kanade.presentation.browse.components.resolveSourceHeaderActions
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -21,6 +26,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -218,5 +224,153 @@ class GlobalSearchBentoTest {
 
         filterSourceSheetItems(items, "Berserk") shouldBe emptyList()
         filterSourceSheetItems(emptyList(), "one") shouldBe emptyList()
+    }
+
+    private class TestCheckBox(name: String, state: Boolean = false) : Filter.CheckBox(name, state)
+    private class TestTriState(name: String, state: Int = STATE_IGNORE) : Filter.TriState(name, state)
+    private class TestText(name: String, state: String = "") : Filter.Text(name, state)
+    private class TestSelect(name: String, values: Array<String>, state: Int = 0) :
+        Filter.Select<String>(name, values, state)
+    private class TestSort(name: String, values: Array<String>, state: Selection? = null) :
+        Filter.Sort(name, values, state)
+    private class TestGroup(name: String, state: List<Filter<*>>) : Filter.Group<Filter<*>>(name, state)
+
+    @Test
+    fun `discardFilterDraft restores baseline filter states including nested groups and notifies callback`() {
+        val checkBox = TestCheckBox("Completed", state = true)
+        val triState = TestTriState("Action", state = Filter.TriState.STATE_INCLUDE)
+        val text = TestText("Author", state = "Oda")
+        val select = TestSelect("Status", arrayOf("All", "Ongoing", "Completed"), state = 1)
+        val sort = TestSort("Sort", arrayOf("Title", "Latest"), state = Filter.Sort.Selection(0, true))
+        val nestedCheck = TestCheckBox("Shounen", state = false)
+        val group = TestGroup("Genres", listOf(nestedCheck))
+
+        val filters = FilterList(listOf(checkBox, triState, text, select, sort, group))
+        val baseline = snapshotFilterStates(filters)
+
+        checkBox.state = false
+        triState.state = Filter.TriState.STATE_EXCLUDE
+        text.state = "Miura"
+        select.state = 2
+        sort.state = Filter.Sort.Selection(1, false)
+        nestedCheck.state = true
+
+        var updatedFilters: FilterList? = null
+        discardFilterDraft(filters, baseline) { updatedFilters = it }
+
+        checkBox.state shouldBe true
+        triState.state shouldBe Filter.TriState.STATE_INCLUDE
+        text.state shouldBe "Oda"
+        select.state shouldBe 1
+        sort.state shouldBe Filter.Sort.Selection(0, true)
+        nestedCheck.state shouldBe false
+        updatedFilters shouldBe filters
+    }
+
+    @Test
+    fun `resolveSheetCountText handles Loading, Error, and Success states`() {
+        val formatCount = { count: Int -> if (count == 1) "1 result" else "$count results" }
+
+        resolveSheetCountText(
+            result = SearchItemResult.Loading,
+            filteredCount = 5,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "Searching..."
+
+        resolveSheetCountText(
+            result = SearchItemResult.Error(RuntimeException("Timeout")),
+            filteredCount = 5,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "0 results"
+
+        resolveSheetCountText(
+            result = SearchItemResult.Success(listOf(createManga(1L), createManga(2L))),
+            filteredCount = 1,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "1 result"
+
+        resolveSheetCountText(
+            result = SearchItemResult.Success(listOf(createManga(1L), createManga(2L))),
+            filteredCount = 2,
+            searchingText = "Searching...",
+            formatCount = formatCount,
+        ) shouldBe "2 results"
+    }
+
+    @Test
+    fun `partitionEmptySourcesForDisplay and buildEmptySourcesSummary exclude active-filtered empty sources`() {
+        val alpha = SourceSearchEntry(FakeSource(id = 1L, name = "Alpha"), SearchItemResult.Success(emptyList()))
+        val beta = SourceSearchEntry(FakeSource(id = 2L, name = "Beta"), SearchItemResult.Success(emptyList()))
+        val gamma = SourceSearchEntry(FakeSource(id = 3L, name = "Gamma"), SearchItemResult.Success(emptyList()))
+        val entries = listOf(alpha, beta, gamma)
+
+        val partition = partitionEmptySourcesForDisplay(
+            emptyEntries = entries,
+            activeFilterSourceIds = setOf(2L),
+        )
+        partition.activeFiltered.map { it.source.id } shouldContainExactly listOf(2L)
+        partition.collapsible.map { it.source.id } shouldContainExactly listOf(1L, 3L)
+
+        val partialSummary = buildEmptySourcesSummary(
+            emptyEntries = entries,
+            onlyShowHasResults = false,
+            focusedSourceId = null,
+            activeFilterSourceIds = setOf(2L),
+        )
+        partialSummary?.count shouldBe 2
+        partialSummary?.sources?.map { it.id } shouldContainExactly listOf(1L, 3L)
+
+        buildEmptySourcesSummary(
+            emptyEntries = listOf(beta),
+            onlyShowHasResults = false,
+            focusedSourceId = null,
+            activeFilterSourceIds = setOf(2L),
+        ) shouldBe null
+    }
+
+    @Test
+    fun `resolveSourceHeaderActions keeps filter reopen pill visible whenever hasActiveFilters is true`() {
+        val unfocusedSmallWithFilters = resolveSourceHeaderActions(
+            itemCount = 3,
+            focusedSourceId = null,
+            hasActiveFilters = true,
+        )
+        unfocusedSmallWithFilters.showViewAll shouldBe false
+        unfocusedSmallWithFilters.showFilterReopen shouldBe true
+
+        val focusedWithFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = 1L,
+            hasActiveFilters = true,
+        )
+        focusedWithFilters.showViewAll shouldBe false
+        focusedWithFilters.showFilterReopen shouldBe true
+
+        val unfocusedOverflowWithFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = null,
+            hasActiveFilters = true,
+        )
+        unfocusedOverflowWithFilters.showViewAll shouldBe true
+        unfocusedOverflowWithFilters.showFilterReopen shouldBe true
+
+        val unfocusedSmallWithoutFilters = resolveSourceHeaderActions(
+            itemCount = 3,
+            focusedSourceId = null,
+            hasActiveFilters = false,
+        )
+        unfocusedSmallWithoutFilters.showViewAll shouldBe false
+        unfocusedSmallWithoutFilters.showFilterReopen shouldBe false
+
+        val unfocusedOverflowWithoutFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = null,
+            hasActiveFilters = false,
+        )
+        unfocusedOverflowWithoutFilters.showViewAll shouldBe true
+        unfocusedOverflowWithoutFilters.showFilterReopen shouldBe false
     }
 }

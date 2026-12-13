@@ -4,6 +4,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
@@ -88,12 +89,15 @@ class SearchViewModelTest {
         override val name: String,
         override val lang: String = "en",
         override val supportsLatest: Boolean = false,
+        var filterListFactory: () -> FilterList = { FilterList() },
         var searchBlock: suspend (Int, String, FilterList) -> MangasPage = { _, _, _ ->
             MangasPage(emptyList(), false)
         },
     ) : Source {
         var searchCallCount: Int = 0
             private set
+
+        override fun getFilterList(): FilterList = filterListFactory()
 
         override suspend fun getPopularManga(page: Int): MangasPage = MangasPage(emptyList(), false)
 
@@ -858,5 +862,254 @@ class SearchViewModelTest {
         vm.state.value.jumpStripPills shouldContainExactly listOf(
             JumpStripPill.SourcePill(freshSource, SourcePillStatus.Success(1), selected = false),
         )
+    }
+
+    private class TestCheckBox(name: String, state: Boolean = false) : Filter.CheckBox(name, state)
+    private class TestText(name: String, state: String = "") : Filter.Text(name, state)
+    private class TestSelect(name: String, values: Array<String>, state: Int = 0) :
+        Filter.Select<String>(name, values, state)
+    private class TestTriState(name: String, state: Int = STATE_IGNORE) : Filter.TriState(name, state)
+    private class TestSort(name: String, values: Array<String>, state: Selection? = null) :
+        Filter.Sort(name, values, state)
+    private class TestGroup(name: String, state: List<Filter<*>>) : Filter.Group<Filter<*>>(name, state)
+
+    @Test
+    fun `snapshotFilterStates and restoreFilterStates preserve and restore nested groups and leaf states`() {
+        val original = FilterList(
+            Filter.Header("Header"),
+            Filter.Separator(),
+            TestCheckBox("Completed", state = false),
+            TestText("Author", state = ""),
+            TestSelect("Type", arrayOf("All", "Manga", "Manhwa"), state = 0),
+            TestSort("Sort", arrayOf("Popular", "Latest"), state = Filter.Sort.Selection(0, false)),
+            TestGroup(
+                "Genres",
+                listOf(
+                    TestTriState("Action", state = Filter.TriState.STATE_IGNORE),
+                    TestGroup(
+                        "Subgroup",
+                        listOf(
+                            TestCheckBox("Color", state = false),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val snapshot = snapshotFilterStates(original)
+
+        (original[2] as TestCheckBox).state = true
+        (original[3] as TestText).state = "Oda"
+        (original[4] as TestSelect).state = 2
+        (original[5] as TestSort).state = Filter.Sort.Selection(1, true)
+        val genres = original[6] as TestGroup
+        (genres.state[0] as TestTriState).state = Filter.TriState.STATE_INCLUDE
+        val subGroup = genres.state[1] as TestGroup
+        (subGroup.state[0] as TestCheckBox).state = true
+
+        snapshotFilterStates(original) shouldBe listOf(
+            0,
+            0,
+            true,
+            "Oda",
+            2,
+            Filter.Sort.Selection(1, true),
+            listOf(
+                Filter.TriState.STATE_INCLUDE,
+                listOf(true),
+            ),
+        )
+
+        restoreFilterStates(original, snapshot)
+
+        (original[2] as TestCheckBox).state shouldBe false
+        (original[3] as TestText).state shouldBe ""
+        (original[4] as TestSelect).state shouldBe 0
+        (original[5] as TestSort).state shouldBe Filter.Sort.Selection(0, false)
+        (genres.state[0] as TestTriState).state shouldBe Filter.TriState.STATE_IGNORE
+        (subGroup.state[0] as TestCheckBox).state shouldBe false
+    }
+
+    @Test
+    fun `openSourceSheet loads source filters once and preserves user edits across reopen`() = runTest(testDispatcher) {
+        var getFilterCalls = 0
+        val source = FakeSource(
+            id = 10L,
+            name = "Alpha",
+            lang = "en",
+            filterListFactory = {
+                getFilterCalls++
+                FilterList(TestCheckBox("Completed", state = false))
+            },
+        )
+        val vm = createTestViewModel(
+            initialState = SearchViewModel.State(
+                searchQuery = "query",
+                items = linkedMapOf(source to SearchItemResult.Success(emptyList())),
+            ),
+        )
+
+        vm.openSourceSheet(source.id)
+        vm.state.value.sheetSourceId shouldBe source.id
+        advanceUntilIdle()
+
+        getFilterCalls shouldBe 1
+        val loaded = vm.state.value.sourceFilters[source.id]!!
+        (loaded[0] as TestCheckBox).state shouldBe false
+
+        (loaded[0] as TestCheckBox).state = true
+        vm.updateSourceFilters(source.id, FilterList(loaded.list))
+        vm.closeSourceSheet()
+        vm.state.value.sheetSourceId shouldBe null
+
+        vm.openSourceSheet(source.id)
+        advanceUntilIdle()
+        getFilterCalls shouldBe 1
+        ((vm.state.value.sourceFilters[source.id]!!)[0] as TestCheckBox).state shouldBe true
+    }
+
+    @Test
+    fun `applySourceFilters keeps sheetSourceEntry alive and retrySource preserves active filters`() = runTest(
+        testDispatcher,
+    ) {
+        val gate = CompletableDeferred<Unit>()
+        var failNext = false
+        var lastReceivedFilterValue: Boolean? = null
+        val source = FakeSource(
+            id = 10L,
+            name = "Alpha",
+            lang = "en",
+            filterListFactory = { FilterList(TestCheckBox("Completed", state = false)) },
+            searchBlock = { _, _, filters ->
+                lastReceivedFilterValue = (filters.firstOrNull() as? TestCheckBox)?.state
+                gate.await()
+                if (failNext) error("network error")
+                MangasPage(emptyList(), false)
+            },
+        )
+        val vm = createTestViewModel(
+            initialState = SearchViewModel.State(
+                searchQuery = "query",
+                onlyShowHasResults = true,
+                items = linkedMapOf(source to SearchItemResult.Success(listOf(createManga(1L, 10L, "Hit")))),
+            ),
+        )
+
+        vm.openSourceSheet(source.id)
+        advanceUntilIdle()
+
+        val modifiedFilters = FilterList(TestCheckBox("Completed", state = true))
+        vm.applySourceFilters(source, modifiedFilters)
+
+        // Loading keeps sheetSourceEntry alive and marks source as having active filters
+        vm.state.value.items[source] shouldBe SearchItemResult.Loading
+        vm.state.value.activeFilterSourceIds shouldBe setOf(source.id)
+        vm.state.value.sheetSourceId shouldBe source.id
+        vm.state.value.sheetSourceEntry shouldBe SourceSearchEntry(source, SearchItemResult.Loading)
+        vm.state.value.visibleSourceResults[source] shouldBe SearchItemResult.Loading
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        // Empty Success with onlyShowHasResults = true remains visible and in sheetSourceEntry when filter is active
+        lastReceivedFilterValue shouldBe true
+        vm.state.value.items[source] shouldBe SearchItemResult.Success(emptyList())
+        vm.state.value.sheetSourceEntry shouldBe SourceSearchEntry(source, SearchItemResult.Success(emptyList()))
+        vm.state.value.visibleSourceResults[source] shouldBe SearchItemResult.Success(emptyList())
+
+        // Error state also keeps sheetSourceEntry alive and retrySource preserves active filters
+        failNext = true
+        lastReceivedFilterValue = null
+        vm.retrySource(source)
+        advanceUntilIdle()
+
+        lastReceivedFilterValue shouldBe true
+        vm.state.value.items[source].shouldBeInstanceOf<SearchItemResult.Error>()
+        vm.state.value.sheetSourceEntry?.result.shouldBeInstanceOf<SearchItemResult.Error>()
+        vm.state.value.visibleSourceResults[source].shouldBeInstanceOf<SearchItemResult.Error>()
+    }
+
+    @Test
+    fun `resetSourceFilters restores defaults and clears activeFilterSourceIds when applied`() = runTest(
+        testDispatcher,
+    ) {
+        val source = FakeSource(
+            id = 10L,
+            name = "Alpha",
+            lang = "en",
+            filterListFactory = { FilterList(TestCheckBox("Completed", state = false)) },
+            searchBlock = { _, _, _ -> MangasPage(emptyList(), false) },
+        )
+        val vm = createTestViewModel(
+            initialState = SearchViewModel.State(
+                searchQuery = "query",
+                items = linkedMapOf(source to SearchItemResult.Success(emptyList())),
+            ),
+        )
+
+        vm.openSourceSheet(source.id)
+        advanceUntilIdle()
+
+        vm.applySourceFilters(source, FilterList(TestCheckBox("Completed", state = true)))
+        advanceUntilIdle()
+        vm.state.value.activeFilterSourceIds shouldBe setOf(source.id)
+
+        vm.resetSourceFilters(source)
+        advanceUntilIdle()
+        val resetFilters = vm.state.value.sourceFilters[source.id]!!
+        (resetFilters[0] as TestCheckBox).state shouldBe false
+
+        vm.applySourceFilters(source, resetFilters)
+        advanceUntilIdle()
+        vm.state.value.activeFilterSourceIds shouldBe emptySet()
+    }
+
+    @Test
+    fun `new search query resets sourceFilters and activeFilterSourceIds while same query keeps them`() = runTest(
+        testDispatcher,
+    ) {
+        val observedFilters = mutableListOf<Boolean?>()
+        val pinnedSource = FakeSource(
+            id = 10L,
+            name = "Pinned",
+            lang = "en",
+            filterListFactory = { FilterList(TestCheckBox("Completed", state = false)) },
+            searchBlock = { _, _, filters ->
+                observedFilters += (filters.firstOrNull() as? TestCheckBox)?.state
+                MangasPage(listOf(createSManga("/p", "Hit")), false)
+            },
+        )
+        val otherSource = FakeSource(id = 20L, name = "Other", lang = "en")
+        sourcePreferences.pinnedSources.set(setOf("10"))
+        coEvery { sourceManager.getAll() } returns listOf(pinnedSource, otherSource)
+
+        val vm = createTestViewModel()
+        vm.updateSearchQuery("first")
+        vm.search()
+        advanceUntilIdle()
+
+        vm.openSourceSheet(pinnedSource.id)
+        advanceUntilIdle()
+        vm.applySourceFilters(pinnedSource, FilterList(TestCheckBox("Completed", state = true)))
+        advanceUntilIdle()
+
+        vm.state.value.activeFilterSourceIds shouldBe setOf(pinnedSource.id)
+        vm.state.value.sourceFilters.keys shouldBe setOf(pinnedSource.id)
+
+        // Same query with different SourceFilter keeps sourceFilters and activeFilterSourceIds
+        vm.setSourceFilter(SourceFilter.All)
+        advanceUntilIdle()
+        vm.state.value.activeFilterSourceIds shouldBe setOf(pinnedSource.id)
+        vm.state.value.sourceFilters.keys shouldBe setOf(pinnedSource.id)
+
+        // New query clears sourceFilters and activeFilterSourceIds and uses fresh default filters
+        observedFilters.clear()
+        vm.updateSearchQuery("second")
+        vm.search()
+        advanceUntilIdle()
+
+        vm.state.value.sourceFilters shouldBe emptyMap()
+        vm.state.value.activeFilterSourceIds shouldBe emptySet()
+        observedFilters shouldContainExactly listOf(false)
     }
 }
