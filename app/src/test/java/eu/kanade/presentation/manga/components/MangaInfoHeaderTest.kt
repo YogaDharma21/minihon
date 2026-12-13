@@ -308,4 +308,39 @@ class MangaInfoHeaderTest {
         tripleAsteriskResult.leadingMetadata shouldBe null
         tripleAsteriskResult.year shouldBe "2024"
     }
+
+    @Test
+    fun `resolveLedgerCellStates returns all unread for zero fraction`() {
+        resolveLedgerCellStates(0f) shouldBe List(10) { LedgerCellState.UNREAD }
+    }
+
+    @Test
+    fun `resolveLedgerCellStates returns all read for complete fraction`() {
+        resolveLedgerCellStates(1f) shouldBe List(10) { LedgerCellState.READ }
+    }
+
+    @Test
+    fun `resolveLedgerCellStates marks exact decile without partial cell`() {
+        resolveLedgerCellStates(0.3f) shouldBe
+            List(3) { LedgerCellState.READ } + List(7) { LedgerCellState.UNREAD }
+    }
+
+    @Test
+    fun `resolveLedgerCellStates marks partial decile between read and unread`() {
+        resolveLedgerCellStates(18f / 48f) shouldBe
+            List(3) { LedgerCellState.READ } + LedgerCellState.PARTIAL + List(6) { LedgerCellState.UNREAD }
+    }
+
+    @Test
+    fun `resolveLedgerCellStates marks near complete fraction with trailing partial cell`() {
+        resolveLedgerCellStates(47f / 48f) shouldBe
+            List(9) { LedgerCellState.READ } + LedgerCellState.PARTIAL
+    }
+
+    @Test
+    fun `resolveLedgerCellStates clamps out-of-range and NaN fractions safely`() {
+        resolveLedgerCellStates(-0.2f) shouldBe List(10) { LedgerCellState.UNREAD }
+        resolveLedgerCellStates(1.5f) shouldBe List(10) { LedgerCellState.READ }
+        resolveLedgerCellStates(Float.NaN) shouldBe List(10) { LedgerCellState.UNREAD }
+    }
 }
