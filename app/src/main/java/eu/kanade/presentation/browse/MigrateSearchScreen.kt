@@ -2,10 +2,9 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
+import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
 import tachiyomi.domain.manga.model.Manga
@@ -26,6 +25,9 @@ fun MigrateSearchScreen(
     onRetrySource: (Source) -> Unit = {},
     onOpenSourceSheet: (Long) -> Unit = {},
     onCloseSourceSheet: () -> Unit = {},
+    onUpdateSourceFilters: (Long, FilterList) -> Unit = { _, _ -> },
+    onResetSourceFilters: (Source) -> Unit = {},
+    onApplySourceFilters: (Source, FilterList) -> Unit = { _, _ -> },
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
@@ -58,6 +60,7 @@ fun MigrateSearchScreen(
             partitions = state.resultPartitions,
             onlyShowHasResults = state.onlyShowHasResults,
             focusedSourceId = state.focusedSourceId,
+            activeFilterSourceIds = state.activeFilterSourceIds,
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
@@ -68,17 +71,17 @@ fun MigrateSearchScreen(
         )
     }
 
-    val sheetEntry = state.sheetSourceEntry
-    if (sheetEntry != null && sheetEntry.result is SearchItemResult.Success) {
-        GlobalSearchSourceSheet(
-            source = sheetEntry.source,
-            displayTitle = formatDisplaySourceName(sheetEntry.source, fromSourceId),
-            items = sheetEntry.result.result,
-            getManga = getManga,
-            onDismissRequest = onCloseSourceSheet,
-            onClickSource = onClickSource,
-            onClickItem = onClickItem,
-            onLongClickItem = onLongClickItem,
-        )
-    }
+    GlobalSearchSourceSheetHost(
+        state = state,
+        fromSourceId = fromSourceId,
+        getManga = getManga,
+        onCloseSourceSheet = onCloseSourceSheet,
+        onClickSource = onClickSource,
+        onClickItem = onClickItem,
+        onLongClickItem = onLongClickItem,
+        onUpdateSourceFilters = onUpdateSourceFilters,
+        onResetSourceFilters = onResetSourceFilters,
+        onApplySourceFilters = onApplySourceFilters,
+        onRetrySource = onRetrySource,
+    )
 }

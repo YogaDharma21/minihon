@@ -8,7 +8,9 @@ import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatLanguageFilterCode
 import eu.kanade.presentation.browse.components.formatSourceMonogram
+import eu.kanade.presentation.browse.components.partitionEmptySourcesForDisplay
 import eu.kanade.presentation.browse.components.resolveSheetCountText
+import eu.kanade.presentation.browse.components.resolveSourceHeaderActions
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
@@ -286,5 +288,79 @@ class GlobalSearchBentoTest {
             searchingText = "Searching...",
             formatCount = formatCount,
         ) shouldBe "2 results"
+    }
+
+    @Test
+    fun `partitionEmptySourcesForDisplay and buildEmptySourcesSummary exclude active-filtered empty sources`() {
+        val alpha = SourceSearchEntry(FakeSource(id = 1L, name = "Alpha"), SearchItemResult.Success(emptyList()))
+        val beta = SourceSearchEntry(FakeSource(id = 2L, name = "Beta"), SearchItemResult.Success(emptyList()))
+        val gamma = SourceSearchEntry(FakeSource(id = 3L, name = "Gamma"), SearchItemResult.Success(emptyList()))
+        val entries = listOf(alpha, beta, gamma)
+
+        val partition = partitionEmptySourcesForDisplay(
+            emptyEntries = entries,
+            activeFilterSourceIds = setOf(2L),
+        )
+        partition.activeFiltered.map { it.source.id } shouldContainExactly listOf(2L)
+        partition.collapsible.map { it.source.id } shouldContainExactly listOf(1L, 3L)
+
+        val partialSummary = buildEmptySourcesSummary(
+            emptyEntries = entries,
+            onlyShowHasResults = false,
+            focusedSourceId = null,
+            activeFilterSourceIds = setOf(2L),
+        )
+        partialSummary?.count shouldBe 2
+        partialSummary?.sources?.map { it.id } shouldContainExactly listOf(1L, 3L)
+
+        buildEmptySourcesSummary(
+            emptyEntries = listOf(beta),
+            onlyShowHasResults = false,
+            focusedSourceId = null,
+            activeFilterSourceIds = setOf(2L),
+        ) shouldBe null
+    }
+
+    @Test
+    fun `resolveSourceHeaderActions keeps filter reopen pill visible whenever hasActiveFilters is true`() {
+        val unfocusedSmallWithFilters = resolveSourceHeaderActions(
+            itemCount = 3,
+            focusedSourceId = null,
+            hasActiveFilters = true,
+        )
+        unfocusedSmallWithFilters.showViewAll shouldBe false
+        unfocusedSmallWithFilters.showFilterReopen shouldBe true
+
+        val focusedWithFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = 1L,
+            hasActiveFilters = true,
+        )
+        focusedWithFilters.showViewAll shouldBe false
+        focusedWithFilters.showFilterReopen shouldBe true
+
+        val unfocusedOverflowWithFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = null,
+            hasActiveFilters = true,
+        )
+        unfocusedOverflowWithFilters.showViewAll shouldBe true
+        unfocusedOverflowWithFilters.showFilterReopen shouldBe true
+
+        val unfocusedSmallWithoutFilters = resolveSourceHeaderActions(
+            itemCount = 3,
+            focusedSourceId = null,
+            hasActiveFilters = false,
+        )
+        unfocusedSmallWithoutFilters.showViewAll shouldBe false
+        unfocusedSmallWithoutFilters.showFilterReopen shouldBe false
+
+        val unfocusedOverflowWithoutFilters = resolveSourceHeaderActions(
+            itemCount = 12,
+            focusedSourceId = null,
+            hasActiveFilters = false,
+        )
+        unfocusedOverflowWithoutFilters.showViewAll shouldBe true
+        unfocusedOverflowWithoutFilters.showFilterReopen shouldBe false
     }
 }
