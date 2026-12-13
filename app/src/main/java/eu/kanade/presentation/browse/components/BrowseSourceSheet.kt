@@ -365,15 +365,13 @@ private fun BrowseSourceSheetHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BentoCardIconWell {
-            if (source != null) {
-                SourceIcon(
-                    source = source.toDomainSource(),
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(RoundedCornerShape(6.dp)),
-                )
-            }
+        if (source != null) {
+            SourceIcon(
+                source = source.toDomainSource(),
+                modifier = Modifier
+                    .size(BentoCardDefaults.IconSize)
+                    .clip(BentoCardDefaults.IconShape),
+            )
         }
 
         Column(
