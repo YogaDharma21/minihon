@@ -62,6 +62,8 @@ import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
 import eu.kanade.presentation.browse.components.ExtensionIcon
+import eu.kanade.presentation.browse.components.LedgerStatusBar
+import eu.kanade.presentation.browse.components.LedgerTone
 import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.presentation.browse.components.formatVersionTag
 import eu.kanade.presentation.browse.components.isHttpWebUrl
@@ -564,12 +566,7 @@ private fun UpdateBanner(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFFD2BD93)),
-                )
+                LedgerStatusBar(tone = LedgerTone.Amber, height = 16.dp)
                 Text(
                     text = formatUpdatesReadyBanner(updatesCount),
                     maxLines = 1,
