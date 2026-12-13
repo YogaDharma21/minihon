@@ -363,9 +363,8 @@ class LibraryViewLogicalChapterTest {
             ).value
             currentVersion shouldBe 20L
 
-            Database.Schema.version shouldBe 21L
-            Database.Schema.synchronous().migrate(v21Driver, currentVersion, Database.Schema.version)
-            v21Driver.execute(null, "PRAGMA user_version = ${Database.Schema.version}", 0)
+            Database.Schema.synchronous().migrate(v21Driver, currentVersion, 21L)
+            v21Driver.execute(null, "PRAGMA user_version = 21", 0)
 
             val v21Db = DatabaseBindings.providesDatabase(v21Driver)
             val afterMigration = v21Db.libraryViewQueries.library(MangaMapper::mapLibraryManga).awaitAsList()
