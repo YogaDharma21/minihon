@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
-import eu.kanade.presentation.browse.components.LedgerIconWell
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
 import eu.kanade.presentation.browse.components.LedgerTone
 import eu.kanade.presentation.browse.components.extractSourceHost
@@ -148,14 +147,12 @@ private fun ExtensionStoresListItem(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                LedgerIconWell {
-                    Icon(
-                        imageVector = MaterialSymbols.AutoMirroredRounded.Label,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = palette.foreground,
-                    )
-                }
+                Icon(
+                    imageVector = MaterialSymbols.AutoMirroredRounded.Label,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = palette.foreground,
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),

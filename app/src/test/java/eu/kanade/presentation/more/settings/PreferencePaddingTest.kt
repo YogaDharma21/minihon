@@ -9,9 +9,7 @@ import eu.kanade.presentation.more.settings.widget.PreferenceIconStartPadding
 import eu.kanade.presentation.more.settings.widget.PreferenceIconTextGap
 import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.more.settings.widget.PrefsVerticalPadding
-import eu.kanade.presentation.more.settings.widget.SettingsIconBadgeCornerRadius
-import eu.kanade.presentation.more.settings.widget.SettingsIconBadgeSize
-import eu.kanade.presentation.more.settings.widget.SettingsIconGlyphSize
+import eu.kanade.presentation.more.settings.widget.SettingsIconSize
 import eu.kanade.presentation.more.settings.widget.resolvePreferenceTextStartPadding
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -59,10 +57,8 @@ class PreferencePaddingTest {
     }
 
     @Test
-    fun `settings icon badge and card geometry match variant A spec`() {
-        SettingsIconBadgeSize shouldBe 34.dp
-        SettingsIconBadgeCornerRadius shouldBe 10.dp
-        SettingsIconGlyphSize shouldBe 18.dp
+    fun `settings icon and card geometry match spec`() {
+        SettingsIconSize shouldBe 22.dp
         SettingsCardCornerRadius shouldBe 20.dp
     }
 }

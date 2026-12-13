@@ -65,8 +65,8 @@ class BentoDeckTest {
         BentoCardDefaults.Shape shouldBe RoundedCornerShape(12.dp)
 
         BentoCardDefaults.IconWellColor shouldBe Color(0xFF17181C)
-        BentoCardDefaults.IconWellSize shouldBe 38.dp
-        BentoCardDefaults.IconWellShape shouldBe RoundedCornerShape(10.dp)
+        BentoCardDefaults.IconSize shouldBe 36.dp
+        BentoCardDefaults.IconShape shouldBe RoundedCornerShape(8.dp)
         BentoCardDefaults.IconWellBorder shouldBe BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
 
         BentoCardDefaults.ActionContainerSize shouldBe 28.dp

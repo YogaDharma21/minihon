@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -470,28 +469,6 @@ fun LedgerStatusBar(
             .clip(CircleShape)
             .background(color),
     )
-}
-
-@Composable
-fun LedgerIconWell(
-    size: Dp = 36.dp,
-    cornerRadius: Dp = 10.dp,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
-) {
-    val palette = rememberMatteLedgerPalette()
-    Surface(
-        modifier = modifier.size(size),
-        shape = RoundedCornerShape(cornerRadius),
-        color = palette.raised,
-        border = BorderStroke(1.dp, palette.hairline),
-    ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-            content = content,
-        )
-    }
 }
 
 @Composable

@@ -140,7 +140,6 @@ private val KpiCardShape = RoundedCornerShape(18.dp)
 private val AlertStripShape = RoundedCornerShape(13.dp)
 private val DrawerShape = RoundedCornerShape(14.dp)
 private val BadgeWellShape = RoundedCornerShape(8.dp)
-private val IdentityIconWellShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun ExtensionDetailsScreen(
@@ -562,22 +561,13 @@ private fun ExtensionIdentityStrip(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            modifier = Modifier.size(52.dp),
-            shape = IdentityIconWellShape,
-            color = BentoCardDefaults.IconWellColor,
-            border = BentoCardDefaults.IconWellBorder,
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                ExtensionIcon(
-                    extension = extension,
-                    density = DisplayMetrics.DENSITY_XXXHIGH,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(10.dp)),
-                )
-            }
-        }
+        ExtensionIcon(
+            extension = extension,
+            density = DisplayMetrics.DENSITY_XXXHIGH,
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(10.dp)),
+        )
 
         Column(
             modifier = Modifier.weight(1f),

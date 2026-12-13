@@ -185,8 +185,7 @@ fun MoreScreen(
 
 internal data class DownloadQueueVisualStyle(
     val iconTint: Color,
-    val iconContainerColor: Color,
-    val iconBorderColor: Color?,
+    val pillContainerColor: Color,
     val pillBorderColor: Color?,
 )
 
@@ -200,20 +199,17 @@ internal fun resolveDownloadQueueVisualStyle(
     return when (tone) {
         DownloadQueueTone.Emerald -> DownloadQueueVisualStyle(
             iconTint = emerald,
-            iconContainerColor = emerald.copy(alpha = 0.12f),
-            iconBorderColor = null,
+            pillContainerColor = emerald.copy(alpha = 0.12f),
             pillBorderColor = emerald.copy(alpha = 0.18f),
         )
         DownloadQueueTone.Amber -> DownloadQueueVisualStyle(
             iconTint = amber,
-            iconContainerColor = amber.copy(alpha = 0.12f),
-            iconBorderColor = null,
+            pillContainerColor = amber.copy(alpha = 0.12f),
             pillBorderColor = amber.copy(alpha = 0.18f),
         )
         DownloadQueueTone.Neutral -> DownloadQueueVisualStyle(
             iconTint = onSurface,
-            iconContainerColor = surfaceInset,
-            iconBorderColor = null,
+            pillContainerColor = surfaceInset,
             pillBorderColor = null,
         )
     }
@@ -239,13 +235,11 @@ private fun DownloadQueueUtilityRow(
         icon = MoreUtilityItem.DownloadQueue.icon,
         onClick = onClick,
         iconTint = style.iconTint,
-        iconContainerColor = style.iconContainerColor,
-        iconBorderColor = style.iconBorderColor,
         trailingContent = if (pillText != null) {
             {
                 Pill(
                     text = pillText,
-                    color = style.iconContainerColor,
+                    color = style.pillContainerColor,
                     contentColor = style.iconTint,
                     style = MaterialTheme.typography.tabular,
                     border = style.pillBorderColor?.let { BorderStroke(1.dp, it) },

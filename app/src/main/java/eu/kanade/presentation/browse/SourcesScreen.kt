@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -39,7 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BentoCard
 import eu.kanade.presentation.browse.components.BentoCardDefaults
-import eu.kanade.presentation.browse.components.BentoCardIconWell
 import eu.kanade.presentation.browse.components.BentoCircularActionButton
 import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.BentoFilterRail
@@ -561,14 +559,12 @@ private fun BentoSourceCard(
         onClick = { onClickItem(source, Listing.Popular) },
         onLongClick = { onLongClickItem(source) },
         icon = {
-            BentoCardIconWell {
-                SourceIcon(
-                    source = source,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(6.dp)),
-                )
-            }
+            SourceIcon(
+                source = source,
+                modifier = Modifier
+                    .size(BentoCardDefaults.IconSize)
+                    .clip(BentoCardDefaults.IconShape),
+            )
         },
         action = {
             if (isPinned && source.supportsLatest) {
@@ -703,21 +699,12 @@ fun SourceOptionsDialog(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    modifier = Modifier.size(46.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = BentoCardDefaults.IconWellColor,
-                    border = BentoCardDefaults.IconWellBorder,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        SourceIcon(
-                            source = source,
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(RoundedCornerShape(8.dp)),
-                        )
-                    }
-                }
+                SourceIcon(
+                    source = source,
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(10.dp)),
+                )
 
                 Column(
                     modifier = Modifier.weight(1f),
