@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.JumpStripPill
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -59,18 +60,25 @@ class GlobalSearchBentoTest {
     }
 
     @Test
-    fun `All jump pill renders without count label`() {
-        val selectedAll = formatJumpStripPill(JumpStripPill.All(selected = true))
-        selectedAll.label shouldBe "All"
-        selectedAll.countLabel shouldBe null
-        selectedAll.isError shouldBe false
-        selectedAll.isLoading shouldBe false
-        selectedAll.selected shouldBe true
-        selectedAll.sourceId shouldBe null
+    fun `buildJumpStripPills omits All pill and marks active source pill selected`() {
+        val alpha = FakeSource(id = 1L, name = "Alpha", lang = "en")
+        val beta = FakeSource(id = 2L, name = "Beta", lang = "en")
+        val entries = linkedMapOf<Source, SearchItemResult>(
+            alpha to SearchItemResult.Success(listOf(createManga(1L, sourceId = 1L))),
+            beta to SearchItemResult.Loading,
+        )
 
-        val unselectedAll = formatJumpStripPill(JumpStripPill.All(selected = false))
-        unselectedAll.countLabel shouldBe null
-        unselectedAll.selected shouldBe false
+        buildJumpStripPills(emptyMap(), focusedSourceId = null) shouldBe emptyList()
+
+        buildJumpStripPills(entries, focusedSourceId = null) shouldContainExactly listOf(
+            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
+            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = false),
+        )
+
+        buildJumpStripPills(entries, focusedSourceId = beta.id) shouldContainExactly listOf(
+            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
+            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = true),
+        )
     }
 
     @Test

@@ -484,9 +484,8 @@ class SearchViewModelTest {
         partitions.empty shouldBe emptyList()
         partitions.errored shouldContainExactly listOf(SourceSearchEntry(sErr, error))
 
-        // Jump strip ignores focusedSourceId so user can jump between all matching-lang pills
+        // Jump strip omits All pill and ignores focusedSourceId so user can jump between all matching-lang pills
         baseState.jumpStripPills shouldContainExactly listOf(
-            JumpStripPill.All(selected = false),
             JumpStripPill.SourcePill(sHit, SourcePillStatus.Success(1), selected = false),
             JumpStripPill.SourcePill(sAllLib, SourcePillStatus.Success(0), selected = false),
             JumpStripPill.SourcePill(sLoad, SourcePillStatus.Loading, selected = false),
@@ -513,7 +512,12 @@ class SearchViewModelTest {
             SourceSearchEntry(sAllLib, SearchItemResult.Success(emptyList())),
             SourceSearchEntry(sEmpty, SearchItemResult.Success(emptyList())),
         )
-        unfocusedState.jumpStripPills.first() shouldBe JumpStripPill.All(selected = true)
+        unfocusedState.jumpStripPills.none { it.selected } shouldBe true
+        unfocusedState.jumpStripPills.first() shouldBe JumpStripPill.SourcePill(
+            sHit,
+            SourcePillStatus.Success(1),
+            selected = false,
+        )
 
         SearchViewModel.State().jumpStripPills shouldBe emptyList()
     }
@@ -643,7 +647,7 @@ class SearchViewModelTest {
         vm.state.value.isInLibrary(initiallyFresh) shouldBe true
         (vm.state.value.visibleSourceResults[source] as SearchItemResult.Success).result shouldBe emptyList()
         (vm.state.value.sheetSourceEntry?.result as SearchItemResult.Success).result shouldBe emptyList()
-        vm.state.value.jumpStripPills[1] shouldBe JumpStripPill.SourcePill(
+        vm.state.value.jumpStripPills[0] shouldBe JumpStripPill.SourcePill(
             source = source,
             status = SourcePillStatus.Success(0),
             selected = false,
@@ -689,5 +693,85 @@ class SearchViewModelTest {
         vm.search()
         advanceUntilIdle()
         vm.state.value.focusedSourceId shouldBe null
+    }
+
+    @Test
+    fun `activeFilterCount, selectLanguageFilter, and resetFilters manage filter state and focus`() = runTest(
+        testDispatcher,
+    ) {
+        val enSource = FakeSource(id = 10L, name = "EnSource", lang = "en")
+        val jaSource = FakeSource(id = 20L, name = "JaSource", lang = "ja")
+        val items = linkedMapOf<Source, SearchItemResult>(
+            enSource to SearchItemResult.Success(listOf(createManga(1L, sourceId = 10L, title = "EnHit"))),
+            jaSource to SearchItemResult.Success(listOf(createManga(2L, sourceId = 20L, title = "JaHit"))),
+        )
+
+        val filterFlow = MutableStateFlow(false)
+        val filterPref = mockk<Preference<Boolean>> {
+            every { get() } answers { filterFlow.value }
+            every { set(any()) } answers { filterFlow.value = firstArg() }
+            every { changes() } returns filterFlow
+        }
+        val reactivePreferences = mockk<SourcePreferences> {
+            every { enabledLanguages } returns sourcePreferences.enabledLanguages
+            every { disabledSources } returns sourcePreferences.disabledSources
+            every { pinnedSources } returns sourcePreferences.pinnedSources
+            every { globalSearchFilterState } returns filterPref
+        }
+
+        val vm = TestSearchViewModel(
+            initialState = SearchViewModel.State(items = items),
+            sourcePreferences = reactivePreferences,
+            sourceManager = sourceManager,
+            extensionManager = extensionManager,
+            networkToLocalManga = networkToLocalManga,
+            getManga = getManga,
+            ioDispatcher = testDispatcher,
+        )
+        advanceUntilIdle()
+
+        vm.state.value.activeFilterCount shouldBe 0
+
+        vm.toggleFilterResults()
+        advanceUntilIdle()
+        vm.state.value.activeFilterCount shouldBe 1
+
+        vm.toggleHideInLibrary()
+        vm.state.value.activeFilterCount shouldBe 2
+
+        // Selecting matching language preserves focusedSourceId and sheetSourceId
+        vm.selectFocusedSource(enSource.id)
+        vm.openSourceSheet(enSource.id)
+        vm.selectLanguageFilter("en")
+        vm.state.value.selectedLang shouldBe "en"
+        vm.state.value.activeFilterCount shouldBe 3
+        vm.state.value.focusedSourceId shouldBe enSource.id
+        vm.state.value.sheetSourceId shouldBe enSource.id
+
+        // Selecting excluding language clears focusedSourceId and sheetSourceId
+        vm.selectLanguageFilter("ja")
+        vm.state.value.selectedLang shouldBe "ja"
+        vm.state.value.focusedSourceId shouldBe null
+        vm.state.value.sheetSourceId shouldBe null
+
+        // Selecting null restores Any language and keeps existing focus/sheet
+        vm.selectFocusedSource(jaSource.id)
+        vm.openSourceSheet(jaSource.id)
+        vm.selectLanguageFilter(null)
+        vm.state.value.selectedLang shouldBe null
+        vm.state.value.focusedSourceId shouldBe jaSource.id
+        vm.state.value.sheetSourceId shouldBe jaSource.id
+        vm.state.value.activeFilterCount shouldBe 2
+
+        // resetFilters clears all three filter flags including persisted globalSearchFilterState
+        vm.selectLanguageFilter("ja")
+        vm.state.value.activeFilterCount shouldBe 3
+        vm.resetFilters()
+        advanceUntilIdle()
+        filterFlow.value shouldBe false
+        vm.state.value.onlyShowHasResults shouldBe false
+        vm.state.value.selectedLang shouldBe null
+        vm.state.value.hideInLibrary shouldBe false
+        vm.state.value.activeFilterCount shouldBe 0
     }
 }

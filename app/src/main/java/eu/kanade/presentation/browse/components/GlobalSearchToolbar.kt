@@ -46,27 +46,17 @@ import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.crimson
 import java.util.Locale
 
-private const val JUMP_PILL_ALL_LABEL = "All"
-
 data class JumpPillDisplay(
     val label: String,
     val countLabel: String?,
     val isError: Boolean,
     val isLoading: Boolean,
     val selected: Boolean,
-    val sourceId: Long?,
+    val sourceId: Long,
 )
 
 fun formatJumpStripPill(pill: JumpStripPill): JumpPillDisplay {
     return when (pill) {
-        is JumpStripPill.All -> JumpPillDisplay(
-            label = JUMP_PILL_ALL_LABEL,
-            countLabel = null,
-            isError = false,
-            isLoading = false,
-            selected = pill.selected,
-            sourceId = null,
-        )
         is JumpStripPill.SourcePill -> {
             val (countLabel, isError, isLoading) = when (val status = pill.status) {
                 SourcePillStatus.Loading -> Triple("...", false, true)
@@ -168,7 +158,6 @@ fun GlobalSearchToolbar(
                     items = jumpItems,
                     key = { pill ->
                         when (pill) {
-                            is JumpStripPill.All -> "jump-all"
                             is JumpStripPill.SourcePill -> "jump-${pill.source.id}"
                         }
                     },
@@ -266,7 +255,7 @@ private fun JumpStripPillItem(
         }
 
         Text(
-            text = if (display.sourceId == null) stringResource(MR.strings.all) else display.label,
+            text = display.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelMedium.copy(

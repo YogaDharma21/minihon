@@ -156,22 +156,40 @@ abstract class SearchViewModel(
             val options = listOf<String?>(null) + current.availableLanguages
             val currentIndex = options.indexOf(current.selectedLang)
             val nextLang = options[(currentIndex + 1) % options.size]
-            val focusedStillVisible = current.focusedSourceId == null ||
-                nextLang == null ||
-                current.items.keys.any { it.id == current.focusedSourceId && it.lang == nextLang }
-            val sheetStillVisible = current.sheetSourceId == null ||
-                nextLang == null ||
-                current.items.keys.any { it.id == current.sheetSourceId && it.lang == nextLang }
-            current.copy(
-                selectedLang = nextLang,
-                focusedSourceId = if (focusedStillVisible) current.focusedSourceId else null,
-                sheetSourceId = if (sheetStillVisible) current.sheetSourceId else null,
-            )
+            current.withLanguageFilter(nextLang)
         }
+    }
+
+    fun selectLanguageFilter(lang: String?) {
+        state.update { it.withLanguageFilter(lang) }
     }
 
     fun toggleHideInLibrary() {
         state.update { it.copy(hideInLibrary = !it.hideInLibrary) }
+    }
+
+    fun resetFilters() {
+        preferences.globalSearchFilterState.set(false)
+        state.update {
+            it.copy(
+                selectedLang = null,
+                hideInLibrary = false,
+            )
+        }
+    }
+
+    private fun State.withLanguageFilter(lang: String?): State {
+        val focusedStillVisible = focusedSourceId == null ||
+            lang == null ||
+            items.keys.any { it.id == focusedSourceId && it.lang == lang }
+        val sheetStillVisible = sheetSourceId == null ||
+            lang == null ||
+            items.keys.any { it.id == sheetSourceId && it.lang == lang }
+        return copy(
+            selectedLang = lang,
+            focusedSourceId = if (focusedStillVisible) focusedSourceId else null,
+            sheetSourceId = if (sheetStillVisible) sheetSourceId else null,
+        )
     }
 
     fun selectFocusedSource(sourceId: Long?) {
@@ -333,6 +351,10 @@ abstract class SearchViewModel(
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
+        val activeFilterCount: Int =
+            (if (onlyShowHasResults) 1 else 0) +
+                (if (selectedLang != null) 1 else 0) +
+                (if (hideInLibrary) 1 else 0)
 
         fun isInLibrary(manga: Manga): Boolean {
             return libraryMangaKeys?.contains(manga.source to manga.url) ?: manga.favorite
@@ -437,11 +459,6 @@ sealed interface JumpStripPill {
     val selected: Boolean
 
     @Immutable
-    data class All(
-        override val selected: Boolean,
-    ) : JumpStripPill
-
-    @Immutable
     data class SourcePill(
         val source: Source,
         val status: SourcePillStatus,
@@ -491,8 +508,7 @@ fun buildJumpStripPills(
 ): List<JumpStripPill> {
     if (entries.isEmpty()) return emptyList()
 
-    return buildList(entries.size + 1) {
-        add(JumpStripPill.All(selected = focusedSourceId == null))
+    return buildList(entries.size) {
         for ((source, result) in entries) {
             val status = when (result) {
                 SearchItemResult.Loading -> SourcePillStatus.Loading

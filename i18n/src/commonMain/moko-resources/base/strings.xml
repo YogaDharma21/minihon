@@ -797,6 +797,7 @@
     <string name="has_results">Has results</string>
     <string name="hide_in_library">Hide in library</string>
     <string name="global_search_lang_filter">Lang: %1$s</string>
+    <string name="global_search_lang_any">Any</string>
     <string name="global_search_searching">Searching...</string>
     <string name="global_search_all_count">All %1$d</string>
     <string name="global_search_view_all_count">View all %1$d</string>
