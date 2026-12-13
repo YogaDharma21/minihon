@@ -59,12 +59,13 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
-import mihon.icons.materialsymbols.roundedfilled.Circle
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ListGroupHeader
+import tachiyomi.presentation.core.components.StatusLineIndicator
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.components.rememberStatusLineColors
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.surfaceInset
@@ -289,6 +290,7 @@ private fun UpdatesMangaGroupHeader(
     selected: Boolean = false,
 ) {
     val context = LocalContext.current
+    val statusColors = rememberStatusLineColors()
     val textAlpha = if (!hasUnread) DISABLED_ALPHA else 1f
 
     val relativeTime = relativeTimeSpanString(update.dateFetch.toEpochMilliseconds())
@@ -348,11 +350,11 @@ private fun UpdatesMangaGroupHeader(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (hasUnread) {
-                            Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Circle,
+                            StatusLineIndicator(
+                                color = statusColors.emerald,
+                                width = 3.dp,
+                                height = 10.dp,
                                 contentDescription = stringResource(MR.strings.unread),
-                                modifier = Modifier.size(6.dp),
-                                tint = Color(0xFFA9BFA9),
                             )
                         }
                         Text(
@@ -434,6 +436,7 @@ private fun UpdatesChapterUiItem(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
+    val statusColors = rememberStatusLineColors()
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
 
     Row(
@@ -455,15 +458,13 @@ private fun UpdatesChapterUiItem(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (!update.read) {
-                Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.Circle,
-                    contentDescription = stringResource(MR.strings.unread),
-                    modifier = Modifier.size(6.dp),
-                    tint = Color(0xFFA9BFA9),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
+            StatusLineIndicator(
+                color = if (!update.read) statusColors.emerald else statusColors.inactiveBar,
+                width = 3.dp,
+                height = 16.dp,
+                contentDescription = if (!update.read) stringResource(MR.strings.unread) else null,
+            )
+            Spacer(modifier = Modifier.width(6.dp))
             if (update.bookmark) {
                 Icon(
                     imageVector = MaterialSymbols.RoundedFilled.Bookmark,
@@ -520,6 +521,7 @@ private fun UpdatesUiItem(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val statusColors = rememberStatusLineColors()
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
 
     val relativeTime = relativeTimeSpanString(update.dateFetch.toEpochMilliseconds())
@@ -572,11 +574,11 @@ private fun UpdatesUiItem(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (!update.read) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Circle,
+                        StatusLineIndicator(
+                            color = statusColors.emerald,
+                            width = 3.dp,
+                            height = 14.dp,
                             contentDescription = stringResource(MR.strings.unread),
-                            modifier = Modifier.size(6.dp),
-                            tint = Color(0xFFA9BFA9),
                         )
                     }
                     if (update.bookmark) {
