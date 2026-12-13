@@ -15,6 +15,7 @@ import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchCollapsedEmptyCard
 import eu.kanade.presentation.browse.components.GlobalSearchErrorCard
 import eu.kanade.presentation.browse.components.GlobalSearchFilterSheet
+import eu.kanade.presentation.browse.components.GlobalSearchJumpDock
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
@@ -64,10 +65,16 @@ fun GlobalSearchScreen(
                 onSearch = onSearch,
                 activeFilterCount = state.activeFilterCount,
                 onOpenFilterSheet = { showFilterSheet = true },
-                jumpItems = state.jumpStripPills,
-                onSelectJumpItem = onSelectJumpItem,
                 scrollBehavior = scrollBehavior,
             )
+        },
+        bottomBar = {
+            if (state.jumpStripPills.isNotEmpty()) {
+                GlobalSearchJumpDock(
+                    jumpItems = state.jumpStripPills,
+                    onSelectJumpItem = onSelectJumpItem,
+                )
+            }
         },
     ) { paddingValues ->
         GlobalSearchContent(

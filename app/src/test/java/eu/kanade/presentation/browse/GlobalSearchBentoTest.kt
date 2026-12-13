@@ -7,6 +7,7 @@ import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatSourceMonogram
+import eu.kanade.presentation.browse.components.resolveJumpPillClickTarget
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -120,6 +121,9 @@ class GlobalSearchBentoTest {
         error.countLabel shouldBe "!"
         error.isError shouldBe true
         error.isLoading shouldBe false
+
+        resolveJumpPillClickTarget(success) shouldBe null
+        resolveJumpPillClickTarget(loading) shouldBe 42L
     }
 
     @Test

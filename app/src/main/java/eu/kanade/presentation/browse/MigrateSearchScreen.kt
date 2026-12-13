@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import eu.kanade.presentation.browse.components.GlobalSearchFilterSheet
+import eu.kanade.presentation.browse.components.GlobalSearchJumpDock
 import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.tachiyomi.source.Source
@@ -50,10 +51,16 @@ fun MigrateSearchScreen(
                 onSearch = onSearch,
                 activeFilterCount = state.activeFilterCount,
                 onOpenFilterSheet = { showFilterSheet = true },
-                jumpItems = state.jumpStripPills,
-                onSelectJumpItem = onSelectJumpItem,
                 scrollBehavior = scrollBehavior,
             )
+        },
+        bottomBar = {
+            if (state.jumpStripPills.isNotEmpty()) {
+                GlobalSearchJumpDock(
+                    jumpItems = state.jumpStripPills,
+                    onSelectJumpItem = onSelectJumpItem,
+                )
+            }
         },
     ) { paddingValues ->
         GlobalSearchContent(
