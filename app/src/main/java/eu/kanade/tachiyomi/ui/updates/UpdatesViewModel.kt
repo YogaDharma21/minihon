@@ -199,7 +199,7 @@ class UpdatesViewModel(
     ) { items, (selectedIds, expandedIds), downloads, dialog, hasActiveFilters ->
         val multiChapterMangaIds = items.orEmpty().groupingBy { it.update.mangaId }
             .eachCount()
-            .filterValues { it > 1 }
+            .filterValues { it > 2 }
             .keys
         val collapsedIds = multiChapterMangaIds - expandedIds
 
@@ -499,7 +499,7 @@ class UpdatesViewModel(
     fun toggleCollapseAll() {
         val items = state.value.items
         val mangaCounts = items.groupingBy { it.update.mangaId }.eachCount()
-        val multiChapterMangaIds = mangaCounts.filterValues { it > 1 }.keys
+        val multiChapterMangaIds = mangaCounts.filterValues { it > 2 }.keys
         if (multiChapterMangaIds.isEmpty()) return
 
         expandedMangaIds.update { current ->

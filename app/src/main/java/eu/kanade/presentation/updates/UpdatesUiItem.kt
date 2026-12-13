@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
@@ -54,7 +53,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import kotlinx.datetime.LocalDate
-import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
@@ -66,7 +64,6 @@ import tachiyomi.presentation.core.components.StatusLineIndicator
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.rememberStatusLineColors
-import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
@@ -172,92 +169,56 @@ internal fun LazyListScope.updatesUiItems(
                         UpdatesUiItem(
                             update = updatesItem.update,
                             selected = updatesItem.selected,
-                            readProgress = updatesItem.update.lastPageRead
-                                .takeIf { !updatesItem.update.read && it > 0L }
-                                ?.let {
-                                    stringResource(
-                                        MR.strings.chapter_progress,
-                                        it + 1,
-                                    )
-                                },
+                            readProgress = updatesItem.readProgressText(),
                             onLongClick = {
                                 onUpdateSelected(updatesItem, !updatesItem.selected, true)
                             },
                             onClick = {
-                                when {
-                                    selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
-                                    else -> onClickUpdate(updatesItem)
-                                }
+                                handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
                             },
                             onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
                             downloadStateProvider = updatesItem.downloadStateProvider,
                         )
                     } else {
-                        Column {
-                            val isCollapsed = mangaId in collapsedMangaIds
-                            val hasUnread = mangaGroup.any { !it.update.read }
-                            val allSelected = mangaGroup.all { it.selected }
-                            UpdatesMangaGroupHeader(
-                                update = firstItem.update,
-                                chapterCount = mangaGroup.size,
-                                isCollapsed = isCollapsed,
-                                hasUnread = hasUnread,
-                                selected = allSelected,
-                                onToggleCollapse = { onToggleMangaCollapse(mangaId) },
-                                onClickCover = { onClickCover(firstItem) }.takeIf { !selectionMode },
-                            )
-                            if (!isCollapsed) {
-                                HorizontalDivider(
-                                    color = Color(0x12FFFFFF),
-                                    thickness = 1.dp,
-                                )
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(UpdatesTrayContainerColor),
-                                ) {
-                                    mangaGroup.forEachIndexed { index, updatesItem ->
-                                        UpdatesChapterUiItem(
-                                            update = updatesItem.update,
-                                            selected = updatesItem.selected,
-                                            readProgress = updatesItem.update.lastPageRead
-                                                .takeIf { !updatesItem.update.read && it > 0L }
-                                                ?.let {
-                                                    stringResource(
-                                                        MR.strings.chapter_progress,
-                                                        it + 1,
-                                                    )
-                                                },
-                                            onLongClick = {
-                                                onUpdateSelected(updatesItem, !updatesItem.selected, true)
-                                            },
-                                            onClick = {
-                                                when {
-                                                    selectionMode -> onUpdateSelected(
-                                                        updatesItem,
-                                                        !updatesItem.selected,
-                                                        false,
-                                                    )
-                                                    else -> onClickUpdate(updatesItem)
-                                                }
-                                            },
-                                            downloadStateProvider = updatesItem.downloadStateProvider,
-                                        )
-                                        if (index < mangaGroup.lastIndex) {
-                                            HorizontalDivider(
-                                                color = Color(0x0AFFFFFF),
-                                                thickness = 0.5.dp,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        UpdatesMangaGroupCard(
+                            mangaGroup = mangaGroup,
+                            isCollapsed = mangaId in collapsedMangaIds,
+                            selectionMode = selectionMode,
+                            onUpdateSelected = onUpdateSelected,
+                            onClickCover = { onClickCover(firstItem) }.takeIf { !selectionMode },
+                            onClickUpdate = onClickUpdate,
+                            onToggleCollapse = { onToggleMangaCollapse(mangaId) },
+                        )
                     }
                 }
             }
         }
     }
+}
+
+private fun handleUpdateClick(
+    updatesItem: UpdatesItem,
+    selectionMode: Boolean,
+    onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
+    onClickUpdate: (UpdatesItem) -> Unit,
+) {
+    if (selectionMode) {
+        onUpdateSelected(updatesItem, !updatesItem.selected, false)
+    } else {
+        onClickUpdate(updatesItem)
+    }
+}
+
+@Composable
+private fun UpdatesItem.readProgressText(): String? {
+    return update.lastPageRead
+        .takeIf { !update.read && it > 0L }
+        ?.let {
+            stringResource(
+                MR.strings.chapter_progress,
+                it + 1,
+            )
+        }
 }
 
 internal fun groupUpdatesByManga(items: List<UpdatesItem>): List<List<UpdatesItem>> {
@@ -278,148 +239,221 @@ internal fun groupUpdatesByManga(items: List<UpdatesItem>): List<List<UpdatesIte
     }
 }
 
-@Composable
-private fun UpdatesMangaGroupHeader(
-    update: UpdatesWithRelations,
-    chapterCount: Int,
-    isCollapsed: Boolean,
-    onToggleCollapse: () -> Unit,
-    onClickCover: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    hasUnread: Boolean = false,
-    selected: Boolean = false,
-) {
-    val context = LocalContext.current
-    val statusColors = rememberStatusLineColors()
-    val textAlpha = if (!hasUnread) DISABLED_ALPHA else 1f
+internal fun splitUpdateGroupChapters(items: List<UpdatesItem>): Pair<List<UpdatesItem>, List<UpdatesItem>> {
+    return items.take(2) to items.drop(2)
+}
 
-    val relativeTime = relativeTimeSpanString(update.dateFetch.toEpochMilliseconds())
-    val sourceName by produceState(initialValue = "", update.sourceId) {
-        value = runCatching { context.appGraph.sourceManager.getOrStub(update.sourceId).name }.getOrDefault("")
+internal fun buildUpdateContextText(
+    readProgress: String?,
+    scanlator: String?,
+    statusLabel: String,
+): String {
+    return listOfNotNull(
+        readProgress?.takeIf { it.isNotBlank() },
+        scanlator?.takeIf { it.isNotBlank() },
+        statusLabel.takeIf { it.isNotBlank() },
+    ).joinToString(" · ")
+}
+
+@Composable
+private fun UpdatesCardHeaderRow(
+    mangaTitle: String,
+    relativeTime: String,
+    textAlpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = mangaTitle,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall.copy(
+                color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
+                fontWeight = FontWeight.Medium,
+                lineHeight = 18.sp,
+            ),
+        )
+
+        Text(
+            text = relativeTime,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontFeatureSettings = "tnum",
+            ),
+            color = Color(0xFF8A8C92),
+        )
     }
+}
+
+@Composable
+private fun UpdatesInsetContextDeck(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceInset,
+        shape = RoundedCornerShape(11.dp),
+        border = BorderStroke(1.dp, Color(0x0BFFFFFF)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun UpdatesMangaGroupCard(
+    mangaGroup: List<UpdatesItem>,
+    isCollapsed: Boolean,
+    selectionMode: Boolean,
+    onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
+    onClickCover: (() -> Unit)?,
+    onClickUpdate: (UpdatesItem) -> Unit,
+    onToggleCollapse: () -> Unit,
+) {
+    val firstItem = mangaGroup.first()
+    val hasUnread = mangaGroup.any { !it.update.read }
+    val textAlpha = if (!hasUnread) DISABLED_ALPHA else 1f
+    val relativeTime = relativeTimeSpanString(firstItem.update.dateFetch.toEpochMilliseconds())
+    val (previewChapters, overflowChapters) = splitUpdateGroupChapters(mangaGroup)
 
     val rotation by animateFloatAsState(
         targetValue = if (isCollapsed) -90f else 0f,
         label = "collapse_chevron_rotation",
     )
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 136.dp)
-            .selectedBackground(selected)
-            .clickable(
-                role = Role.Button,
-                onClick = onToggleCollapse,
-            ),
-        verticalAlignment = Alignment.Top,
-    ) {
-        UpdatesShowcaseCover(
-            coverData = update.coverData,
-            onClick = onClickCover,
-        )
-
-        Column(
+    Column {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 136.dp)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .fillMaxWidth()
+                .heightIn(min = 136.dp),
+            verticalAlignment = Alignment.Top,
         ) {
+            UpdatesShowcaseCover(
+                coverData = firstItem.update.coverData,
+                onClick = onClickCover,
+            )
+
             Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 136.dp)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = update.mangaTitle,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 18.sp,
-                    ),
+                UpdatesCardHeaderRow(
+                    mangaTitle = firstItem.update.mangaTitle,
+                    relativeTime = relativeTime,
+                    textAlpha = textAlpha,
                 )
 
-                Surface(
-                    shape = RoundedCornerShape(9999.dp),
-                    color = MaterialTheme.colorScheme.surfaceInset,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (hasUnread) {
-                            StatusLineIndicator(
-                                color = statusColors.emerald,
-                                width = 3.dp,
-                                height = 10.dp,
-                                contentDescription = stringResource(MR.strings.unread),
+                UpdatesInsetContextDeck {
+                    previewChapters.forEachIndexed { index, updatesItem ->
+                        UpdatesChapterUiItem(
+                            update = updatesItem.update,
+                            selected = updatesItem.selected,
+                            readProgress = updatesItem.readProgressText(),
+                            onLongClick = {
+                                onUpdateSelected(updatesItem, !updatesItem.selected, true)
+                            },
+                            onClick = {
+                                handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
+                            },
+                            downloadStateProvider = updatesItem.downloadStateProvider,
+                            compact = true,
+                        )
+                        if (index < previewChapters.lastIndex) {
+                            HorizontalDivider(
+                                color = Color(0x0AFFFFFF),
+                                thickness = 0.5.dp,
                             )
                         }
-                        Text(
-                            text = pluralStringResource(
-                                MR.plurals.manga_num_chapters,
-                                count = chapterCount,
-                                chapterCount,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFeatureSettings = "tnum",
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            color = if (hasUnread) {
-                                Color(0xFFA9BFA9)
-                            } else {
-                                Color(0xFF8A8C92)
-                            },
+                    }
+
+                    if (overflowChapters.isNotEmpty()) {
+                        HorizontalDivider(
+                            color = Color(0x0AFFFFFF),
+                            thickness = 0.5.dp,
                         )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    role = Role.Button,
+                                    onClick = onToggleCollapse,
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = if (isCollapsed) {
+                                    stringResource(MR.strings.updates_more_chapters, overflowChapters.size)
+                                } else {
+                                    stringResource(MR.strings.global_search_empty_sources_hide)
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                color = if (hasUnread) Color(0xFFA9BFA9) else Color(0xFF8A8C92),
+                            )
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = Color(0xFF8A8C92),
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .rotate(rotation),
+                            )
+                        }
                     }
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+        if (!isCollapsed && overflowChapters.isNotEmpty()) {
+            HorizontalDivider(
+                color = Color(0x12FFFFFF),
+                thickness = 1.dp,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(UpdatesTrayContainerColor),
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (sourceName.isNotBlank()) {
-                        Text(
-                            text = sourceName,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = Color(0xFF8A8C92).copy(alpha = textAlpha),
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        DotSeparatorText()
-                    }
-                    Text(
-                        text = relativeTime,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = Color(0xFF8A8C92).copy(alpha = textAlpha),
+                overflowChapters.forEachIndexed { index, updatesItem ->
+                    UpdatesChapterUiItem(
+                        update = updatesItem.update,
+                        selected = updatesItem.selected,
+                        readProgress = updatesItem.readProgressText(),
+                        onLongClick = {
+                            onUpdateSelected(updatesItem, !updatesItem.selected, true)
+                        },
+                        onClick = {
+                            handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
+                        },
+                        downloadStateProvider = updatesItem.downloadStateProvider,
                     )
+                    if (index < overflowChapters.lastIndex) {
+                        HorizontalDivider(
+                            color = Color(0x0AFFFFFF),
+                            thickness = 0.5.dp,
+                        )
+                    }
                 }
-
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(20.dp)
-                        .rotate(rotation),
-                )
             }
         }
     }
@@ -434,6 +468,7 @@ private fun UpdatesChapterUiItem(
     onLongClick: () -> Unit,
     downloadStateProvider: () -> Download.State,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val statusColors = rememberStatusLineColors()
@@ -450,8 +485,17 @@ private fun UpdatesChapterUiItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .height(40.dp)
-            .padding(horizontal = 12.dp),
+            .then(
+                if (compact) {
+                    Modifier
+                        .heightIn(min = 34.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                } else {
+                    Modifier
+                        .height(40.dp)
+                        .padding(horizontal = 12.dp)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -501,7 +545,7 @@ private fun UpdatesChapterUiItem(
                 contentDescription = stringResource(MR.strings.label_downloaded),
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .size(14.dp),
+                    .size(13.dp),
                 tint = Color(0xFFA9BFA9),
             )
         }
@@ -519,15 +563,22 @@ private fun UpdatesUiItem(
     downloadStateProvider: () -> Download.State,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val statusColors = rememberStatusLineColors()
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
-
     val relativeTime = relativeTimeSpanString(update.dateFetch.toEpochMilliseconds())
-    val sourceName by produceState(initialValue = "", update.sourceId) {
-        value = runCatching { context.appGraph.sourceManager.getOrStub(update.sourceId).name }.getOrDefault("")
+    val isDownloaded = downloadStateProvider() == Download.State.DOWNLOADED
+    val statusLabel = when {
+        isDownloaded -> stringResource(MR.strings.label_downloaded)
+        update.bookmark -> stringResource(MR.strings.action_filter_bookmarked)
+        !update.read -> stringResource(MR.strings.unread)
+        else -> stringResource(MR.strings.label_read_chapters)
     }
+    val contextText = buildUpdateContextText(
+        readProgress = readProgress,
+        scanlator = update.scanlator,
+        statusLabel = statusLabel,
+    )
 
     Row(
         modifier = modifier
@@ -555,21 +606,17 @@ private fun UpdatesUiItem(
                 .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = update.mangaTitle,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
-                        fontWeight = FontWeight.Medium,
-                        lineHeight = 18.sp,
-                    ),
-                )
+            UpdatesCardHeaderRow(
+                mangaTitle = update.mangaTitle,
+                relativeTime = relativeTime,
+                textAlpha = textAlpha,
+            )
 
+            UpdatesInsetContextDeck {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -598,56 +645,33 @@ private fun UpdatesUiItem(
                             fontWeight = FontWeight.Medium,
                         ),
                         color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = Modifier.weight(1f),
                     )
-                    if (downloadStateProvider() == Download.State.DOWNLOADED) {
+                    if (isDownloaded) {
                         Icon(
                             imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
                             contentDescription = stringResource(MR.strings.label_downloaded),
-                            modifier = Modifier.size(12.dp),
+                            modifier = Modifier.size(13.dp),
                             tint = Color(0xFFA9BFA9),
                         )
                     }
                 }
-            }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (sourceName.isNotBlank()) {
-                    Text(
-                        text = sourceName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = Color(0xFF8A8C92).copy(alpha = textAlpha),
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    DotSeparatorText()
-                }
+                HorizontalDivider(
+                    color = Color(0x0AFFFFFF),
+                    thickness = 0.5.dp,
+                )
+
                 Text(
-                    text = relativeTime,
+                    text = contextText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = Color(0xFF8A8C92).copy(alpha = textAlpha),
+                    color = Color(0xFF8A8C92),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
-                if (readProgress != null) {
-                    DotSeparatorText()
-                    Text(
-                        text = readProgress,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = Color(0xFF8A8C92).copy(alpha = textAlpha),
-                    )
-                }
             }
         }
     }

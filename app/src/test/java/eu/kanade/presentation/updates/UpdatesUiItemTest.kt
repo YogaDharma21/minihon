@@ -93,4 +93,47 @@ class UpdatesUiItemTest {
         groups.size shouldBe 1
         groups.first().size shouldBe 3
     }
+
+    @Test
+    fun `buildUpdateContextText joins non-blank parts with middle dot`() {
+        buildUpdateContextText(
+            readProgress = "Page 12",
+            scanlator = "Asura Scans",
+            statusLabel = "Downloaded",
+        ) shouldBe "Page 12 · Asura Scans · Downloaded"
+    }
+
+    @Test
+    fun `buildUpdateContextText omits null and blank parts`() {
+        buildUpdateContextText(
+            readProgress = null,
+            scanlator = "   ",
+            statusLabel = "Unread",
+        ) shouldBe "Unread"
+
+        buildUpdateContextText(
+            readProgress = "Page 4",
+            scanlator = null,
+            statusLabel = "Bookmarked",
+        ) shouldBe "Page 4 · Bookmarked"
+    }
+
+    @Test
+    fun `splitUpdateGroupChapters splits top 2 preview and remaining overflow`() {
+        val items1 = listOf(createUpdateItem(1L, 101L))
+        splitUpdateGroupChapters(items1) shouldBe (items1 to emptyList())
+
+        val items2 = (101L..102L).map { createUpdateItem(1L, it) }
+        splitUpdateGroupChapters(items2) shouldBe (items2 to emptyList())
+
+        val items3 = (101L..103L).map { createUpdateItem(1L, it) }
+        splitUpdateGroupChapters(items3) shouldBe (items3.take(2) to items3.drop(2))
+
+        val items5 = (101L..105L).map { createUpdateItem(1L, it) }
+        val (preview5, overflow5) = splitUpdateGroupChapters(items5)
+        preview5.size shouldBe 2
+        overflow5.size shouldBe 3
+        preview5 shouldBe items5.take(2)
+        overflow5 shouldBe items5.drop(2)
+    }
 }

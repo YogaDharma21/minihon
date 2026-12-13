@@ -83,7 +83,7 @@ fun UpdatesScreen(
     val multiChapterMangaIds = remember(state.items) {
         state.items.groupingBy { it.update.mangaId }
             .eachCount()
-            .filterValues { it > 1 }
+            .filterValues { it > 2 }
             .keys
     }
     val allCollapsed = multiChapterMangaIds.isNotEmpty() && multiChapterMangaIds.all { it in collapsedMangaIds }

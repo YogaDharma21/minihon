@@ -438,9 +438,8 @@ class UpdatesViewLogicalChapterTest {
             ).value
             currentVersion shouldBe 21L
 
-            Database.Schema.version shouldBe 22L
-            Database.Schema.synchronous().migrate(v22Driver, currentVersion, Database.Schema.version)
-            v22Driver.execute(null, "PRAGMA user_version = ${Database.Schema.version}", 0)
+            Database.Schema.synchronous().migrate(v22Driver, currentVersion, 22L)
+            v22Driver.execute(null, "PRAGMA user_version = 22", 0)
 
             val indexExists = v22Driver.executeQuery(
                 identifier = null,

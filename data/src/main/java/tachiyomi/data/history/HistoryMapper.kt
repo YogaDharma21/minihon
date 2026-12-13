@@ -29,6 +29,8 @@ object HistoryMapper {
         isFavorite: Boolean,
         coverLastModified: Instant?,
         chapterNumber: Double,
+        chapterName: String,
+        lastPageRead: Int,
         readAt: Instant?,
         readDuration: Long,
     ): HistoryWithRelations = HistoryWithRelations(
@@ -46,6 +48,8 @@ object HistoryMapper {
             url = thumbnailUrl,
             lastModified = coverLastModified,
         ),
+        chapterName = chapterName,
+        lastPageRead = lastPageRead,
     )
 
     fun mapReadingPulseEntry(
