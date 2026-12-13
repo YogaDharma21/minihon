@@ -1,5 +1,7 @@
 package eu.kanade.presentation.history
 
+import eu.kanade.presentation.history.components.buildHistoryContextText
+import eu.kanade.presentation.history.components.formatHistoryChapterLabel
 import io.kotest.matchers.shouldBe
 import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Test
@@ -99,5 +101,62 @@ class HistoryScreenTest {
             HistoryGroup(date = day2, items = listOf(item1), startIndex = 0),
             HistoryGroup(date = day3, items = listOf(item2), startIndex = 1),
         )
+    }
+
+    @Test
+    fun `formatHistoryChapterLabel formats numbered chapters and falls back to chapter name`() {
+        formatHistoryChapterLabel(12.0, "Ch. 12") shouldBe "Chapter 12"
+        formatHistoryChapterLabel(10.2, "Extra") shouldBe "Chapter 10.2"
+        formatHistoryChapterLabel(0.0, "Prologue") shouldBe "Chapter 0"
+        formatHistoryChapterLabel(-1.0, "Oneshot") shouldBe "Oneshot"
+        formatHistoryChapterLabel(-2.0, "Special") shouldBe "Special"
+    }
+
+    @Test
+    fun `buildHistoryContextText joins page and duration when present`() {
+        buildHistoryContextText(
+            pageLabel = "Page: 15",
+            durationLabel = "12m",
+            distinctChapterName = "The Beginning",
+            fallbackLabel = "In library",
+        ) shouldBe "Page: 15 · 12m"
+
+        buildHistoryContextText(
+            pageLabel = "Page: 8",
+            durationLabel = null,
+            distinctChapterName = "The Beginning",
+            fallbackLabel = "In library",
+        ) shouldBe "Page: 8"
+
+        buildHistoryContextText(
+            pageLabel = "",
+            durationLabel = "4m 20s",
+            distinctChapterName = "The Beginning",
+            fallbackLabel = "In library",
+        ) shouldBe "4m 20s"
+    }
+
+    @Test
+    fun `buildHistoryContextText uses distinct chapter name or fallback without fabricating totals`() {
+        buildHistoryContextText(
+            pageLabel = null,
+            durationLabel = null,
+            distinctChapterName = "The Beginning",
+            fallbackLabel = "In library",
+        ) shouldBe "The Beginning"
+
+        buildHistoryContextText(
+            pageLabel = "",
+            durationLabel = "   ",
+            distinctChapterName = null,
+            fallbackLabel = "In library",
+        ) shouldBe "In library"
+
+        buildHistoryContextText(
+            pageLabel = null,
+            durationLabel = null,
+            distinctChapterName = "",
+            fallbackLabel = null,
+        ) shouldBe ""
     }
 }
