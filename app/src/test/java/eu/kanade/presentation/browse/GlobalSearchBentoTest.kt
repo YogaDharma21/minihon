@@ -2,10 +2,10 @@ package eu.kanade.presentation.browse
 
 import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
+import eu.kanade.presentation.browse.components.buildLanguageFilterOptions
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
-import eu.kanade.presentation.browse.components.formatLanguageFilterCode
 import eu.kanade.presentation.browse.components.formatSourceMonogram
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
@@ -123,12 +123,10 @@ class GlobalSearchBentoTest {
     }
 
     @Test
-    fun `language filter code formats null as ALL and normalizes codes`() {
-        formatLanguageFilterCode(null) shouldBe "ALL"
-        formatLanguageFilterCode("") shouldBe "ALL"
-        formatLanguageFilterCode("en") shouldBe "EN"
-        formatLanguageFilterCode("ja") shouldBe "JA"
-        formatLanguageFilterCode("all") shouldBe "ALL"
+    fun `buildLanguageFilterOptions prepends null for Any and normalizes available languages`() {
+        buildLanguageFilterOptions(emptyList()) shouldContainExactly listOf(null)
+        buildLanguageFilterOptions(listOf("en", "ja")) shouldContainExactly listOf(null, "en", "ja")
+        buildLanguageFilterOptions(listOf("en", "  ", "en", " ja ")) shouldContainExactly listOf(null, "en", "ja")
     }
 
     @Test

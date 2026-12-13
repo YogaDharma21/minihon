@@ -2,6 +2,11 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import eu.kanade.presentation.browse.components.GlobalSearchFilterSheet
 import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.tachiyomi.source.Source
@@ -20,8 +25,9 @@ fun MigrateSearchScreen(
     onSearch: (String) -> Unit,
     @Suppress("UNUSED_PARAMETER") onChangeSearchFilter: (SourceFilter) -> Unit = {},
     onToggleResults: () -> Unit,
-    onCycleLanguage: () -> Unit = {},
+    onSelectLanguage: (String?) -> Unit = {},
     onToggleHideInLibrary: () -> Unit = {},
+    onResetFilters: () -> Unit = {},
     onSelectJumpItem: (Long?) -> Unit = {},
     onRetrySource: (Source) -> Unit = {},
     onOpenSourceSheet: (Long) -> Unit = {},
@@ -31,6 +37,8 @@ fun MigrateSearchScreen(
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
 ) {
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         topBar = { scrollBehavior ->
             GlobalSearchToolbar(
@@ -40,12 +48,8 @@ fun MigrateSearchScreen(
                 navigateUp = navigateUp,
                 onChangeSearchQuery = onChangeSearchQuery,
                 onSearch = onSearch,
-                onlyShowHasResults = state.onlyShowHasResults,
-                onToggleResults = onToggleResults,
-                selectedLang = state.selectedLang,
-                onCycleLanguage = onCycleLanguage,
-                hideInLibrary = state.hideInLibrary,
-                onToggleHideInLibrary = onToggleHideInLibrary,
+                activeFilterCount = state.activeFilterCount,
+                onOpenFilterSheet = { showFilterSheet = true },
                 jumpItems = state.jumpStripPills,
                 onSelectJumpItem = onSelectJumpItem,
                 scrollBehavior = scrollBehavior,
@@ -65,6 +69,21 @@ fun MigrateSearchScreen(
             onRetrySource = onRetrySource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
+        )
+    }
+
+    if (showFilterSheet) {
+        GlobalSearchFilterSheet(
+            onlyShowHasResults = state.onlyShowHasResults,
+            selectedLang = state.selectedLang,
+            hideInLibrary = state.hideInLibrary,
+            availableLanguages = state.availableLanguages,
+            activeFilterCount = state.activeFilterCount,
+            onToggleResults = onToggleResults,
+            onSelectLanguage = onSelectLanguage,
+            onToggleHideInLibrary = onToggleHideInLibrary,
+            onResetFilters = onResetFilters,
+            onDismissRequest = { showFilterSheet = false },
         )
     }
 
