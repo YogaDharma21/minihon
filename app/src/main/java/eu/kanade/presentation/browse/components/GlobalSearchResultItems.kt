@@ -131,28 +131,23 @@ fun GlobalSearchResultItem(
                     langCode = langCode,
                     countText = countText,
                     modifier = Modifier.weight(1f),
+                    onClick = onClickSource,
                 )
 
-                Surface(
+                BentoCardActionContainer(
                     onClick = if (showViewAll) onClickViewAll else onClickSource,
-                    shape = BentoCardDefaults.PillShape,
                     color = BentoCardDefaults.IconWellColor,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 ) {
-                    Text(
-                        text = if (showViewAll) {
-                            stringResource(MR.strings.global_search_all_count, itemCount)
+                    Icon(
+                        imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                        contentDescription = if (showViewAll) {
+                            stringResource(MR.strings.global_search_view_all_count, itemCount)
                         } else {
                             stringResource(MR.strings.browse)
                         },
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontFeatureSettings = "tnum",
-                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
@@ -170,9 +165,17 @@ internal fun SourceHeaderIdentity(
     langCode: String,
     countText: String,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
+    val clickModifier = if (onClick != null) {
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
     Row(
-        modifier = modifier,
+        modifier = modifier.then(clickModifier),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

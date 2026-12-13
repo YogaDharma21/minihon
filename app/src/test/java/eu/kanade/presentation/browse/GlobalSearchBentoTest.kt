@@ -2,11 +2,12 @@ package eu.kanade.presentation.browse
 
 import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
+import eu.kanade.presentation.browse.components.buildLanguageFilterOptions
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
 import eu.kanade.presentation.browse.components.formatJumpStripPill
-import eu.kanade.presentation.browse.components.formatLanguageFilterCode
 import eu.kanade.presentation.browse.components.formatSourceMonogram
+import eu.kanade.presentation.browse.components.resolveJumpPillClickTarget
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -19,6 +20,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.JumpStripPill
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -59,18 +61,25 @@ class GlobalSearchBentoTest {
     }
 
     @Test
-    fun `All jump pill renders without count label`() {
-        val selectedAll = formatJumpStripPill(JumpStripPill.All(selected = true))
-        selectedAll.label shouldBe "All"
-        selectedAll.countLabel shouldBe null
-        selectedAll.isError shouldBe false
-        selectedAll.isLoading shouldBe false
-        selectedAll.selected shouldBe true
-        selectedAll.sourceId shouldBe null
+    fun `buildJumpStripPills omits All pill and marks active source pill selected`() {
+        val alpha = FakeSource(id = 1L, name = "Alpha", lang = "en")
+        val beta = FakeSource(id = 2L, name = "Beta", lang = "en")
+        val entries = linkedMapOf<Source, SearchItemResult>(
+            alpha to SearchItemResult.Success(listOf(createManga(1L, sourceId = 1L))),
+            beta to SearchItemResult.Loading,
+        )
 
-        val unselectedAll = formatJumpStripPill(JumpStripPill.All(selected = false))
-        unselectedAll.countLabel shouldBe null
-        unselectedAll.selected shouldBe false
+        buildJumpStripPills(emptyMap(), focusedSourceId = null) shouldBe emptyList()
+
+        buildJumpStripPills(entries, focusedSourceId = null) shouldContainExactly listOf(
+            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
+            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = false),
+        )
+
+        buildJumpStripPills(entries, focusedSourceId = beta.id) shouldContainExactly listOf(
+            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
+            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = true),
+        )
     }
 
     @Test
@@ -112,15 +121,16 @@ class GlobalSearchBentoTest {
         error.countLabel shouldBe "!"
         error.isError shouldBe true
         error.isLoading shouldBe false
+
+        resolveJumpPillClickTarget(success) shouldBe null
+        resolveJumpPillClickTarget(loading) shouldBe 42L
     }
 
     @Test
-    fun `language filter code formats null as ALL and normalizes codes`() {
-        formatLanguageFilterCode(null) shouldBe "ALL"
-        formatLanguageFilterCode("") shouldBe "ALL"
-        formatLanguageFilterCode("en") shouldBe "EN"
-        formatLanguageFilterCode("ja") shouldBe "JA"
-        formatLanguageFilterCode("all") shouldBe "ALL"
+    fun `buildLanguageFilterOptions prepends null for Any and normalizes available languages`() {
+        buildLanguageFilterOptions(emptyList()) shouldContainExactly listOf(null)
+        buildLanguageFilterOptions(listOf("en", "ja")) shouldContainExactly listOf(null, "en", "ja")
+        buildLanguageFilterOptions(listOf("en", "  ", "en", " ja ")) shouldContainExactly listOf(null, "en", "ja")
     }
 
     @Test

@@ -82,7 +82,9 @@ abstract class SearchViewModel(
     init {
         viewModelScope.launch {
             preferences.globalSearchFilterState.changes().collectLatest { onlyShowHasResults ->
-                state.update { it.copy(onlyShowHasResults = onlyShowHasResults) }
+                state.update {
+                    it.copy(onlyShowHasResults = onlyShowHasResults).clearExcludedSelection()
+                }
             }
         }
         getLibraryManga?.let { libraryMangaInteractor ->
@@ -91,7 +93,9 @@ abstract class SearchViewModel(
                     val keys = libraryManga.mapTo(HashSet(libraryManga.size)) {
                         it.manga.source to it.manga.url
                     }
-                    state.update { it.copy(libraryMangaKeys = keys) }
+                    state.update {
+                        it.copy(libraryMangaKeys = keys).clearExcludedSelection()
+                    }
                 }
             }
         }
@@ -151,27 +155,43 @@ abstract class SearchViewModel(
         preferences.globalSearchFilterState.toggle()
     }
 
-    fun cycleLanguageFilter() {
-        state.update { current ->
-            val options = listOf<String?>(null) + current.availableLanguages
-            val currentIndex = options.indexOf(current.selectedLang)
-            val nextLang = options[(currentIndex + 1) % options.size]
-            val focusedStillVisible = current.focusedSourceId == null ||
-                nextLang == null ||
-                current.items.keys.any { it.id == current.focusedSourceId && it.lang == nextLang }
-            val sheetStillVisible = current.sheetSourceId == null ||
-                nextLang == null ||
-                current.items.keys.any { it.id == current.sheetSourceId && it.lang == nextLang }
-            current.copy(
-                selectedLang = nextLang,
-                focusedSourceId = if (focusedStillVisible) current.focusedSourceId else null,
-                sheetSourceId = if (sheetStillVisible) current.sheetSourceId else null,
+    fun selectLanguageFilter(lang: String?) {
+        state.update { it.withLanguageFilter(lang) }
+    }
+
+    fun toggleHideInLibrary() {
+        state.update {
+            it.copy(hideInLibrary = !it.hideInLibrary).clearExcludedSelection()
+        }
+    }
+
+    fun resetFilters() {
+        preferences.globalSearchFilterState.set(false)
+        state.update {
+            it.copy(
+                selectedLang = null,
+                hideInLibrary = false,
             )
         }
     }
 
-    fun toggleHideInLibrary() {
-        state.update { it.copy(hideInLibrary = !it.hideInLibrary) }
+    private fun State.withLanguageFilter(lang: String?): State {
+        return copy(selectedLang = lang).clearExcludedSelection()
+    }
+
+    private fun State.clearExcludedSelection(): State {
+        val nextFocused = effectiveFocusedSourceId
+        val nextSheet = sheetSourceId?.takeIf { id ->
+            visibleSourceResults.keys.any { it.id == id }
+        }
+        return if (nextFocused == focusedSourceId && nextSheet == sheetSourceId) {
+            this
+        } else {
+            copy(
+                focusedSourceId = nextFocused,
+                sheetSourceId = nextSheet,
+            )
+        }
     }
 
     fun selectFocusedSource(sourceId: Long?) {
@@ -293,7 +313,7 @@ abstract class SearchViewModel(
             it.copy(
                 items = items
                     .toSortedMap(sortComparator(items)),
-            )
+            ).clearExcludedSelection()
         }
     }
 
@@ -302,7 +322,7 @@ abstract class SearchViewModel(
             val newItems = currentState.items + (source to result)
             currentState.copy(
                 items = newItems.toSortedMap(sortComparator(newItems)),
-            )
+            ).clearExcludedSelection()
         }
     }
 
@@ -333,6 +353,10 @@ abstract class SearchViewModel(
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
+        val activeFilterCount: Int =
+            (if (onlyShowHasResults) 1 else 0) +
+                (if (selectedLang != null) 1 else 0) +
+                (if (hideInLibrary) 1 else 0)
 
         fun isInLibrary(manga: Manga): Boolean {
             return libraryMangaKeys?.contains(manga.source to manga.url) ?: manga.favorite
@@ -346,16 +370,27 @@ abstract class SearchViewModel(
             .sorted()
             .toList()
 
+        private val unfocusedVisibleResults: Map<Source, SearchItemResult> =
+            projectVisibleResults()
+
+        val effectiveFocusedSourceId: Long? = focusedSourceId?.takeIf { id ->
+            unfocusedVisibleResults.keys.any { it.id == id }
+        }
+
         val visibleSourceResults: Map<Source, SearchItemResult> =
-            projectVisibleResults(applyFocusedSource = true)
+            if (effectiveFocusedSourceId == null) {
+                unfocusedVisibleResults
+            } else {
+                unfocusedVisibleResults.filterKeys { it.id == effectiveFocusedSourceId }
+            }
 
         val resultPartitions: SearchResultPartitions =
             partitionSearchResults(visibleSourceResults)
 
         val jumpStripPills: List<JumpStripPill> =
             buildJumpStripPills(
-                entries = projectVisibleResults(applyFocusedSource = false),
-                focusedSourceId = focusedSourceId,
+                entries = unfocusedVisibleResults,
+                focusedSourceId = effectiveFocusedSourceId,
             )
 
         val sheetSourceEntry: SourceSearchEntry? = sheetSourceId?.let { id ->
@@ -366,11 +401,10 @@ abstract class SearchViewModel(
                 ?.let { (source, result) -> SourceSearchEntry(source, result) }
         }
 
-        private fun projectVisibleResults(applyFocusedSource: Boolean): Map<Source, SearchItemResult> {
+        private fun projectVisibleResults(): Map<Source, SearchItemResult> {
             return buildMap {
                 for ((source, result) in items) {
                     if (selectedLang != null && source.lang != selectedLang) continue
-                    if (applyFocusedSource && focusedSourceId != null && source.id != focusedSourceId) continue
 
                     val projectedResult = if (hideInLibrary && result is SearchItemResult.Success) {
                         SearchItemResult.Success(result.result.filterNot(::isInLibrary))
@@ -437,11 +471,6 @@ sealed interface JumpStripPill {
     val selected: Boolean
 
     @Immutable
-    data class All(
-        override val selected: Boolean,
-    ) : JumpStripPill
-
-    @Immutable
     data class SourcePill(
         val source: Source,
         val status: SourcePillStatus,
@@ -491,8 +520,7 @@ fun buildJumpStripPills(
 ): List<JumpStripPill> {
     if (entries.isEmpty()) return emptyList()
 
-    return buildList(entries.size + 1) {
-        add(JumpStripPill.All(selected = focusedSourceId == null))
+    return buildList(entries.size) {
         for ((source, result) in entries) {
             val status = when (result) {
                 SearchItemResult.Loading -> SourcePillStatus.Loading
