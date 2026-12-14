@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse
 
 import eu.kanade.presentation.browse.components.GLOBAL_SEARCH_PREVIEW_CAP
+import eu.kanade.presentation.browse.components.SourceSheetOverflowOptions
 import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
 import eu.kanade.presentation.browse.components.buildLanguageFilterOptions
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
@@ -12,7 +13,9 @@ import eu.kanade.presentation.browse.components.partitionEmptySourcesForDisplay
 import eu.kanade.presentation.browse.components.resolveJumpPillClickTarget
 import eu.kanade.presentation.browse.components.resolveSheetCountText
 import eu.kanade.presentation.browse.components.resolveSourceHeaderActions
+import eu.kanade.presentation.browse.components.resolveSourceSheetOverflowOptions
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -21,6 +24,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
+import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.JumpStripPill
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
@@ -29,8 +33,10 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.source.local.LocalSource
 
 class GlobalSearchBentoTest {
 
@@ -372,5 +378,70 @@ class GlobalSearchBentoTest {
         )
         unfocusedOverflowWithoutFilters.showViewAll shouldBe true
         unfocusedOverflowWithoutFilters.showFilterReopen shouldBe false
+    }
+
+    @Test
+    fun `resolveSourceSheetOverflowOptions gates menu items by source capability and non-null callbacks`() {
+        resolveSourceSheetOverflowOptions(
+            source = null,
+            hasWebViewAction = true,
+            hasSettingsAction = true,
+            hasLocalSourceHelpAction = true,
+            hasHelpAction = true,
+        ) shouldBe SourceSheetOverflowOptions()
+
+        val httpSource = mockk<HttpSource>()
+        val httpAllEnabled = resolveSourceSheetOverflowOptions(
+            source = httpSource,
+            hasWebViewAction = true,
+            hasSettingsAction = true,
+            hasLocalSourceHelpAction = true,
+            hasHelpAction = true,
+        )
+        httpAllEnabled shouldBe SourceSheetOverflowOptions(
+            showWebView = true,
+            showSettings = false,
+            showLocalSourceHelp = false,
+            showHelp = true,
+        )
+        httpAllEnabled.hasAny shouldBe true
+
+        val httpNoCallbacks = resolveSourceSheetOverflowOptions(
+            source = httpSource,
+            hasWebViewAction = false,
+            hasSettingsAction = false,
+            hasLocalSourceHelpAction = false,
+            hasHelpAction = false,
+        )
+        httpNoCallbacks shouldBe SourceSheetOverflowOptions()
+        httpNoCallbacks.hasAny shouldBe false
+
+        val configurableHttpSource = mockk<HttpSource>(moreInterfaces = arrayOf(ConfigurableSource::class))
+        resolveSourceSheetOverflowOptions(
+            source = configurableHttpSource,
+            hasWebViewAction = true,
+            hasSettingsAction = true,
+            hasLocalSourceHelpAction = true,
+            hasHelpAction = false,
+        ) shouldBe SourceSheetOverflowOptions(
+            showWebView = true,
+            showSettings = true,
+            showLocalSourceHelp = false,
+            showHelp = false,
+        )
+
+        val localSource = mockk<LocalSource>()
+        resolveSourceSheetOverflowOptions(
+            source = localSource,
+            hasWebViewAction = true,
+            hasSettingsAction = true,
+            hasLocalSourceHelpAction = true,
+            hasHelpAction = true,
+        ) shouldBe SourceSheetOverflowOptions(
+            showWebView = false,
+            showSettings = false,
+            showLocalSourceHelp = true,
+            showHelp = true,
+        )
     }
 }

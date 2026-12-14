@@ -56,6 +56,10 @@ fun GlobalSearchScreen(
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
+    onWebViewClick: ((Source) -> Unit)? = null,
+    onSettingsClick: ((Source) -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
 ) {
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -117,13 +121,16 @@ fun GlobalSearchScreen(
         state = state,
         getManga = getManga,
         onCloseSourceSheet = onCloseSourceSheet,
-        onClickSource = onClickSource,
         onClickItem = onClickItem,
         onLongClickItem = onLongClickItem,
         onUpdateSourceFilters = onUpdateSourceFilters,
         onResetSourceFilters = onResetSourceFilters,
         onApplySourceFilters = onApplySourceFilters,
         onRetrySource = onRetrySource,
+        onWebViewClick = onWebViewClick,
+        onSettingsClick = onSettingsClick,
+        onLocalSourceHelpClick = onLocalSourceHelpClick,
+        onHelpClick = onHelpClick,
     )
 }
 
@@ -132,7 +139,6 @@ internal fun GlobalSearchSourceSheetHost(
     state: SearchViewModel.State,
     getManga: @Composable (Manga) -> State<Manga>,
     onCloseSourceSheet: () -> Unit,
-    onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     onUpdateSourceFilters: (Long, FilterList) -> Unit,
@@ -140,23 +146,31 @@ internal fun GlobalSearchSourceSheetHost(
     onApplySourceFilters: (Source, FilterList) -> Unit,
     onRetrySource: (Source) -> Unit,
     fromSourceId: Long? = null,
+    onWebViewClick: ((Source) -> Unit)? = null,
+    onSettingsClick: ((Source) -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
 ) {
     val sheetEntry = state.sheetSourceEntry ?: return
+    val source = sheetEntry.source
     GlobalSearchSourceSheet(
-        source = sheetEntry.source,
-        displayTitle = formatDisplaySourceName(sheetEntry.source, fromSourceId),
+        source = source,
+        displayTitle = formatDisplaySourceName(source, fromSourceId),
         result = sheetEntry.result,
-        filters = state.sourceFilters[sheetEntry.source.id] ?: FilterList(),
-        hasActiveFilters = sheetEntry.source.id in state.activeFilterSourceIds,
+        filters = state.sourceFilters[source.id] ?: FilterList(),
+        hasActiveFilters = source.id in state.activeFilterSourceIds,
         getManga = getManga,
         onDismissRequest = onCloseSourceSheet,
-        onClickSource = onClickSource,
         onClickItem = onClickItem,
         onLongClickItem = onLongClickItem,
-        onUpdateFilters = { onUpdateSourceFilters(sheetEntry.source.id, it) },
-        onResetFilters = { onResetSourceFilters(sheetEntry.source) },
-        onApplyFilters = { onApplySourceFilters(sheetEntry.source, it) },
-        onRetrySource = { onRetrySource(sheetEntry.source) },
+        onUpdateFilters = { onUpdateSourceFilters(source.id, it) },
+        onResetFilters = { onResetSourceFilters(source) },
+        onApplyFilters = { onApplySourceFilters(source, it) },
+        onRetrySource = { onRetrySource(source) },
+        onWebViewClick = onWebViewClick?.let { handler -> { handler(source) } },
+        onSettingsClick = onSettingsClick?.let { handler -> { handler(source) } },
+        onLocalSourceHelpClick = onLocalSourceHelpClick,
+        onHelpClick = onHelpClick,
     )
 }
 

@@ -7,14 +7,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.browse.extension.details.SourcePreferencesScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.tachiyomi.ui.webview.WebViewScreen
+import tachiyomi.core.common.Constants
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.source.local.LocalSource
 
 class GlobalSearchScreen(
     val searchQuery: String = "",
@@ -53,6 +59,7 @@ class GlobalSearchScreen(
                 }
             }
         } else {
+            val uriHandler = LocalUriHandler.current
             GlobalSearchScreen(
                 state = state,
                 navigateUp = navigator::pop,
@@ -76,6 +83,20 @@ class GlobalSearchScreen(
                 },
                 onClickItem = { navigator.push(MangaScreen(it.id, true)) },
                 onLongClickItem = { navigator.push(MangaScreen(it.id, true)) },
+                onWebViewClick = { source ->
+                    (source as? HttpSource)?.let { httpSource ->
+                        navigator.push(
+                            WebViewScreen(
+                                url = httpSource.getHomeUrl(),
+                                initialTitle = httpSource.name,
+                                sourceId = httpSource.id,
+                            ),
+                        )
+                    }
+                },
+                onSettingsClick = { source -> navigator.push(SourcePreferencesScreen(source.id)) },
+                onLocalSourceHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) },
+                onHelpClick = { uriHandler.openUri(Constants.URL_HELP) },
             )
         }
     }
