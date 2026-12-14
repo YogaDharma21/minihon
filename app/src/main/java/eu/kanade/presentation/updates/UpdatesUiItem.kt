@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -35,11 +38,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -336,6 +349,7 @@ private fun UpdatesMangaGroupCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(IntrinsicSize.Min)
                 .heightIn(min = 136.dp),
             verticalAlignment = Alignment.Top,
         ) {
@@ -347,6 +361,7 @@ private fun UpdatesMangaGroupCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
+                    .fillMaxHeight()
                     .heightIn(min = 136.dp)
                     .padding(12.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
@@ -583,6 +598,7 @@ private fun UpdatesUiItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .heightIn(min = 136.dp)
             .selectedBackground(selected)
             .combinedClickable(
@@ -602,6 +618,7 @@ private fun UpdatesUiItem(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxHeight()
                 .heightIn(min = 136.dp)
                 .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -683,9 +700,44 @@ private fun UpdatesShowcaseCover(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    val minHeight = 136.dp
+    val measurePolicy = remember {
+        object : MeasurePolicy {
+            override fun MeasureScope.measure(
+                measurables: List<Measurable>,
+                constraints: Constraints,
+            ): MeasureResult {
+                val minHeightPx = minHeight.roundToPx()
+                val placeables = measurables.map { it.measure(constraints) }
+                val width = constraints.constrainWidth(placeables.maxOfOrNull { it.width } ?: 96.dp.roundToPx())
+                val height = if (constraints.hasBoundedHeight) {
+                    constraints.maxHeight
+                } else {
+                    constraints.constrainHeight(maxOf(minHeightPx, placeables.maxOfOrNull { it.height } ?: 0))
+                }
+                return layout(width, height) {
+                    placeables.forEach { it.placeRelative(0, 0) }
+                }
+            }
+
+            // Prevents tall cover bitmaps from inflating short cards under Row(IntrinsicSize.Min).
+            override fun IntrinsicMeasureScope.minIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int,
+            ): Int = minHeight.roundToPx()
+
+            override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+                measurables: List<IntrinsicMeasurable>,
+                width: Int,
+            ): Int = minHeight.roundToPx()
+        }
+    }
+
+    Layout(
         modifier = modifier
-            .size(width = 96.dp, height = 136.dp)
+            .width(96.dp)
+            .fillMaxHeight()
+            .heightIn(min = minHeight)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -696,14 +748,16 @@ private fun UpdatesShowcaseCover(
                     Modifier
                 },
             ),
-    ) {
-        AsyncImage(
-            model = coverData,
-            placeholder = ColorPainter(Color(0x1F888888)),
-            error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-        )
-    }
+        content = {
+            AsyncImage(
+                model = coverData,
+                placeholder = ColorPainter(Color(0x1F888888)),
+                error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        },
+        measurePolicy = measurePolicy,
+    )
 }
