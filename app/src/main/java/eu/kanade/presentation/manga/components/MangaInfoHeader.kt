@@ -90,6 +90,7 @@ import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.LedgerProgressRow
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
@@ -119,7 +120,6 @@ import tachiyomi.presentation.core.theme.steelBlue
 import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.secondaryItemAlpha
-import kotlin.math.floor
 import kotlin.math.roundToInt
 import tachiyomi.presentation.core.components.material.Surface as TachiyomiSurface
 
@@ -395,22 +395,6 @@ internal fun computeChapterProgress(total: Int, unread: Int): ChapterProgress {
         showProgressBar = safeTotal > 0 && read > 0,
         showUnreadRemaining = safeUnread > 0 && read > 0,
     )
-}
-
-internal enum class LedgerCellState { READ, PARTIAL, UNREAD }
-
-internal fun resolveLedgerCellStates(fraction: Float, cellCount: Int = 10): List<LedgerCellState> {
-    val safeCount = cellCount.coerceAtLeast(0)
-    val clamped = if (fraction.isNaN()) 0f else fraction.coerceIn(0f, 1f)
-    val scaled = clamped * safeCount
-    val fullCells = floor(scaled.toDouble()).toInt()
-    return List(safeCount) { index ->
-        when {
-            index + 1 <= fullCells -> LedgerCellState.READ
-            index < scaled -> LedgerCellState.PARTIAL
-            else -> LedgerCellState.UNREAD
-        }
-    }
 }
 
 @Composable
@@ -898,25 +882,12 @@ private fun MangaChapterProgressFooter(
             )
 
             if (progress.showProgressBar) {
-                val cells = remember(progress.fraction) { resolveLedgerCellStates(progress.fraction) }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    cells.forEach { cellState ->
-                        val cellColor = when (cellState) {
-                            LedgerCellState.READ -> MaterialTheme.colorScheme.emerald.copy(alpha = 0.78f)
-                            LedgerCellState.PARTIAL -> MaterialTheme.colorScheme.emerald.copy(alpha = 0.34f)
-                            LedgerCellState.UNREAD -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(cellColor),
-                        )
-                    }
-                }
+                LedgerProgressRow(
+                    fraction = progress.fraction,
+                    cellSize = 6.dp,
+                    cellSpacing = 2.5.dp,
+                    unreadColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
+                )
             }
         }
     }

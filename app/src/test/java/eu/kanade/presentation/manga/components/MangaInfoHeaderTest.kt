@@ -1,5 +1,7 @@
 package eu.kanade.presentation.manga.components
 
+import eu.kanade.presentation.components.LedgerCellState
+import eu.kanade.presentation.components.resolveLedgerCellStates
 import io.kotest.matchers.floats.shouldBeWithinPercentageOf
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
