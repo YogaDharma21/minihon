@@ -1,6 +1,7 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -9,12 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.components.LedgerProgressRow
 import eu.kanade.presentation.manga.components.MangaCover
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
@@ -75,6 +75,7 @@ private val GridCardCornerShape = RoundedCornerShape(16.dp)
 private val PedestalBottomCornerShape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
 private val ComfortableTopCornerShape = RoundedCornerShape(topStart = 15.dp, topEnd = 15.dp)
 private val ListCoverShape = RoundedCornerShape(12.dp)
+private val ProgressPillShape = RoundedCornerShape(6.dp)
 
 private class NotchedRibbonShape(private val notchDepth: Dp = 4.dp) : Shape {
     override fun createOutline(
@@ -124,24 +125,27 @@ private fun NotchedRibbonBookmark(
     }
 }
 
+internal fun shouldShowReadingProgress(progress: Float?): Boolean =
+    progress != null && !progress.isNaN() && progress > 0f
+
 @Composable
-private fun ReadingProgressBar(
+private fun ReadingProgressPill(
     progress: Float?,
     modifier: Modifier = Modifier,
 ) {
-    if (progress == null || progress <= 0f) return
-    val clampedProgress = progress.coerceIn(0f, 1f)
+    if (!shouldShowReadingProgress(progress)) return
     Box(
         modifier = modifier
-            .fillMaxWidth()
-            .height(2.dp)
-            .background(Color(0x14FFFFFF)),
+            .clip(ProgressPillShape)
+            .background(Color(0xFF121316))
+            .border(1.dp, Color(0x1FFFFFFF), ProgressPillShape)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(clampedProgress)
-                .background(Color(0xFFA9BFA9)),
+        LedgerProgressRow(
+            fraction = progress!!,
+            cellSize = 5.dp,
+            cellSpacing = 2.dp,
+            unreadColor = Color(0x12FFFFFF),
         )
     }
 }
@@ -183,20 +187,30 @@ fun MangaCompactGridItem(
             badgesEnd = coverBadgeEnd,
             content = {
                 if (title != null) {
-                    CompactPedestalShelf(
-                        title = title,
-                        readProgress = readProgress,
-                        onClickContinueReading = onClickContinueReading,
-                    )
-                } else {
-                    if (readProgress != null && readProgress > 0f) {
-                        ReadingProgressBar(
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.BottomCenter),
+                    ) {
+                        ReadingProgressPill(
                             progress = readProgress,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .clip(PedestalBottomCornerShape),
+                            modifier = Modifier.padding(
+                                start = ContinueReadingButtonGridPadding,
+                                bottom = ContinueReadingButtonGridPadding,
+                            ),
+                        )
+                        CompactPedestalShelf(
+                            title = title,
+                            onClickContinueReading = onClickContinueReading,
                         )
                     }
+                } else {
+                    ReadingProgressPill(
+                        progress = readProgress,
+                        modifier = Modifier
+                            .padding(ContinueReadingButtonGridPadding)
+                            .align(Alignment.BottomStart),
+                    )
                     if (onClickContinueReading != null) {
                         ContinueReadingButton(
                             size = ContinueReadingButtonSizeLarge,
@@ -217,19 +231,16 @@ fun MangaCompactGridItem(
  * Bottom solid matte pedestal shelf for [MangaCompactGridItem]
  */
 @Composable
-private fun BoxScope.CompactPedestalShelf(
+private fun CompactPedestalShelf(
     title: String,
-    readProgress: Float?,
     onClickContinueReading: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .align(Alignment.BottomCenter)
             .clip(PedestalBottomCornerShape)
             .background(Color(0xFF121316)),
     ) {
-        ReadingProgressBar(progress = readProgress)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -300,6 +311,12 @@ fun MangaComfortableGridItem(
                 badgesStart = coverBadgeStart,
                 badgesEnd = coverBadgeEnd,
                 content = {
+                    ReadingProgressPill(
+                        progress = readProgress,
+                        modifier = Modifier
+                            .padding(ContinueReadingButtonGridPadding)
+                            .align(Alignment.BottomStart),
+                    )
                     if (onClickContinueReading != null) {
                         ContinueReadingButton(
                             size = ContinueReadingButtonSizeLarge,
@@ -317,7 +334,6 @@ fun MangaComfortableGridItem(
                     .fillMaxWidth()
                     .background(cardColor),
             ) {
-                ReadingProgressBar(progress = readProgress)
                 GridItemTitle(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     title = title,
