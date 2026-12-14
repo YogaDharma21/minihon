@@ -125,6 +125,90 @@ sealed interface ReaderChapterListItem {
     ) : ReaderChapterListItem
 }
 
+internal sealed interface ReaderChapterDisplayEntry {
+    val key: Any
+
+    data class Single(
+        val group: ReaderChapterGroup,
+    ) : ReaderChapterDisplayEntry {
+        override val key: Any
+            get() = group.id
+    }
+
+    data class SplitGroup(
+        val header: ReaderChapterListItem.Header,
+        val items: List<ReaderChapterGroup>,
+    ) : ReaderChapterDisplayEntry {
+        override val key: Any
+            get() = items.firstOrNull()?.id?.let { "${header.id}-$it" } ?: header.id
+    }
+}
+
+internal fun buildReaderChapterDisplayEntries(
+    items: List<ReaderChapterListItem>,
+): List<ReaderChapterDisplayEntry> {
+    if (items.isEmpty()) return emptyList()
+
+    val entries = ArrayList<ReaderChapterDisplayEntry>(items.size)
+    var index = 0
+    while (index < items.size) {
+        when (val current = items[index]) {
+            is ReaderChapterListItem.Header -> {
+                val groupItems = mutableListOf<ReaderChapterGroup>()
+                var cursor = index + 1
+                while (cursor < items.size) {
+                    val candidate = items[cursor]
+                    if (
+                        candidate is ReaderChapterListItem.Chapter &&
+                        candidate.group.primary.chapter.chapterNumber > 0.0 &&
+                        kotlin.math.floor(candidate.group.primary.chapter.chapterNumber) == current.baseNumber
+                    ) {
+                        groupItems.add(candidate.group)
+                        cursor++
+                    } else {
+                        break
+                    }
+                }
+                if (groupItems.isNotEmpty()) {
+                    entries.add(
+                        ReaderChapterDisplayEntry.SplitGroup(
+                            header = current,
+                            items = groupItems,
+                        ),
+                    )
+                }
+                index = cursor
+            }
+            is ReaderChapterListItem.Chapter -> {
+                entries.add(ReaderChapterDisplayEntry.Single(current.group))
+                index++
+            }
+        }
+    }
+    return entries
+}
+
+private fun ReaderChapterGroup.containsChapter(chapterId: Long): Boolean {
+    return primary.chapter.id == chapterId || versions.any { it.chapter.id == chapterId }
+}
+
+internal fun findReaderChapterDisplayIndex(
+    entries: List<ReaderChapterDisplayEntry>,
+    currentChapterId: Long?,
+): Int {
+    if (currentChapterId == null) return 0
+    return entries.indexOfFirst { entry ->
+        when (entry) {
+            is ReaderChapterDisplayEntry.Single -> entry.group.containsChapter(currentChapterId)
+            is ReaderChapterDisplayEntry.SplitGroup -> entry.items.any { it.containsChapter(currentChapterId) }
+        }
+    }.coerceAtLeast(0)
+}
+
+internal fun countBookmarkedReaderChapters(chapters: List<ReaderChapter>): Int {
+    return chapters.count { it.chapter.bookmark }
+}
+
 internal fun insertReaderEncapsulatedGroupHeaders(groups: List<ReaderChapterGroup>): List<ReaderChapterListItem> {
     if (groups.isEmpty()) return emptyList()
 
@@ -1181,11 +1265,17 @@ internal fun groupReaderChapters(chapters: List<ReaderChapter>): List<ReaderChap
 internal fun filterReaderChapters(
     chapters: List<ReaderChapter>,
     query: String,
+    bookmarkedOnly: Boolean = false,
 ): List<ReaderChapter> {
-    if (query.isBlank()) return chapters
-    return chapters.filter {
-        it.chapter.name.contains(query, ignoreCase = true) ||
-            it.chapter.scanlator?.contains(query, ignoreCase = true) == true
+    val hasQuery = query.isNotBlank()
+    if (!hasQuery && !bookmarkedOnly) return chapters
+    return chapters.filter { readerChapter ->
+        (!bookmarkedOnly || readerChapter.chapter.bookmark) &&
+            (
+                !hasQuery ||
+                    readerChapter.chapter.name.contains(query, ignoreCase = true) ||
+                    readerChapter.chapter.scanlator?.contains(query, ignoreCase = true) == true
+                )
     }
 }
 

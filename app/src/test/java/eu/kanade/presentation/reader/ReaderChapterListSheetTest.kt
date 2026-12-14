@@ -14,12 +14,14 @@ class ReaderChapterListSheetTest {
         name: String = "Chapter $chapterNumber",
         scanlator: String? = "Scanlator $id",
         read: Boolean = false,
+        bookmark: Boolean = false,
         lastPageRead: Int = 0,
     ): Chapter {
         return Chapter.create().copy(
             id = id,
             mangaId = 1L,
             read = read,
+            bookmark = bookmark,
             lastPageRead = lastPageRead,
             name = name,
             chapterNumber = chapterNumber,
@@ -33,6 +35,7 @@ class ReaderChapterListSheetTest {
         name: String = "Chapter $chapterNumber",
         scanlator: String? = "Scanlator $id",
         read: Boolean = false,
+        bookmark: Boolean = false,
         lastPageRead: Int = 0,
     ): ReaderChapter {
         return ReaderChapter(
@@ -42,6 +45,7 @@ class ReaderChapterListSheetTest {
                 name = name,
                 scanlator = scanlator,
                 read = read,
+                bookmark = bookmark,
                 lastPageRead = lastPageRead,
             ),
         )
@@ -422,5 +426,123 @@ class ReaderChapterListSheetTest {
         )
 
         filterReaderChapters(chapters, "nonexistent") shouldBe emptyList()
+    }
+
+    @Test
+    fun `filterReaderChapters with bookmarkedOnly filters to bookmarked chapters`() {
+        val ch1 = createReaderChapter(id = 1L, chapterNumber = 1.0, name = "Chapter 1", bookmark = false)
+        val ch2 = createReaderChapter(id = 2L, chapterNumber = 2.0, name = "Chapter 2", bookmark = true)
+        val ch3 = createReaderChapter(id = 3L, chapterNumber = 3.0, name = "Chapter 3", bookmark = true)
+
+        filterReaderChapters(listOf(ch1, ch2, ch3), query = "", bookmarkedOnly = true) shouldBe listOf(ch2, ch3)
+    }
+
+    @Test
+    fun `filterReaderChapters with bookmarkedOnly and query applies both filters`() {
+        val ch1 = createReaderChapter(
+            id = 1L,
+            chapterNumber = 1.0,
+            name = "Awakening",
+            scanlator = "Alpha",
+            bookmark = true,
+        )
+        val ch2 = createReaderChapter(
+            id = 2L,
+            chapterNumber = 2.0,
+            name = "Prologue",
+            scanlator = "Beta",
+            bookmark = true,
+        )
+        val ch3 = createReaderChapter(
+            id = 3L,
+            chapterNumber = 3.0,
+            name = "Awakening 2",
+            scanlator = "Gamma",
+            bookmark = false,
+        )
+
+        filterReaderChapters(listOf(ch1, ch2, ch3), query = "awak", bookmarkedOnly = true) shouldBe listOf(ch1)
+    }
+
+    @Test
+    fun `filterReaderChapters with bookmarkedOnly keeps bookmarked non-primary duplicate version`() {
+        val primaryUnread = createReaderChapter(id = 101L, chapterNumber = 10.0, read = true, bookmark = false)
+        val versionBookmarked = createReaderChapter(id = 102L, chapterNumber = 10.0, read = false, bookmark = true)
+        val ch9 = createReaderChapter(id = 103L, chapterNumber = 9.0, bookmark = false)
+
+        val filtered = filterReaderChapters(
+            listOf(primaryUnread, versionBookmarked, ch9),
+            query = "",
+            bookmarkedOnly = true,
+        )
+
+        filtered shouldBe listOf(versionBookmarked)
+        val grouped = groupReaderChapters(filtered)
+        grouped.size shouldBe 1
+        grouped[0].primary.chapter.id shouldBe 102L
+    }
+
+    @Test
+    fun `countBookmarkedReaderChapters counts all bookmarked chapters`() {
+        val chapters = listOf(
+            createReaderChapter(id = 1L, chapterNumber = 1.0, bookmark = true),
+            createReaderChapter(id = 2L, chapterNumber = 2.0, bookmark = false),
+            createReaderChapter(id = 3L, chapterNumber = 2.0, bookmark = true),
+        )
+
+        countBookmarkedReaderChapters(chapters) shouldBe 2
+    }
+
+    // 7. buildReaderChapterDisplayEntries and findReaderChapterDisplayIndex
+
+    @Test
+    fun `buildReaderChapterDisplayEntries returns empty list for empty input`() {
+        buildReaderChapterDisplayEntries(emptyList()) shouldBe emptyList()
+    }
+
+    @Test
+    fun `buildReaderChapterDisplayEntries encapsulates split clusters into SplitGroup and keeps others Single`() {
+        val groups = listOf(
+            ReaderChapterGroup(primary = createReaderChapter(id = 1L, chapterNumber = 11.0)),
+            ReaderChapterGroup(primary = createReaderChapter(id = 2L, chapterNumber = 10.0)),
+            ReaderChapterGroup(primary = createReaderChapter(id = 3L, chapterNumber = 10.2)),
+            ReaderChapterGroup(primary = createReaderChapter(id = 4L, chapterNumber = 10.1)),
+            ReaderChapterGroup(primary = createReaderChapter(id = 5L, chapterNumber = 9.0)),
+        )
+        val listItems = insertReaderEncapsulatedGroupHeaders(groups)
+
+        val entries = buildReaderChapterDisplayEntries(listItems)
+
+        entries.size shouldBe 3
+        val first = entries[0] as ReaderChapterDisplayEntry.Single
+        first.group.primary.chapter.id shouldBe 1L
+
+        val split = entries[1] as ReaderChapterDisplayEntry.SplitGroup
+        split.header.id shouldBe "reader-group-10"
+        split.items.map { it.primary.chapter.id } shouldBe listOf(2L, 3L, 4L)
+
+        val last = entries[2] as ReaderChapterDisplayEntry.Single
+        last.group.primary.chapter.id shouldBe 5L
+    }
+
+    @Test
+    fun `findReaderChapterDisplayIndex locates Single, version, SplitGroup, and defaults to 0`() {
+        val singlePrimary = createReaderChapter(id = 1L, chapterNumber = 11.0)
+        val singleVersionPrimary = createReaderChapter(id = 2L, chapterNumber = 9.0, read = true)
+        val singleVersionAlt = createReaderChapter(id = 3L, chapterNumber = 9.0, read = false)
+        val splitParent = createReaderChapter(id = 4L, chapterNumber = 10.0)
+        val splitPart = createReaderChapter(id = 5L, chapterNumber = 10.1)
+
+        val groups = groupReaderChapters(
+            listOf(singlePrimary, splitPart, splitParent, singleVersionPrimary, singleVersionAlt),
+        )
+        val entries = buildReaderChapterDisplayEntries(insertReaderEncapsulatedGroupHeaders(groups))
+
+        entries.size shouldBe 3
+        findReaderChapterDisplayIndex(entries, currentChapterId = 1L) shouldBe 0
+        findReaderChapterDisplayIndex(entries, currentChapterId = 5L) shouldBe 1
+        findReaderChapterDisplayIndex(entries, currentChapterId = 3L) shouldBe 2
+        findReaderChapterDisplayIndex(entries, currentChapterId = 999L) shouldBe 0
+        findReaderChapterDisplayIndex(entries, currentChapterId = null) shouldBe 0
     }
 }
