@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +78,15 @@ import tachiyomi.domain.source.model.Source as DomainSource
 private val SheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 private val ActiveFilterTriggerFillColor = Color(0xFFF2F1EC)
 private val ActiveFilterTriggerIconColor = Color(0xFF0A0A0B)
+
+internal val SourceDrawerGridContentPadding = PaddingValues(
+    start = 16.dp,
+    top = 14.dp,
+    end = 16.dp,
+    bottom = 24.dp,
+)
+internal val SourceDrawerGridSpacing = 10.dp
+internal val SourceDrawerGridAdaptiveMinSize = 128.dp
 
 data class SourceSheetOverflowOptions(
     val showWebView: Boolean = false,

@@ -1,10 +1,18 @@
 package eu.kanade.presentation.browse
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.components.SourceDrawerGridAdaptiveMinSize
+import eu.kanade.presentation.browse.components.SourceDrawerGridContentPadding
+import eu.kanade.presentation.browse.components.SourceDrawerGridSpacing
 import eu.kanade.presentation.browse.components.SourceFilterDraftState
 import eu.kanade.presentation.browse.components.formatBrowseSheetStatus
 import eu.kanade.presentation.browse.components.hasActiveSourceFilters
+import eu.kanade.presentation.browse.components.resolveBrowseSourceGridStyle
 import eu.kanade.presentation.browse.components.resolveClearSearchListing
 import eu.kanade.presentation.browse.components.snapshotFilterStates
+import eu.kanade.presentation.library.components.CommonMangaItemDefaults
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
@@ -212,5 +220,32 @@ class BrowseSourceSheetHelpersTest {
         restoredState.showFilters shouldBe false
         (filters[2] as TestCheckBox).state shouldBe true
         (filters[4] as TestText).state shouldBe "Kubo"
+    }
+
+    @Test
+    fun `resolveBrowseSourceGridStyle keeps full-screen defaults and applies Bento drawer spacing`() {
+        val fullScreenStyle = resolveBrowseSourceGridStyle(
+            contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+            useBentoCard = false,
+        )
+        fullScreenStyle.contentPadding.calculateLeftPadding(LayoutDirection.Ltr) shouldBe 8.dp
+        fullScreenStyle.contentPadding.calculateTopPadding() shouldBe 20.dp
+        fullScreenStyle.contentPadding.calculateRightPadding(LayoutDirection.Ltr) shouldBe 8.dp
+        fullScreenStyle.contentPadding.calculateBottomPadding() shouldBe 24.dp
+        fullScreenStyle.horizontalSpacing shouldBe CommonMangaItemDefaults.GridHorizontalSpacer
+        fullScreenStyle.verticalSpacing shouldBe CommonMangaItemDefaults.GridVerticalSpacer
+
+        val drawerStyle = resolveBrowseSourceGridStyle(
+            contentPadding = SourceDrawerGridContentPadding,
+            useBentoCard = true,
+            itemSpacing = SourceDrawerGridSpacing,
+        )
+        drawerStyle.contentPadding.calculateLeftPadding(LayoutDirection.Ltr) shouldBe 16.dp
+        drawerStyle.contentPadding.calculateTopPadding() shouldBe 14.dp
+        drawerStyle.contentPadding.calculateRightPadding(LayoutDirection.Ltr) shouldBe 16.dp
+        drawerStyle.contentPadding.calculateBottomPadding() shouldBe 24.dp
+        drawerStyle.horizontalSpacing shouldBe 10.dp
+        drawerStyle.verticalSpacing shouldBe 10.dp
+        SourceDrawerGridAdaptiveMinSize shouldBe 128.dp
     }
 }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -286,17 +285,12 @@ fun BrowseSourceSheet(
                                 BrowseSourceComfortableGrid(
                                     mangaList = mangaList,
                                     columns = columns,
-                                    contentPadding = PaddingValues(
-                                        start = 8.dp,
-                                        top = 6.dp,
-                                        end = 8.dp,
-                                        bottom = 24.dp,
-                                    ),
+                                    contentPadding = SourceDrawerGridContentPadding,
                                     onMangaClick = onMangaClick,
                                     onMangaLongClick = onMangaLongClick,
                                     modifier = cascadeScrollModifier.fillMaxSize(),
-                                    cardColor = BentoCardDefaults.IconWellColor,
-                                    cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                                    useBentoCard = true,
+                                    itemSpacing = SourceDrawerGridSpacing,
                                 )
                             }
                         }
