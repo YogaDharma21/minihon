@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -56,6 +57,7 @@ import eu.kanade.presentation.util.ProvideCascadeScrollDirection
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
+import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import kotlinx.coroutines.flow.StateFlow
@@ -81,7 +83,7 @@ fun BrowseSourceSheet(
     source: Source?,
     listing: Listing,
     toolbarQuery: String?,
-    filters: List<Filter<*>>,
+    filters: FilterList,
     mangaList: LazyPagingItems<StateFlow<Manga>>?,
     columns: GridCells,
     snackbarHostState: SnackbarHostState,
@@ -90,7 +92,9 @@ fun BrowseSourceSheet(
     onSearch: (String) -> Unit,
     onClearSearch: () -> Unit,
     onSelectListing: (Listing) -> Unit,
-    onOpenFilter: () -> Unit,
+    onUpdateFilters: (FilterList) -> Unit,
+    onResetFilters: () -> Unit,
+    onApplyFilters: (FilterList) -> Unit,
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
     onWebViewClick: () -> Unit,
@@ -103,6 +107,16 @@ fun BrowseSourceSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
 ) {
     val context = LocalContext.current
+    val filterDraftState = rememberSourceFilterDraftState(
+        sourceId = source?.id,
+        filters = filters,
+    )
+    val exitFilterMode = {
+        filterDraftState.cancel(filters, onUpdateFilters)
+    }
+    val dismissSheet = {
+        filterDraftState.dismiss(filters, onUpdateFilters, onDismissRequest)
+    }
     val errorState = mangaList?.loadState?.refresh.takeIf { it is LoadState.Error }
         ?: mangaList?.loadState?.append.takeIf { it is LoadState.Error }
 
@@ -121,10 +135,15 @@ fun BrowseSourceSheet(
     }
 
     SourceDrawerShell(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dismissSheet,
         modifier = modifier,
         sheetState = sheetState,
+        shouldDismissOnBackPress = !filterDraftState.showFilters,
     ) {
+        BackHandler(enabled = filterDraftState.showFilters) {
+            exitFilterMode()
+        }
+
         Column(modifier = Modifier.fillMaxSize()) {
             BrowseSourceSheetHeader(
                 source = source,
@@ -134,132 +153,152 @@ fun BrowseSourceSheet(
                 onSettingsClick = onSettingsClick,
                 onLocalSourceHelpClick = onLocalSourceHelpClick,
                 onHelpClick = onHelpClick,
-                onDismissRequest = onDismissRequest,
+                onDismissRequest = dismissSheet,
             )
 
-            if (source != null && source !is StubSource) {
+            if (filterDraftState.showFilters && source != null && source !is StubSource) {
                 Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
 
-                BrowseSourceSearchPill(
-                    sourceId = source.id,
-                    toolbarQuery = toolbarQuery,
-                    hasFilters = filters.isNotEmpty(),
-                    hasActiveFilters = hasActiveFilters,
-                    onSearchQueryChange = onSearchQueryChange,
-                    onSearch = onSearch,
-                    onClearSearch = onClearSearch,
-                    onOpenFilter = onOpenFilter,
+                SourceFilterListContent(
+                    filters = filters,
+                    onReset = onResetFilters,
+                    onCancel = exitFilterMode,
+                    onFilter = {
+                        filterDraftState.apply(filters, onApplyFilters)
+                    },
+                    onUpdate = onUpdateFilters,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .weight(1f),
                 )
+            } else {
+                if (source != null && source !is StubSource) {
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                if (source.supportsLatest) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    BrowseSourceSegmentedToggle(
-                        listing = listing,
-                        onSelectListing = onSelectListing,
+                    BrowseSourceSearchPill(
+                        sourceId = source.id,
+                        toolbarQuery = toolbarQuery,
+                        hasFilters = filters.isNotEmpty(),
+                        hasActiveFilters = hasActiveFilters,
+                        onSearchQueryChange = onSearchQueryChange,
+                        onSearch = onSearch,
+                        onClearSearch = onClearSearch,
+                        onOpenFilter = {
+                            filterDraftState.open(filters)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                     )
-                }
-            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                when {
-                    source == null -> {
-                        LoadingScreen(modifier = Modifier.fillMaxSize())
-                    }
-                    source is StubSource -> {
-                        BrowseSourceEmptyState(
-                            message = stringResource(MR.strings.source_not_installed, source.toString()),
-                            actions = emptyList(),
-                            modifier = Modifier.fillMaxSize(),
+                    if (source.supportsLatest) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        BrowseSourceSegmentedToggle(
+                            listing = listing,
+                            onSelectListing = onSelectListing,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
                         )
                     }
-                    mangaList == null ||
-                        (mangaList.itemCount == 0 && mangaList.loadState.refresh is LoadState.Loading) -> {
-                        LoadingScreen(modifier = Modifier.fillMaxSize())
-                    }
-                    mangaList.itemCount == 0 -> {
-                        val emptyMessage = (errorState as? LoadState.Error)
-                            ?.let { with(context) { it.error.formattedMessage } }
-                            ?: stringResource(MR.strings.no_results_found)
+                }
 
-                        val actions = if (source is LocalSource) {
-                            listOf(
-                                SheetEmptyAction(
-                                    label = stringResource(MR.strings.local_source_help_guide),
-                                    icon = MaterialSymbols.AutoMirroredRounded.Help,
-                                    onClick = onLocalSourceHelpClick,
-                                ),
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                ) {
+                    when {
+                        source == null -> {
+                            LoadingScreen(modifier = Modifier.fillMaxSize())
+                        }
+                        source is StubSource -> {
+                            BrowseSourceEmptyState(
+                                message = stringResource(MR.strings.source_not_installed, source.toString()),
+                                actions = emptyList(),
+                                modifier = Modifier.fillMaxSize(),
                             )
-                        } else {
-                            buildList {
-                                add(
+                        }
+                        mangaList == null ||
+                            (mangaList.itemCount == 0 && mangaList.loadState.refresh is LoadState.Loading) -> {
+                            LoadingScreen(modifier = Modifier.fillMaxSize())
+                        }
+                        mangaList.itemCount == 0 -> {
+                            val emptyMessage = (errorState as? LoadState.Error)
+                                ?.let { with(context) { it.error.formattedMessage } }
+                                ?: stringResource(MR.strings.no_results_found)
+
+                            val actions = if (source is LocalSource) {
+                                listOf(
                                     SheetEmptyAction(
-                                        label = stringResource(MR.strings.action_retry),
-                                        icon = MaterialSymbols.Rounded.Refresh,
-                                        isPrimary = true,
-                                        onClick = {
-                                            if (errorState != null) {
-                                                mangaList.retry()
-                                            } else {
-                                                mangaList.refresh()
-                                            }
-                                        },
+                                        label = stringResource(MR.strings.local_source_help_guide),
+                                        icon = MaterialSymbols.AutoMirroredRounded.Help,
+                                        onClick = onLocalSourceHelpClick,
                                     ),
                                 )
-                                if (source is HttpSource) {
+                            } else {
+                                buildList {
                                     add(
                                         SheetEmptyAction(
-                                            label = stringResource(MR.strings.action_open_in_web_view),
-                                            icon = MaterialSymbols.Rounded.Public,
-                                            onClick = onWebViewClick,
+                                            label = stringResource(MR.strings.action_retry),
+                                            icon = MaterialSymbols.Rounded.Refresh,
+                                            isPrimary = true,
+                                            onClick = {
+                                                if (errorState != null) {
+                                                    mangaList.retry()
+                                                } else {
+                                                    mangaList.refresh()
+                                                }
+                                            },
+                                        ),
+                                    )
+                                    if (source is HttpSource) {
+                                        add(
+                                            SheetEmptyAction(
+                                                label = stringResource(MR.strings.action_open_in_web_view),
+                                                icon = MaterialSymbols.Rounded.Public,
+                                                onClick = onWebViewClick,
+                                            ),
+                                        )
+                                    }
+                                    add(
+                                        SheetEmptyAction(
+                                            label = stringResource(MR.strings.label_help),
+                                            icon = MaterialSymbols.AutoMirroredRounded.Help,
+                                            onClick = onHelpClick,
                                         ),
                                     )
                                 }
-                                add(
-                                    SheetEmptyAction(
-                                        label = stringResource(MR.strings.label_help),
-                                        icon = MaterialSymbols.AutoMirroredRounded.Help,
-                                        onClick = onHelpClick,
+                            }
+
+                            BrowseSourceEmptyState(
+                                message = emptyMessage,
+                                actions = actions,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        else -> {
+                            ProvideCascadeScrollDirection { cascadeScrollModifier ->
+                                BrowseSourceComfortableGrid(
+                                    mangaList = mangaList,
+                                    columns = columns,
+                                    contentPadding = PaddingValues(
+                                        start = 8.dp,
+                                        top = 6.dp,
+                                        end = 8.dp,
+                                        bottom = 24.dp,
                                     ),
+                                    onMangaClick = onMangaClick,
+                                    onMangaLongClick = onMangaLongClick,
+                                    modifier = cascadeScrollModifier.fillMaxSize(),
+                                    cardColor = BentoCardDefaults.IconWellColor,
+                                    cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                                 )
                             }
-                        }
-
-                        BrowseSourceEmptyState(
-                            message = emptyMessage,
-                            actions = actions,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    else -> {
-                        ProvideCascadeScrollDirection { cascadeScrollModifier ->
-                            BrowseSourceComfortableGrid(
-                                mangaList = mangaList,
-                                columns = columns,
-                                contentPadding = PaddingValues(
-                                    start = 8.dp,
-                                    top = 6.dp,
-                                    end = 8.dp,
-                                    bottom = 24.dp,
-                                ),
-                                onMangaClick = onMangaClick,
-                                onMangaLongClick = onMangaLongClick,
-                                modifier = cascadeScrollModifier.fillMaxSize(),
-                                cardColor = BentoCardDefaults.IconWellColor,
-                                cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                            )
                         }
                     }
                 }

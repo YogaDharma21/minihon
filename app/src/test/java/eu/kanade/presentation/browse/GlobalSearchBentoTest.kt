@@ -15,6 +15,7 @@ import eu.kanade.presentation.browse.components.resolveSheetCountText
 import eu.kanade.presentation.browse.components.resolveSourceHeaderActions
 import eu.kanade.presentation.browse.components.resolveSourceSheetOverflowOptions
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
@@ -30,7 +31,6 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.mockk

@@ -2,8 +2,10 @@ package eu.kanade.tachiyomi.ui.browse.source.browse
 
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.components.SourceFilterDraftState
 import eu.kanade.presentation.browse.components.hasActiveSourceFilters
 import eu.kanade.presentation.browse.components.resolveClearSearchListing
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -179,5 +181,62 @@ class BrowseSourceViewModelTest {
 
         vm.setDialog(null)
         vm.state.value.dialog shouldBe null
+    }
+
+    @Test
+    fun `inline filter reset followed by cancel restores baseline without mutating active search listing`() =
+        runBlocking<Unit> {
+            val vm = createViewModel(GetRemoteManga.QUERY_POPULAR)
+            withTimeout(5_000) {
+                vm.state.first { it.source != null }
+            }
+            val defaults = fakeSource.getFilterList()
+
+            val appliedFilters = FilterList(TestCheckBox("Completed", true))
+            vm.setFilters(appliedFilters)
+            vm.search(query = "one piece", filters = vm.state.value.filters)
+            val baselineSnapshot = snapshotFilterStates(vm.state.value.filters)
+
+            val draftState = SourceFilterDraftState()
+            draftState.open(vm.state.value.filters)
+
+            vm.resetFilters()
+            draftState.showFilters shouldBe true
+            hasActiveSourceFilters(vm.state.value.filters, defaults) shouldBe false
+            val activeListingBeforeCancel = vm.state.value.listing.shouldBeInstanceOf<Listing.Search>()
+            activeListingBeforeCancel.query shouldBe "one piece"
+            hasActiveSourceFilters(activeListingBeforeCancel.filters, defaults) shouldBe true
+
+            draftState.cancel(vm.state.value.filters, vm::setFilters)
+
+            draftState.showFilters shouldBe false
+            snapshotFilterStates(vm.state.value.filters) shouldBe baselineSnapshot
+            val activeListingAfterCancel = vm.state.value.listing.shouldBeInstanceOf<Listing.Search>()
+            activeListingAfterCancel.query shouldBe "one piece"
+            hasActiveSourceFilters(activeListingAfterCancel.filters, defaults) shouldBe true
+        }
+
+    @Test
+    fun `inline filter reset followed by apply commits default filters to search listing`() = runBlocking<Unit> {
+        val vm = createViewModel(GetRemoteManga.QUERY_POPULAR)
+        withTimeout(5_000) {
+            vm.state.first { it.source != null }
+        }
+        val defaults = fakeSource.getFilterList()
+
+        vm.setFilters(FilterList(TestCheckBox("Completed", true)))
+        vm.search(filters = vm.state.value.filters)
+
+        val draftState = SourceFilterDraftState()
+        draftState.open(vm.state.value.filters)
+        vm.resetFilters()
+        draftState.apply(vm.state.value.filters) { applied ->
+            vm.search(filters = applied)
+        }
+
+        draftState.showFilters shouldBe false
+        hasActiveSourceFilters(vm.state.value.filters, defaults) shouldBe false
+        val listing = vm.state.value.listing.shouldBeInstanceOf<Listing.Search>()
+        hasActiveSourceFilters(listing.filters, defaults) shouldBe false
     }
 }

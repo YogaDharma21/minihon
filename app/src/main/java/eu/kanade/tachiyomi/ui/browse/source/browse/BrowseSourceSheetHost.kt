@@ -134,7 +134,12 @@ fun Screen.BrowseSourceSheetHost(
                     browseViewModel.resetFilters()
                     browseViewModel.setListing(listing)
                 },
-                onOpenFilter = browseViewModel::openFilterSheet,
+                onUpdateFilters = browseViewModel::setFilters,
+                onResetFilters = browseViewModel::resetFilters,
+                onApplyFilters = { appliedFilters ->
+                    hasAppliedFilters = hasActiveSourceFilters(appliedFilters, defaultFilters)
+                    browseViewModel.search(filters = appliedFilters)
+                },
                 onMangaClick = { navigator.push(MangaScreen(it.id, true)) },
                 onMangaLongClick = { manga ->
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -160,18 +165,6 @@ fun Screen.BrowseSourceSheetHost(
 
             val onDismissDialog = { browseViewModel.setDialog(null) }
             when (val dialog = state.dialog) {
-                is BrowseSourceViewModel.Dialog.Filter -> {
-                    SourceFilterDialog(
-                        onDismissRequest = onDismissDialog,
-                        filters = state.filters,
-                        onReset = browseViewModel::resetFilters,
-                        onFilter = {
-                            hasAppliedFilters = hasActiveSourceFilters(state.filters, defaultFilters)
-                            browseViewModel.search(filters = state.filters)
-                        },
-                        onUpdate = browseViewModel::setFilters,
-                    )
-                }
                 is BrowseSourceViewModel.Dialog.AddDuplicateManga -> {
                     DuplicateMangaDialog(
                         duplicates = dialog.duplicates,
@@ -210,7 +203,7 @@ fun Screen.BrowseSourceSheetHost(
                         },
                     )
                 }
-                null -> {}
+                is BrowseSourceViewModel.Dialog.Filter, null -> {}
             }
         }
     }

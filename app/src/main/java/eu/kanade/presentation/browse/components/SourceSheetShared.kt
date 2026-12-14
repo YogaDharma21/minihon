@@ -110,7 +110,10 @@ fun SourceDrawerShell(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
+    shouldDismissOnBackPress: Boolean = true,
+    properties: ModalBottomSheetProperties = ModalBottomSheetProperties(
+        shouldDismissOnBackPress = shouldDismissOnBackPress,
+    ),
     content: @Composable BoxScope.() -> Unit,
 ) {
     ModalBottomSheet(

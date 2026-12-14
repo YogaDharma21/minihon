@@ -1,8 +1,10 @@
 package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.browse.components.SourceFilterDraftState
 import eu.kanade.presentation.browse.components.formatBrowseSheetStatus
 import eu.kanade.presentation.browse.components.hasActiveSourceFilters
 import eu.kanade.presentation.browse.components.resolveClearSearchListing
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
@@ -131,5 +133,84 @@ class BrowseSourceSheetHelpersTest {
         val searchListing = resolved.shouldBeInstanceOf<Listing.Search>()
         searchListing.query shouldBe null
         hasActiveSourceFilters(searchListing.filters, defaults) shouldBe true
+    }
+
+    @Test
+    fun `SourceFilterDraftState cancel and dismiss roll back edited filters without applying`() {
+        val filters = buildSampleFilters(checked = true, text = "Oda", nestedChecked = false)
+        val draftState = SourceFilterDraftState()
+        var updatedFilters: FilterList? = null
+        var dismissed = false
+
+        draftState.open(filters)
+        draftState.showFilters shouldBe true
+
+        (filters[2] as TestCheckBox).state = false
+        (filters[4] as TestText).state = "Miura"
+        ((filters[7] as TestGroup).state[0] as TestGroup).let {
+            (it.state[0] as TestCheckBox).state = true
+        }
+
+        draftState.cancel(filters) { updatedFilters = it }
+
+        draftState.showFilters shouldBe false
+        updatedFilters shouldBe filters
+        (filters[2] as TestCheckBox).state shouldBe true
+        (filters[4] as TestText).state shouldBe "Oda"
+        (((filters[7] as TestGroup).state[0] as TestGroup).state[0] as TestCheckBox).state shouldBe false
+
+        draftState.open(filters)
+        (filters[2] as TestCheckBox).state = false
+        draftState.dismiss(
+            filters = filters,
+            onUpdateFilters = { updatedFilters = it },
+            onDismissRequest = { dismissed = true },
+        )
+
+        dismissed shouldBe true
+        draftState.showFilters shouldBe false
+        (filters[2] as TestCheckBox).state shouldBe true
+    }
+
+    @Test
+    fun `SourceFilterDraftState restores baseline after reset when canceled and commits on apply`() {
+        val activeFilters = buildSampleFilters(checked = true, selectIndex = 2, nestedChecked = true)
+        val draftState = SourceFilterDraftState()
+        var currentFilters = activeFilters
+        var appliedFilters: FilterList? = null
+
+        draftState.open(currentFilters)
+        // Simulate ViewModel resetFilters() replacing FilterList with fresh default instances.
+        currentFilters = buildSampleFilters()
+        hasActiveSourceFilters(currentFilters, buildSampleFilters()) shouldBe false
+
+        draftState.cancel(currentFilters) { currentFilters = it }
+
+        draftState.showFilters shouldBe false
+        snapshotFilterStates(currentFilters) shouldBe snapshotFilterStates(activeFilters)
+
+        draftState.open(currentFilters)
+        (currentFilters[2] as TestCheckBox).state = false
+        draftState.apply(currentFilters) { appliedFilters = it }
+
+        draftState.showFilters shouldBe false
+        appliedFilters shouldBe currentFilters
+        (appliedFilters!![2] as TestCheckBox).state shouldBe false
+    }
+
+    @Test
+    fun `SourceFilterDraftState syncBaselineIfNeeded captures baseline after state restoration`() {
+        val filters = buildSampleFilters(checked = true, text = "Kubo")
+        val restoredState = SourceFilterDraftState(initialShowFilters = true)
+
+        restoredState.syncBaselineIfNeeded(filters)
+        (filters[2] as TestCheckBox).state = false
+        (filters[4] as TestText).state = ""
+
+        restoredState.cancel(filters) {}
+
+        restoredState.showFilters shouldBe false
+        (filters[2] as TestCheckBox).state shouldBe true
+        (filters[4] as TestText).state shouldBe "Kubo"
     }
 }

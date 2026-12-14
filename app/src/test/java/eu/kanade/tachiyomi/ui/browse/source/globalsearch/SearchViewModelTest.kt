@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.source.globalsearch
 
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.components.restoreFilterStates
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.source.Source

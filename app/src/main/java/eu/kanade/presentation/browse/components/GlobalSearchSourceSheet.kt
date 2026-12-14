@@ -19,19 +19,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -42,8 +36,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.restoreFilterStates
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.manga.model.Manga
@@ -75,15 +67,6 @@ fun resolveSheetCountText(
     }
 }
 
-fun discardFilterDraft(
-    filters: FilterList,
-    baseline: List<Any?>,
-    onUpdate: (FilterList) -> Unit,
-) {
-    restoreFilterStates(filters, baseline)
-    onUpdate(filters)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSearchSourceSheet(
@@ -111,27 +94,15 @@ fun GlobalSearchSourceSheet(
     val filterFieldState = key(source.id) { rememberTextFieldState() }
     val filterQuery = filterFieldState.text.toString()
 
-    var showFilters by rememberSaveable(source.id) { mutableStateOf(false) }
-    var draftBaseline by remember(source.id) { mutableStateOf<List<Any?>>(emptyList()) }
-
-    LaunchedEffect(showFilters, source.id) {
-        if (showFilters && draftBaseline.isEmpty() && filters.isNotEmpty()) {
-            draftBaseline = snapshotFilterStates(filters)
-        }
-    }
-
+    val filterDraftState = rememberSourceFilterDraftState(
+        sourceId = source.id,
+        filters = filters,
+    )
     val exitFilterMode = {
-        discardFilterDraft(filters, draftBaseline, onUpdateFilters)
-        draftBaseline = emptyList()
-        showFilters = false
+        filterDraftState.cancel(filters, onUpdateFilters)
     }
     val dismissSheet = {
-        if (showFilters) {
-            discardFilterDraft(filters, draftBaseline, onUpdateFilters)
-            draftBaseline = emptyList()
-            showFilters = false
-        }
-        onDismissRequest()
+        filterDraftState.dismiss(filters, onUpdateFilters, onDismissRequest)
     }
 
     val filteredItems = when (result) {
@@ -150,9 +121,9 @@ fun GlobalSearchSourceSheet(
     SourceDrawerShell(
         onDismissRequest = dismissSheet,
         sheetState = sheetState,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !showFilters),
+        shouldDismissOnBackPress = !filterDraftState.showFilters,
     ) {
-        BackHandler(enabled = showFilters) {
+        BackHandler(enabled = filterDraftState.showFilters) {
             exitFilterMode()
         }
 
@@ -168,7 +139,7 @@ fun GlobalSearchSourceSheet(
                 onHelpClick = onHelpClick,
             )
 
-            if (showFilters) {
+            if (filterDraftState.showFilters) {
                 Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
 
@@ -177,9 +148,7 @@ fun GlobalSearchSourceSheet(
                     onReset = onResetFilters,
                     onCancel = exitFilterMode,
                     onFilter = {
-                        draftBaseline = emptyList()
-                        showFilters = false
-                        onApplyFilters(filters)
+                        filterDraftState.apply(filters, onApplyFilters)
                     },
                     onUpdate = onUpdateFilters,
                     modifier = Modifier
@@ -198,8 +167,7 @@ fun GlobalSearchSourceSheet(
                     showFilterButton = filters.isNotEmpty(),
                     hasActiveFilters = hasActiveFilters,
                     onOpenFilter = {
-                        draftBaseline = snapshotFilterStates(filters)
-                        showFilters = true
+                        filterDraftState.open(filters)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
