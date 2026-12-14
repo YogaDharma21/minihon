@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,9 +40,12 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,10 +67,22 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import eu.kanade.presentation.components.AdaptiveSheet
+import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
+import eu.kanade.presentation.manga.components.ChapterPreviewThumbnail
+import eu.kanade.presentation.manga.components.DotSeparatorText
+import eu.kanade.presentation.manga.components.ScanlatorSummaryPill
+import eu.kanade.presentation.manga.components.ScanlatorVersionPill
+import eu.kanade.presentation.manga.components.computeChapterPreviewProgress
+import eu.kanade.presentation.manga.components.formatChapterPageProgress
+import eu.kanade.presentation.manga.components.formatScanlatorSummaryPill
+import eu.kanade.presentation.manga.components.resolveChapterThumbnailDotState
+import eu.kanade.presentation.util.formatChapterNumber
+import eu.kanade.tachiyomi.data.coil.ChapterPreview
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -91,9 +107,13 @@ import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.ViewModule
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.StatusLineIndicator
+import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.surfaceInset
 
@@ -261,6 +281,8 @@ fun ReaderChapterListSheet(
     currentChapterId: Long?,
     pages: List<ReaderPage> = emptyList(),
     currentPageIndex: Int = 0,
+    manga: Manga? = null,
+    bookmarkRevision: Int = 0,
     onDismissRequest: () -> Unit,
     onChapterClicked: (ReaderChapter) -> Unit,
     onPageClicked: (Int) -> Unit = {},
@@ -268,12 +290,17 @@ fun ReaderChapterListSheet(
     onSelectChapterForPreview: ((ReaderChapter) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     var searchQuery by remember { mutableStateOf("") }
+    var bookmarkedOnly by remember { mutableStateOf(false) }
     var expandedGroupIds by remember { mutableStateOf(setOf<Long>()) }
 
-    val filteredChapters = remember(chapters, searchQuery) {
-        filterReaderChapters(chapters, searchQuery)
+    val bookmarkedCount = remember(chapters, bookmarkRevision) {
+        countBookmarkedReaderChapters(chapters)
+    }
+
+    val filteredChapters = remember(chapters, searchQuery, bookmarkedOnly, bookmarkRevision) {
+        filterReaderChapters(chapters, searchQuery, bookmarkedOnly)
     }
 
     val groupedChapters = remember(filteredChapters) {
@@ -284,23 +311,20 @@ fun ReaderChapterListSheet(
         insertReaderEncapsulatedGroupHeaders(groupedChapters)
     }
 
-    val bookmarkedChapters = remember(chapters) {
-        chapters.filter { it.chapter.bookmark }
+    val readerDisplayEntries = remember(readerChapterListItems) {
+        buildReaderChapterDisplayEntries(readerChapterListItems)
     }
 
-    val initialIndex = remember(readerChapterListItems, currentChapterId) {
-        readerChapterListItems.indexOfFirst { item ->
-            item is ReaderChapterListItem.Chapter && (
-                item.group.primary.chapter.id == currentChapterId ||
-                    item.group.versions.any { it.chapter.id == currentChapterId }
-                )
-        }.coerceAtLeast(0)
+    val initialIndex = remember(readerDisplayEntries, currentChapterId) {
+        findReaderChapterDisplayIndex(readerDisplayEntries, currentChapterId)
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     var previousSearchQuery by remember { mutableStateOf(searchQuery) }
-    LaunchedEffect(searchQuery) {
-        if (previousSearchQuery != searchQuery) {
+    var previousBookmarkedOnly by remember { mutableStateOf(bookmarkedOnly) }
+    LaunchedEffect(searchQuery, bookmarkedOnly) {
+        if (previousSearchQuery != searchQuery || previousBookmarkedOnly != bookmarkedOnly) {
             previousSearchQuery = searchQuery
+            previousBookmarkedOnly = bookmarkedOnly
             listState.scrollToItem(0)
         }
     }
@@ -378,35 +402,47 @@ fun ReaderChapterListSheet(
                                 contentDescription = "Pages",
                                 onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                             )
-
-                            // Tab 2: Bookmarks
-                            SegmentedTabButton(
-                                selected = pagerState.currentPage == 2,
-                                icon = MaterialSymbols.RoundedFilled.Bookmark,
-                                contentDescription = "Bookmarks",
-                                onClick = { scope.launch { pagerState.animateScrollToPage(2) } },
-                            )
                         }
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
 
                     val headerTitle = when (pagerState.currentPage) {
-                        0 -> stringResource(MR.strings.chapters)
-                        1 -> "${pages.size} pages"
-                        else -> "${bookmarkedChapters.size} bookmarks"
+                        0 -> if (bookmarkedOnly) {
+                            stringResource(MR.strings.action_filter_bookmarked)
+                        } else {
+                            stringResource(MR.strings.chapters)
+                        }
+                        else -> "${pages.size} pages"
                     }
-                    Text(
-                        text = headerTitle,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.5.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Row(
                         modifier = Modifier.weight(1f),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = headerTitle,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.5.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (pagerState.currentPage == 0) {
+                            Text(
+                                text = "${groupedChapters.size}",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
 
                     IconButton(
                         onClick = onDismissRequest,
@@ -432,56 +468,79 @@ fun ReaderChapterListSheet(
                     when (page) {
                         0 -> {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                ChapterSearchBar(
-                                    query = searchQuery,
-                                    onQueryChange = { searchQuery = it },
-                                    modifier = Modifier.padding(horizontal = 20.dp),
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ChapterSearchBar(
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    BookmarkFilterPill(
+                                        bookmarkedOnly = bookmarkedOnly,
+                                        bookmarkedCount = bookmarkedCount,
+                                        onClick = { bookmarkedOnly = !bookmarkedOnly },
+                                    )
+                                }
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Chapter List with sub-chapters and version grouping
-                                LazyColumn(
-                                    state = listState,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 420.dp),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
-                                    items(
-                                        items = readerChapterListItems,
-                                        key = { item ->
-                                            when (item) {
-                                                is ReaderChapterListItem.Header -> item.id
-                                                is ReaderChapterListItem.Chapter -> item.group.id
-                                            }
-                                        },
-                                    ) { item ->
-                                        when (item) {
-                                            is ReaderChapterListItem.Header -> {
-                                                ChapterGroupHeader(
-                                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)),
-                                                    title = item.label,
-                                                )
-                                            }
-                                            is ReaderChapterListItem.Chapter -> {
-                                                val group = item.group
-                                                val isGroupExpanded = group.id in expandedGroupIds
-                                                val isCurrent = group.primary.chapter.id == currentChapterId ||
-                                                    group.versions.any { it.chapter.id == currentChapterId }
-
-                                                Column(modifier = Modifier.fillMaxWidth()) {
-                                                    ChapterListItem(
-                                                        readerChapter = group.primary,
-                                                        isCurrent = isCurrent,
-                                                        isRead = group.isStoryRead,
-                                                        isSubChapter = group.isSubChapter,
-                                                        isFirstSubChapter = group.isFirstSubChapter,
-                                                        isLastSubChapter = group.isLastSubChapter,
-                                                        hasParentAbove = group.hasParentAbove,
-                                                        hasSubChaptersBelow = group.hasSubChaptersBelow,
-                                                        versionCount = group.versions.size,
+                                if (readerDisplayEntries.isEmpty()) {
+                                    val isBookmarkEmpty = bookmarkedOnly && searchQuery.isBlank()
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(240.dp),
+                                        verticalArrangement = Arrangement.Center,
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isBookmarkEmpty) {
+                                                MaterialSymbols.Rounded.Bookmark
+                                            } else {
+                                                MaterialSymbols.Rounded.Search
+                                            },
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                                            modifier = Modifier.size(40.dp),
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = if (isBookmarkEmpty) {
+                                                "No bookmarked chapters"
+                                            } else {
+                                                "No matching chapters"
+                                            },
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 420.dp),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        items(
+                                            items = readerDisplayEntries,
+                                            key = { it.key },
+                                        ) { entry ->
+                                            when (entry) {
+                                                is ReaderChapterDisplayEntry.Single -> {
+                                                    val group = entry.group
+                                                    val isGroupExpanded = group.id in expandedGroupIds
+                                                    ReaderChapterRow(
+                                                        manga = manga,
+                                                        group = group,
+                                                        currentChapterId = currentChapterId,
+                                                        bookmarkRevision = bookmarkRevision,
                                                         isExpanded = isGroupExpanded,
                                                         onToggleExpand = {
                                                             expandedGroupIds = if (isGroupExpanded) {
@@ -490,35 +549,49 @@ fun ReaderChapterListSheet(
                                                                 expandedGroupIds + group.id
                                                             }
                                                         },
-                                                        onClick = { onChapterClicked(group.primary) },
-                                                        onToggleBookmark = { onToggleBookmark(group.primary) },
+                                                        onChapterClicked = onChapterClicked,
+                                                        onToggleBookmark = onToggleBookmark,
                                                     )
-
-                                                    if (isGroupExpanded && group.versions.size > 1) {
-                                                        Surface(
-                                                            modifier = Modifier
-                                                                .fillMaxWidth()
-                                                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                                                            shape = RoundedCornerShape(10.dp),
-                                                            color = MaterialTheme.colorScheme.surfaceInset,
-                                                            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-                                                        ) {
-                                                            Column(modifier = Modifier.fillMaxWidth()) {
-                                                                group.versions.forEachIndexed { vIndex, version ->
-                                                                    val isLastVersion =
-                                                                        vIndex == group.versions.lastIndex
-                                                                    ChapterVersionRow(
-                                                                        version = version,
-                                                                        isCurrent =
-                                                                        version.chapter.id == currentChapterId,
-                                                                        isStoryRead = group.isStoryRead,
-                                                                        isLast = isLastVersion,
-                                                                        onClick = { onChapterClicked(version) },
-                                                                        onToggleBookmark = {
-                                                                            onToggleBookmark(version)
-                                                                        },
-                                                                    )
-                                                                }
+                                                }
+                                                is ReaderChapterDisplayEntry.SplitGroup -> {
+                                                    Surface(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .padding(vertical = 4.dp),
+                                                        shape = RoundedCornerShape(16.dp),
+                                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            MaterialTheme.colorScheme.borderHairline,
+                                                        ),
+                                                    ) {
+                                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                                            ChapterGroupHeader(
+                                                                title = entry.header.label,
+                                                                partCount = entry.header.partCount,
+                                                            )
+                                                            entry.items.forEach { childGroup ->
+                                                                HorizontalDivider(
+                                                                    thickness = 1.dp,
+                                                                    color = MaterialTheme.colorScheme.borderHairline,
+                                                                )
+                                                                val isGroupExpanded = childGroup.id in expandedGroupIds
+                                                                ReaderChapterRow(
+                                                                    manga = manga,
+                                                                    group = childGroup,
+                                                                    currentChapterId = currentChapterId,
+                                                                    bookmarkRevision = bookmarkRevision,
+                                                                    isExpanded = isGroupExpanded,
+                                                                    onToggleExpand = {
+                                                                        expandedGroupIds = if (isGroupExpanded) {
+                                                                            expandedGroupIds - childGroup.id
+                                                                        } else {
+                                                                            expandedGroupIds + childGroup.id
+                                                                        }
+                                                                    },
+                                                                    onChapterClicked = onChapterClicked,
+                                                                    onToggleBookmark = onToggleBookmark,
+                                                                )
                                                             }
                                                         }
                                                     }
@@ -679,53 +752,6 @@ fun ReaderChapterListSheet(
                                 }
                             }
                         }
-                        2 -> {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                // Bookmarked Chapters List
-                                if (bookmarkedChapters.isEmpty()) {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(200.dp),
-                                        verticalArrangement = Arrangement.Center,
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                    ) {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Bookmark,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                            modifier = Modifier.size(40.dp),
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = "No bookmarked chapters",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                } else {
-                                    LazyColumn(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(max = 420.dp),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        items(
-                                            items = bookmarkedChapters,
-                                            key = { it.chapter.id },
-                                        ) { readerChapter ->
-                                            ChapterListItem(
-                                                readerChapter = readerChapter,
-                                                isCurrent = readerChapter.chapter.id == currentChapterId,
-                                                onClick = { onChapterClicked(readerChapter) },
-                                                onToggleBookmark = { onToggleBookmark(readerChapter) },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -768,133 +794,280 @@ private fun SegmentedTabButton(
 }
 
 @Composable
-private fun ChapterListItem(
-    readerChapter: ReaderChapter,
-    isCurrent: Boolean,
+private fun BookmarkFilterPill(
+    bookmarkedOnly: Boolean,
+    bookmarkedCount: Int,
     onClick: () -> Unit,
-    onToggleBookmark: () -> Unit,
-    isRead: Boolean = readerChapter.chapter.read,
-    isSubChapter: Boolean = false,
-    isFirstSubChapter: Boolean = false,
-    isLastSubChapter: Boolean = true,
-    hasParentAbove: Boolean = false,
-    hasSubChaptersBelow: Boolean = false,
-    versionCount: Int = 1,
-    isExpanded: Boolean = false,
-    onToggleExpand: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
-    val chapter = readerChapter.chapter
-    var bookmarked by remember(chapter.bookmark) { mutableStateOf(chapter.bookmark) }
-
-    val containerColor = if (isCurrent) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+    val containerColor = if (bookmarkedOnly) {
+        MaterialTheme.colorScheme.primary
     } else {
-        Color.Transparent
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val contentColor = if (bookmarkedOnly) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val border = if (bookmarkedOnly) {
+        null
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
     }
 
-    val textColor = when {
-        isCurrent -> MaterialTheme.colorScheme.primary
-        isRead -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(containerColor)
-            .clickable(onClick = onClick)
-            .padding(start = if (isSubChapter) 28.dp else 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(SEARCH_BAR_HEIGHT),
+        shape = CircleShape,
+        color = containerColor,
+        border = border,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Icon(
+                imageVector = if (bookmarkedOnly) {
+                    MaterialSymbols.RoundedFilled.Bookmark
+                } else {
+                    MaterialSymbols.Rounded.Bookmark
+                },
+                contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                tint = contentColor,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "$bookmarkedCount",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = contentColor,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReaderChapterRow(
+    manga: Manga?,
+    group: ReaderChapterGroup,
+    currentChapterId: Long?,
+    bookmarkRevision: Int,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
+    onChapterClicked: (ReaderChapter) -> Unit,
+    onToggleBookmark: (ReaderChapter) -> Unit,
+) {
+    val readerChapter = group.primary
+    val chapter = readerChapter.chapter
+    val isCurrent = chapter.id == currentChapterId ||
+        group.versions.any { it.chapter.id == currentChapterId }
+    val isRead = group.isStoryRead
+    val isDimmed = shouldDimReaderVersion(isStoryRead = isRead, isCurrent = isCurrent)
+    val isBookmarked = remember(chapter.id, chapter.bookmark, bookmarkRevision) {
+        chapter.bookmark
+    }
+    val fallbackPreviewData = remember(
+        manga?.id,
+        manga?.source,
+        manga?.favorite,
+        manga?.thumbnailUrl,
+        manga?.coverLastModified,
+    ) {
+        manga?.asMangaCover()
+    }
+    val dotState = resolveChapterThumbnailDotState(
+        read = isRead,
+        lastPageRead = chapter.lastPageRead,
+    )
+    val progressFraction = computeChapterPreviewProgress(
+        read = isRead,
+        lastPageRead = chapter.lastPageRead,
+        totalPages = readerChapter.pages?.size ?: 0,
+    )
+    val progressLabel = formatChapterPageProgress(
+        read = isRead,
+        lastPageRead = chapter.lastPageRead,
+    )
+    val title = if (manga?.displayMode == Manga.CHAPTER_DISPLAY_NUMBER) {
+        stringResource(
+            MR.strings.display_mode_chapter,
+            formatChapterNumber(chapter.chapterNumber),
+        )
+    } else {
+        chapter.name
+    }
+    val dateText = relativeDateText(chapter.dateUpload)
+    val hasDate = dateText.isNotBlank()
+    val hasMultiVersions = group.versions.size > 1
+    val singleScanlator = chapter.scanlator?.takeIf { !hasMultiVersions && it.isNotBlank() }
+
+    val bodyMedium = MaterialTheme.typography.bodyMedium
+    val titleStyle = remember(bodyMedium) {
+        bodyMedium.copy(
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            fontFeatureSettings = "tnum",
+        )
+    }
+    val bodySmall = MaterialTheme.typography.bodySmall
+    val contentColor = LocalContentColor.current
+    val subtitleStyle = remember(bodySmall, contentColor, isDimmed) {
+        bodySmall
+            .merge(
+                color = contentColor.copy(
+                    alpha = if (isDimmed) DISABLED_ALPHA else SECONDARY_ALPHA,
+                ),
+            )
+            .copy(fontFeatureSettings = "tnum")
+    }
+
+    val rowShape = RoundedCornerShape(14.dp)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(rowShape)
+                .then(
+                    if (isCurrent) {
+                        Modifier
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                            .border(1.dp, MaterialTheme.colorScheme.borderHairline, rowShape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .clickable { onChapterClicked(readerChapter) }
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (isCurrent) {
-                StatusLineIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    width = 3.dp,
-                    height = 16.dp,
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-            } else if (isSubChapter) {
-                StatusLineIndicator(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = if (isRead) 0.38f else 0.7f,
-                    ),
-                    width = 3.dp,
-                    height = 12.dp,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
+            ChapterPreviewThumbnail(
+                previewData = manga?.let { ChapterPreview(manga = it, chapter = chapter) },
+                fallbackPreviewData = fallbackPreviewData,
+                read = isDimmed,
+                dotState = dotState,
+                progressFraction = progressFraction,
+            )
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = chapter.name,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = textColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                if (!chapter.scanlator.isNullOrBlank()) {
-                    Text(
-                        text = chapter.scanlator.orEmpty(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            if (versionCount > 1 && onToggleExpand != null) {
-                Surface(
-                    shape = RoundedCornerShape(9999.dp),
-                    color = MaterialTheme.colorScheme.surfaceInset,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .clickable(onClick = onToggleExpand),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "$versionCount versions",
-                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
+                    if (isBookmarked) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                             modifier = Modifier.size(14.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = title,
+                        style = titleStyle,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = contentColor.copy(
+                            alpha = if (isDimmed) DISABLED_ALPHA else 1f,
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (isCurrent) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.amber.copy(alpha = 0.14f),
+                        ) {
+                            Text(
+                                text = "READING",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.08.em,
+                                ),
+                                color = MaterialTheme.colorScheme.amber,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProvideTextStyle(value = subtitleStyle) {
+                        if (hasDate) {
+                            Text(
+                                text = dateText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (progressLabel != null || singleScanlator != null) {
+                                DotSeparatorText()
+                            }
+                        }
+                        if (progressLabel != null) {
+                            Text(
+                                text = progressLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = MaterialTheme.colorScheme.amber,
+                            )
+                            if (singleScanlator != null) {
+                                DotSeparatorText()
+                            }
+                        }
+                        if (singleScanlator != null) {
+                            Text(
+                                text = singleScanlator,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                        }
+                    }
+
+                    if (hasMultiVersions) {
+                        if (hasDate || progressLabel != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        val summaryText = formatScanlatorSummaryPill(
+                            primaryScanlator = chapter.scanlator ?: group.versions.firstOrNull()?.chapter?.scanlator,
+                            versionCount = group.versions.size,
+                            fallbackScanlator = stringResource(MR.strings.unknown),
+                        )
+                        ScanlatorSummaryPill(
+                            text = summaryText,
+                            isExpanded = isExpanded,
+                            read = isDimmed,
+                            onClick = onToggleExpand,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
                 }
             }
 
             IconButton(
-                onClick = {
-                    bookmarked = !bookmarked
-                    onToggleBookmark()
-                },
+                onClick = { onToggleBookmark(readerChapter) },
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    imageVector = if (bookmarked) {
+                    imageVector = if (isBookmarked) {
                         MaterialSymbols.RoundedFilled.Bookmark
                     } else {
                         MaterialSymbols.Rounded.Bookmark
                     },
-                    contentDescription = null,
-                    tint = if (bookmarked) {
+                    contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                    tint = if (isBookmarked) {
                         MaterialTheme.colorScheme.primary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
@@ -903,97 +1076,39 @@ private fun ChapterListItem(
                 )
             }
         }
-    }
-}
 
-@Composable
-private fun ChapterVersionRow(
-    version: ReaderChapter,
-    isCurrent: Boolean,
-    isStoryRead: Boolean,
-    isLast: Boolean,
-    onClick: () -> Unit,
-    onToggleBookmark: () -> Unit,
-) {
-    var bookmarked by remember(version.chapter.bookmark) { mutableStateOf(version.chapter.bookmark) }
-    val isDimmed = shouldDimReaderVersion(isStoryRead = isStoryRead, isCurrent = isCurrent)
-
-    val containerColor = if (isCurrent) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-    } else {
-        Color.Transparent
-    }
-
-    val titleColor = when {
-        isCurrent -> MaterialTheme.colorScheme.primary
-        isDimmed -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    val scanlatorColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-        alpha = if (isDimmed) 0.38f else 0.6f,
-    )
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(containerColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isCurrent) {
-            StatusLineIndicator(
-                color = MaterialTheme.colorScheme.primary,
-                width = 3.dp,
-                height = 16.dp,
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = version.chapter.name,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                ),
-                color = titleColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!version.chapter.scanlator.isNullOrBlank()) {
-                Text(
-                    text = version.chapter.scanlator.orEmpty(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scanlatorColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        if (isExpanded && group.versions.size > 1) {
+            val primaryVersionId = group.versions.firstOrNull()?.chapter?.id
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                group.versions.forEach { version ->
+                    val versionIsCurrent = version.chapter.id == currentChapterId
+                    val versionBookmarked = remember(
+                        version.chapter.id,
+                        version.chapter.bookmark,
+                        bookmarkRevision,
+                    ) {
+                        version.chapter.bookmark
+                    }
+                    ScanlatorVersionPill(
+                        scanlator = version.chapter.scanlator,
+                        dateUpload = version.chapter.dateUpload,
+                        bookmark = versionBookmarked,
+                        selected = versionIsCurrent,
+                        isStoryRead = shouldDimReaderVersion(
+                            isStoryRead = group.isStoryRead,
+                            isCurrent = versionIsCurrent,
+                        ),
+                        isPrimary = version.chapter.id == primaryVersionId,
+                        onClick = { onChapterClicked(version) },
+                    )
+                }
             }
-        }
-
-        IconButton(
-            onClick = {
-                bookmarked = !bookmarked
-                onToggleBookmark()
-            },
-            modifier = Modifier.size(28.dp),
-        ) {
-            Icon(
-                imageVector = if (bookmarked) {
-                    MaterialSymbols.RoundedFilled.Bookmark
-                } else {
-                    MaterialSymbols.Rounded.Bookmark
-                },
-                contentDescription = null,
-                tint = if (bookmarked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                },
-                modifier = Modifier.size(16.dp),
-            )
         }
     }
 }
@@ -1279,21 +1394,25 @@ internal fun filterReaderChapters(
     }
 }
 
+private val SEARCH_BAR_HEIGHT = 40.dp
+
 @Composable
 private fun ChapterSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0x09FFFFFF))
-            .border(1.dp, Color(0x12FFFFFF), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .height(SEARCH_BAR_HEIGHT),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceInset,
     ) {
         Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
