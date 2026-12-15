@@ -64,7 +64,6 @@ class GlobalSearchScreen(
                 onSelectLanguage = viewModel::selectLanguageFilter,
                 onToggleHideInLibrary = viewModel::toggleHideInLibrary,
                 onResetFilters = viewModel::resetFilters,
-                onSelectJumpItem = viewModel::selectFocusedSource,
                 onRetrySource = viewModel::retrySource,
                 onOpenSourceSheet = viewModel::openSourceSheet,
                 onCloseSourceSheet = viewModel::closeSourceSheet,

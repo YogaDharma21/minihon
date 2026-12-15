@@ -6,10 +6,8 @@ import eu.kanade.presentation.browse.components.buildLanguageFilterOptions
 import eu.kanade.presentation.browse.components.buildSearchCarouselPreview
 import eu.kanade.presentation.browse.components.discardFilterDraft
 import eu.kanade.presentation.browse.components.filterSourceSheetItems
-import eu.kanade.presentation.browse.components.formatJumpStripPill
 import eu.kanade.presentation.browse.components.formatSourceMonogram
 import eu.kanade.presentation.browse.components.partitionEmptySourcesForDisplay
-import eu.kanade.presentation.browse.components.resolveJumpPillClickTarget
 import eu.kanade.presentation.browse.components.resolveSheetCountText
 import eu.kanade.presentation.browse.components.resolveSourceHeaderActions
 import eu.kanade.presentation.browse.components.shouldShowViewAllAction
@@ -21,11 +19,8 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.JumpStripPill
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourcePillStatus
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.buildJumpStripPills
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.snapshotFilterStates
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -67,72 +62,6 @@ class GlobalSearchBentoTest {
     }
 
     @Test
-    fun `buildJumpStripPills omits All pill and marks active source pill selected`() {
-        val alpha = FakeSource(id = 1L, name = "Alpha", lang = "en")
-        val beta = FakeSource(id = 2L, name = "Beta", lang = "en")
-        val entries = linkedMapOf<Source, SearchItemResult>(
-            alpha to SearchItemResult.Success(listOf(createManga(1L, sourceId = 1L))),
-            beta to SearchItemResult.Loading,
-        )
-
-        buildJumpStripPills(emptyMap(), focusedSourceId = null) shouldBe emptyList()
-
-        buildJumpStripPills(entries, focusedSourceId = null) shouldContainExactly listOf(
-            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
-            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = false),
-        )
-
-        buildJumpStripPills(entries, focusedSourceId = beta.id) shouldContainExactly listOf(
-            JumpStripPill.SourcePill(alpha, SourcePillStatus.Success(1), selected = false),
-            JumpStripPill.SourcePill(beta, SourcePillStatus.Loading, selected = true),
-        )
-    }
-
-    @Test
-    fun `source jump pills format count, loading ellipsis, and crimson error indicator`() {
-        val source = FakeSource(id = 42L, name = "MangaDex", lang = "en")
-
-        val success = formatJumpStripPill(
-            JumpStripPill.SourcePill(
-                source = source,
-                status = SourcePillStatus.Success(count = 24),
-                selected = true,
-            ),
-        )
-        success.label shouldBe "MangaDex"
-        success.countLabel shouldBe "24"
-        success.isError shouldBe false
-        success.isLoading shouldBe false
-        success.selected shouldBe true
-        success.sourceId shouldBe 42L
-
-        val loading = formatJumpStripPill(
-            JumpStripPill.SourcePill(
-                source = source,
-                status = SourcePillStatus.Loading,
-                selected = false,
-            ),
-        )
-        loading.countLabel shouldBe "..."
-        loading.isLoading shouldBe true
-        loading.isError shouldBe false
-
-        val error = formatJumpStripPill(
-            JumpStripPill.SourcePill(
-                source = source,
-                status = SourcePillStatus.Error,
-                selected = false,
-            ),
-        )
-        error.countLabel shouldBe "!"
-        error.isError shouldBe true
-        error.isLoading shouldBe false
-
-        resolveJumpPillClickTarget(success) shouldBe null
-        resolveJumpPillClickTarget(loading) shouldBe 42L
-    }
-
-    @Test
     fun `buildLanguageFilterOptions prepends null for Any and normalizes available languages`() {
         buildLanguageFilterOptions(emptyList()) shouldContainExactly listOf(null)
         buildLanguageFilterOptions(listOf("en", "ja")) shouldContainExactly listOf(null, "en", "ja")
@@ -140,33 +69,26 @@ class GlobalSearchBentoTest {
     }
 
     @Test
-    fun `carousel preview caps at 6 items with remaining count when unfocused and expands when focused`() {
+    fun `carousel preview caps at 6 items with remaining count`() {
         val tenItems = (1L..10L).map { createManga(it) }
         val sixItems = (1L..6L).map { createManga(it) }
 
-        val capped = buildSearchCarouselPreview(items = tenItems, focusedSourceId = null)
+        val capped = buildSearchCarouselPreview(items = tenItems)
         capped.visibleItems.map { it.id } shouldContainExactly (1L..6L).toList()
         capped.remainingCount shouldBe 4
         capped.totalCount shouldBe 10
         capped.hasOverflow shouldBe true
-        shouldShowViewAllAction(itemCount = 10, focusedSourceId = null) shouldBe true
+        shouldShowViewAllAction(itemCount = 10) shouldBe true
 
-        val exactCap = buildSearchCarouselPreview(items = sixItems, focusedSourceId = null)
+        val exactCap = buildSearchCarouselPreview(items = sixItems)
         exactCap.visibleItems.size shouldBe GLOBAL_SEARCH_PREVIEW_CAP
         exactCap.remainingCount shouldBe 0
         exactCap.hasOverflow shouldBe false
-        shouldShowViewAllAction(itemCount = 6, focusedSourceId = null) shouldBe false
-
-        val focused = buildSearchCarouselPreview(items = tenItems, focusedSourceId = 1L)
-        focused.visibleItems.map { it.id } shouldContainExactly (1L..10L).toList()
-        focused.remainingCount shouldBe 0
-        focused.totalCount shouldBe 10
-        focused.hasOverflow shouldBe false
-        shouldShowViewAllAction(itemCount = 10, focusedSourceId = 1L) shouldBe false
+        shouldShowViewAllAction(itemCount = 6) shouldBe false
     }
 
     @Test
-    fun `empty source summary groups zero-hit sources only when unfiltered and unfocused`() {
+    fun `empty source summary groups zero-hit sources only when unfiltered`() {
         val emptyA = SourceSearchEntry(FakeSource(id = 1L, name = "Alpha"), SearchItemResult.Success(emptyList()))
         val emptyB = SourceSearchEntry(FakeSource(id = 2L, name = "Beta"), SearchItemResult.Success(emptyList()))
         val emptyEntries = listOf(emptyA, emptyB)
@@ -174,7 +96,6 @@ class GlobalSearchBentoTest {
         val summary = buildEmptySourcesSummary(
             emptyEntries = emptyEntries,
             onlyShowHasResults = false,
-            focusedSourceId = null,
         )
         summary?.count shouldBe 2
         summary?.sources?.map { it.name } shouldContainExactly listOf("Alpha", "Beta")
@@ -182,19 +103,11 @@ class GlobalSearchBentoTest {
         buildEmptySourcesSummary(
             emptyEntries = emptyEntries,
             onlyShowHasResults = true,
-            focusedSourceId = null,
-        ) shouldBe null
-
-        buildEmptySourcesSummary(
-            emptyEntries = emptyEntries,
-            onlyShowHasResults = false,
-            focusedSourceId = 1L,
         ) shouldBe null
 
         buildEmptySourcesSummary(
             emptyEntries = emptyList(),
             onlyShowHasResults = false,
-            focusedSourceId = null,
         ) shouldBe null
     }
 
@@ -317,7 +230,6 @@ class GlobalSearchBentoTest {
         val partialSummary = buildEmptySourcesSummary(
             emptyEntries = entries,
             onlyShowHasResults = false,
-            focusedSourceId = null,
             activeFilterSourceIds = setOf(2L),
         )
         partialSummary?.count shouldBe 2
@@ -326,51 +238,38 @@ class GlobalSearchBentoTest {
         buildEmptySourcesSummary(
             emptyEntries = listOf(beta),
             onlyShowHasResults = false,
-            focusedSourceId = null,
             activeFilterSourceIds = setOf(2L),
         ) shouldBe null
     }
 
     @Test
     fun `resolveSourceHeaderActions keeps filter reopen pill visible whenever hasActiveFilters is true`() {
-        val unfocusedSmallWithFilters = resolveSourceHeaderActions(
+        val smallWithFilters = resolveSourceHeaderActions(
             itemCount = 3,
-            focusedSourceId = null,
             hasActiveFilters = true,
         )
-        unfocusedSmallWithFilters.showViewAll shouldBe false
-        unfocusedSmallWithFilters.showFilterReopen shouldBe true
+        smallWithFilters.showViewAll shouldBe false
+        smallWithFilters.showFilterReopen shouldBe true
 
-        val focusedWithFilters = resolveSourceHeaderActions(
+        val overflowWithFilters = resolveSourceHeaderActions(
             itemCount = 12,
-            focusedSourceId = 1L,
             hasActiveFilters = true,
         )
-        focusedWithFilters.showViewAll shouldBe false
-        focusedWithFilters.showFilterReopen shouldBe true
+        overflowWithFilters.showViewAll shouldBe true
+        overflowWithFilters.showFilterReopen shouldBe true
 
-        val unfocusedOverflowWithFilters = resolveSourceHeaderActions(
-            itemCount = 12,
-            focusedSourceId = null,
-            hasActiveFilters = true,
-        )
-        unfocusedOverflowWithFilters.showViewAll shouldBe true
-        unfocusedOverflowWithFilters.showFilterReopen shouldBe true
-
-        val unfocusedSmallWithoutFilters = resolveSourceHeaderActions(
+        val smallWithoutFilters = resolveSourceHeaderActions(
             itemCount = 3,
-            focusedSourceId = null,
             hasActiveFilters = false,
         )
-        unfocusedSmallWithoutFilters.showViewAll shouldBe false
-        unfocusedSmallWithoutFilters.showFilterReopen shouldBe false
+        smallWithoutFilters.showViewAll shouldBe false
+        smallWithoutFilters.showFilterReopen shouldBe false
 
-        val unfocusedOverflowWithoutFilters = resolveSourceHeaderActions(
+        val overflowWithoutFilters = resolveSourceHeaderActions(
             itemCount = 12,
-            focusedSourceId = null,
             hasActiveFilters = false,
         )
-        unfocusedOverflowWithoutFilters.showViewAll shouldBe true
-        unfocusedOverflowWithoutFilters.showFilterReopen shouldBe false
+        overflowWithoutFilters.showViewAll shouldBe true
+        overflowWithoutFilters.showFilterReopen shouldBe false
     }
 }

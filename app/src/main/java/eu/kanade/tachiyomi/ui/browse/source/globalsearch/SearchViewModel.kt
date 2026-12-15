@@ -184,31 +184,13 @@ abstract class SearchViewModel(
     }
 
     private fun State.clearExcludedSelection(): State {
-        val nextFocused = effectiveFocusedSourceId
         val nextSheet = sheetSourceId?.takeIf { id ->
             visibleSourceResults.keys.any { it.id == id }
         }
-        return if (nextFocused == focusedSourceId && nextSheet == sheetSourceId) {
+        return if (nextSheet == sheetSourceId) {
             this
         } else {
-            copy(
-                focusedSourceId = nextFocused,
-                sheetSourceId = nextSheet,
-            )
-        }
-    }
-
-    fun selectFocusedSource(sourceId: Long?) {
-        state.update { current ->
-            val nextSourceId = if (sourceId == null || current.focusedSourceId == sourceId) {
-                null
-            } else {
-                sourceId
-            }
-            current.copy(
-                focusedSourceId = nextSourceId,
-                sheetSourceId = null,
-            )
+            copy(sheetSourceId = nextSheet)
         }
     }
 
@@ -345,7 +327,6 @@ abstract class SearchViewModel(
         state.update { current ->
             current.copy(
                 sheetSourceId = null,
-                focusedSourceId = if (sameQuery) current.focusedSourceId else null,
                 sourceFilters = if (sameQuery) current.sourceFilters else emptyMap(),
                 activeFilterSourceIds = if (sameQuery) current.activeFilterSourceIds else emptySet(),
             )
@@ -447,7 +428,6 @@ abstract class SearchViewModel(
         val onlyShowHasResults: Boolean = false,
         val selectedLang: String? = null,
         val hideInLibrary: Boolean = false,
-        val focusedSourceId: Long? = null,
         val sheetSourceId: Long? = null,
         val libraryMangaKeys: Set<Pair<Long, String>>? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
@@ -474,28 +454,11 @@ abstract class SearchViewModel(
             .sorted()
             .toList()
 
-        private val unfocusedVisibleResults: Map<Source, SearchItemResult> =
-            projectVisibleResults()
-
-        val effectiveFocusedSourceId: Long? = focusedSourceId?.takeIf { id ->
-            unfocusedVisibleResults.keys.any { it.id == id }
-        }
-
         val visibleSourceResults: Map<Source, SearchItemResult> =
-            if (effectiveFocusedSourceId == null) {
-                unfocusedVisibleResults
-            } else {
-                unfocusedVisibleResults.filterKeys { it.id == effectiveFocusedSourceId }
-            }
+            projectVisibleResults()
 
         val resultPartitions: SearchResultPartitions =
             partitionSearchResults(visibleSourceResults)
-
-        val jumpStripPills: List<JumpStripPill> =
-            buildJumpStripPills(
-                entries = unfocusedVisibleResults,
-                focusedSourceId = effectiveFocusedSourceId,
-            )
 
         val sheetSourceEntry: SourceSearchEntry? = sheetSourceId?.let { id ->
             items.entries
@@ -574,25 +537,6 @@ data class SearchResultPartitions(
         get() = populated + loading
 }
 
-@Immutable
-sealed interface JumpStripPill {
-    val selected: Boolean
-
-    @Immutable
-    data class SourcePill(
-        val source: Source,
-        val status: SourcePillStatus,
-        override val selected: Boolean,
-    ) : JumpStripPill
-}
-
-@Immutable
-sealed interface SourcePillStatus {
-    data object Loading : SourcePillStatus
-    data object Error : SourcePillStatus
-    data class Success(val count: Int) : SourcePillStatus
-}
-
 fun partitionSearchResults(results: Map<Source, SearchItemResult>): SearchResultPartitions {
     val populated = mutableListOf<SourceSearchEntry>()
     val loading = mutableListOf<SourceSearchEntry>()
@@ -620,30 +564,6 @@ fun partitionSearchResults(results: Map<Source, SearchItemResult>): SearchResult
         errored = errored,
         empty = empty,
     )
-}
-
-fun buildJumpStripPills(
-    entries: Map<Source, SearchItemResult>,
-    focusedSourceId: Long?,
-): List<JumpStripPill> {
-    if (entries.isEmpty()) return emptyList()
-
-    return buildList(entries.size) {
-        for ((source, result) in entries) {
-            val status = when (result) {
-                SearchItemResult.Loading -> SourcePillStatus.Loading
-                is SearchItemResult.Error -> SourcePillStatus.Error
-                is SearchItemResult.Success -> SourcePillStatus.Success(count = result.result.size)
-            }
-            add(
-                JumpStripPill.SourcePill(
-                    source = source,
-                    status = status,
-                    selected = focusedSourceId == source.id,
-                ),
-            )
-        }
-    }
 }
 
 fun snapshotFilterStates(filters: List<*>): List<Any?> {

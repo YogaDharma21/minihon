@@ -66,11 +66,10 @@ data class SearchCarouselPreview(
 
 fun buildSearchCarouselPreview(
     items: List<Manga>,
-    focusedSourceId: Long?,
     previewCap: Int = GLOBAL_SEARCH_PREVIEW_CAP,
 ): SearchCarouselPreview {
     val total = items.size
-    if (focusedSourceId != null || total <= previewCap) {
+    if (total <= previewCap) {
         return SearchCarouselPreview(
             visibleItems = items,
             remainingCount = 0,
@@ -90,7 +89,6 @@ fun GlobalSearchCardRow(
     getManga: @Composable (Manga) -> State<Manga>,
     onClick: (Manga) -> Unit,
     onLongClick: (Manga) -> Unit,
-    focusedSourceId: Long? = null,
     onClickViewAll: () -> Unit = {},
 ) {
     if (titles.isEmpty()) {
@@ -100,7 +98,6 @@ fun GlobalSearchCardRow(
 
     val preview = buildSearchCarouselPreview(
         items = titles,
-        focusedSourceId = focusedSourceId,
     )
 
     LazyRow(
