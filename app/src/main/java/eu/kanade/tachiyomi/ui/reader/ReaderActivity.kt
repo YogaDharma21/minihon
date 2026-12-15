@@ -328,6 +328,8 @@ class ReaderActivity : BaseActivity() {
                         currentChapterId = state.currentChapter?.chapter?.id,
                         pages = state.currentChapter?.pages ?: emptyList(),
                         currentPageIndex = (state.currentPage - 1).coerceAtLeast(0),
+                        manga = state.manga,
+                        bookmarkRevision = state.chapterBookmarkRevision,
                         onDismissRequest = onDismissRequest,
                         onChapterClicked = { chapter ->
                             onDismissRequest()

@@ -282,7 +282,11 @@ fun MangaChapterListItem(
             ) {
                 versions.forEach { version ->
                     ScanlatorVersionPill(
-                        version = version,
+                        scanlator = version.chapter.scanlator,
+                        dateUpload = version.chapter.dateUpload,
+                        bookmark = version.chapter.bookmark,
+                        selected = version.selected,
+                        isStoryRead = version.isStoryRead,
                         isPrimary = version.id == primaryVersionId,
                         onClick = { onVersionClick?.invoke(version) },
                         onLongClick = { onVersionLongClick?.invoke(version) },
@@ -294,7 +298,7 @@ fun MangaChapterListItem(
 }
 
 @Composable
-private fun ChapterPreviewThumbnail(
+internal fun ChapterPreviewThumbnail(
     previewData: Any?,
     fallbackPreviewData: Any?,
     read: Boolean,
@@ -409,7 +413,7 @@ private fun ChapterPreviewThumbnail(
 }
 
 @Composable
-private fun ScanlatorSummaryPill(
+internal fun ScanlatorSummaryPill(
     text: String,
     isExpanded: Boolean,
     read: Boolean,
@@ -456,25 +460,29 @@ private fun ScanlatorSummaryPill(
 }
 
 @Composable
-private fun ScanlatorVersionPill(
-    version: ChapterList.Item,
+internal fun ScanlatorVersionPill(
+    scanlator: String?,
+    dateUpload: Instant?,
+    bookmark: Boolean,
+    selected: Boolean,
+    isStoryRead: Boolean,
     isPrimary: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val isHighlighted = version.selected || isPrimary
-    val scanlatorText = version.chapter.scanlator.takeIf { !it.isNullOrBlank() }
+    val isHighlighted = selected || isPrimary
+    val scanlatorText = scanlator.takeIf { !it.isNullOrBlank() }
         ?: stringResource(MR.strings.unknown)
-    val ageText = remember(version.chapter.dateUpload) {
-        formatVersionAge(version.chapter.dateUpload)
+    val ageText = remember(dateUpload) {
+        formatVersionAge(dateUpload)
     }
     val borderColor = if (isHighlighted) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
     } else {
         MaterialTheme.colorScheme.borderHairline
     }
-    val textAlpha = versionTitleAlpha(version)
+    val textAlpha = versionTitleAlpha(isStoryRead)
 
     Surface(
         modifier = modifier,
@@ -484,7 +492,7 @@ private fun ScanlatorVersionPill(
     ) {
         Row(
             modifier = Modifier
-                .selectedBackground(version.selected)
+                .selectedBackground(selected)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -493,7 +501,7 @@ private fun ScanlatorVersionPill(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (version.chapter.bookmark) {
+            if (bookmark) {
                 Icon(
                     imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                     contentDescription = stringResource(MR.strings.action_filter_bookmarked),
@@ -657,5 +665,8 @@ internal fun formatVersionAge(
     }
 }
 
+internal fun versionTitleAlpha(isStoryRead: Boolean): Float =
+    if (isStoryRead) DISABLED_ALPHA else 1f
+
 internal fun versionTitleAlpha(version: ChapterList.Item): Float =
-    if (version.isStoryRead) DISABLED_ALPHA else 1f
+    versionTitleAlpha(version.isStoryRead)

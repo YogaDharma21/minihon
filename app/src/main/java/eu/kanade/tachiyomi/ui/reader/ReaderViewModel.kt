@@ -828,12 +828,12 @@ class ReaderViewModel(
             )
         }
 
-        if (readerChapter.chapter.id == getCurrentChapter()?.chapter?.id) {
-            mutableState.update {
-                it.copy(
-                    bookmarked = bookmarked,
-                )
-            }
+        val isCurrentChapter = readerChapter.chapter.id == getCurrentChapter()?.chapter?.id
+        mutableState.update {
+            it.copy(
+                bookmarked = if (isCurrentChapter) bookmarked else it.bookmarked,
+                chapterBookmarkRevision = it.chapterBookmarkRevision + 1,
+            )
         }
     }
 
@@ -1121,6 +1121,7 @@ class ReaderViewModel(
         val initError: Throwable? = null,
         val viewerChapters: ViewerChapters? = null,
         val bookmarked: Boolean = false,
+        val chapterBookmarkRevision: Int = 0,
         val isLoadingAdjacentChapter: Boolean = false,
         val currentPage: Int = -1,
         val dialog: Dialog? = null,
