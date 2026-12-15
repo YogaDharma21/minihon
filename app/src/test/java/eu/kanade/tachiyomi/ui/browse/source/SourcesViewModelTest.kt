@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelStore
 import eu.kanade.domain.source.interactor.GetEnabledSources
 import eu.kanade.domain.source.interactor.ToggleSource
 import eu.kanade.domain.source.interactor.ToggleSourcePin
+import eu.kanade.presentation.browse.SOURCE_FILTER_ALL
+import eu.kanade.presentation.browse.SOURCE_FILTER_PINNED
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.kotest.matchers.types.shouldNotBeSameInstanceAs
@@ -167,5 +169,32 @@ class SourcesViewModelTest {
         parentStore.clear()
 
         sheetVm.clearedCount shouldBe 1
+    }
+
+    @Test
+    fun `setViewFilter and resetViewFilter update selectedFilterId in state`() = runBlocking<Unit> {
+        val vm = createViewModel()
+        val initialState = withTimeout(5_000) {
+            vm.state.first { !it.isLoading }
+        }
+        initialState.selectedFilterId shouldBe SOURCE_FILTER_ALL
+
+        vm.setViewFilter(SOURCE_FILTER_PINNED)
+        val pinnedState = withTimeout(5_000) {
+            vm.state.first { it.selectedFilterId == SOURCE_FILTER_PINNED }
+        }
+        pinnedState.selectedFilterId shouldBe SOURCE_FILTER_PINNED
+
+        vm.setViewFilter("lang-en")
+        val langState = withTimeout(5_000) {
+            vm.state.first { it.selectedFilterId == "lang-en" }
+        }
+        langState.selectedFilterId shouldBe "lang-en"
+
+        vm.resetViewFilter()
+        val resetState = withTimeout(5_000) {
+            vm.state.first { it.selectedFilterId == SOURCE_FILTER_ALL }
+        }
+        resetState.selectedFilterId shouldBe SOURCE_FILTER_ALL
     }
 }

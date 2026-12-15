@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.browse.components.BentoFilterChip
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -239,5 +240,37 @@ class SourcesScreenBentoTest {
         val enSections = buildSourceSections(all, "lang-en", resolver)
         enSections.map { it.title } shouldContainExactly listOf("English (2)")
         enSections.single().sources shouldContainExactly listOf(lastUsed, catalogEn)
+    }
+
+    @Test
+    fun `extractDistinctSources extracts unique sources by id and skips headers`() {
+        val s1 = createSource(id = 1L, lang = "en", name = "Webtoons")
+        val s2 = createSource(id = 2L, lang = "ja", name = "Jump+")
+        val duplicateS1 = createSource(id = 1L, lang = "en", name = "Webtoons (Last Used)", isUsedLast = true)
+
+        val uiModels = listOf(
+            SourceUiModel.Header("last_used"),
+            SourceUiModel.Item(duplicateS1),
+            SourceUiModel.Header("en"),
+            SourceUiModel.Item(s1),
+            SourceUiModel.Header("ja"),
+            SourceUiModel.Item(s2),
+        )
+
+        extractDistinctSources(uiModels) shouldContainExactly listOf(duplicateS1, s2)
+    }
+
+    @Test
+    fun `resolveEffectiveSourceFilter returns selectedFilterId if present in chips or falls back to all`() {
+        val chips = listOf(
+            BentoFilterChip(id = SOURCE_FILTER_ALL, label = "All (2)", count = 2),
+            BentoFilterChip(id = SOURCE_FILTER_PINNED, label = "Pinned (1)", count = 1),
+            BentoFilterChip(id = "lang-en", label = "English (1)", count = 1),
+        )
+
+        resolveEffectiveSourceFilter(chips, SOURCE_FILTER_PINNED) shouldBe SOURCE_FILTER_PINNED
+        resolveEffectiveSourceFilter(chips, "lang-en") shouldBe "lang-en"
+        resolveEffectiveSourceFilter(chips, "lang-ja") shouldBe SOURCE_FILTER_ALL
+        resolveEffectiveSourceFilter(emptyList(), SOURCE_FILTER_PINNED) shouldBe SOURCE_FILTER_ALL
     }
 }

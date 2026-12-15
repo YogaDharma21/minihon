@@ -1,14 +1,18 @@
 package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.BentoFilterRail
+import eu.kanade.presentation.browse.components.BrowseFilterDrawer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
@@ -36,6 +41,7 @@ import eu.kanade.presentation.browse.components.LedgerSearchPill
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
 import eu.kanade.presentation.browse.components.LedgerStatusBar
 import eu.kanade.presentation.browse.components.LedgerTone
+import eu.kanade.presentation.browse.components.browseViewFilterSection
 import eu.kanade.presentation.browse.components.rememberMatteLedgerPalette
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.minihonSwitchColors
@@ -56,30 +62,14 @@ fun ExtensionFilterScreen(
     onKeepEnglishOnly: () -> Unit,
 ) {
     val palette = rememberMatteLedgerPalette()
-    val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(ExtensionFilterChip.All) }
 
-    val languageDisplayNames = remember(state.languages, context) {
-        state.languages.associateWith { lang ->
-            LocaleHelper.getSourceDisplayName(lang, context)
-        }
-    }
-    val filterResult = remember(
-        state.languages,
-        state.enabledLanguages,
-        selectedFilter,
-        searchQuery,
-        languageDisplayNames,
-    ) {
-        buildExtensionFilterResult(
-            languages = state.languages,
-            enabledLanguages = state.enabledLanguages,
-            selectedChip = selectedFilter,
-            query = searchQuery,
-            languageNameProvider = { lang -> languageDisplayNames[lang] ?: lang },
-        )
-    }
+    val filterResult = rememberExtensionFilterResult(
+        state = state,
+        selectedFilter = selectedFilter,
+        searchQuery = searchQuery,
+    )
 
     Scaffold(
         containerColor = palette.canvas,
@@ -126,8 +116,137 @@ fun ExtensionFilterScreen(
 }
 
 @Composable
-private fun ExtensionFilterContent(
-    contentPadding: PaddingValues,
+fun ExtensionFilterSheet(
+    state: ExtensionFilterState,
+    viewFilterChips: List<BentoFilterChip>,
+    selectedViewFilterId: String,
+    hasActiveViewFilter: Boolean,
+    onSelectViewFilter: (BentoFilterChip) -> Unit,
+    onResetViewFilter: () -> Unit,
+    onClickToggle: (String) -> Unit,
+    onKeepEnglishOnly: () -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf(ExtensionFilterChip.All) }
+
+    val filterResult = if (state is ExtensionFilterState.Success) {
+        rememberExtensionFilterResult(
+            state = state,
+            selectedFilter = selectedFilter,
+            searchQuery = searchQuery,
+        )
+    } else {
+        null
+    }
+
+    BrowseFilterDrawer(
+        title = stringResource(MR.strings.extension_filter_title),
+        onDismissRequest = onDismissRequest,
+        badgeText = filterResult?.let {
+            stringResource(MR.strings.extension_filter_enabled_count, it.enabledInCatalogCount)
+        },
+    ) {
+        when (state) {
+            ExtensionFilterState.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            ExtensionFilterState.Error -> {
+                EmptyScreen(
+                    stringRes = MR.strings.internal_error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(max = 280.dp),
+                    observeScrollChrome = false,
+                )
+            }
+            is ExtensionFilterState.Success -> {
+                if (state.isEmpty) {
+                    EmptyScreen(
+                        stringRes = MR.strings.empty_screen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .heightIn(max = 280.dp),
+                        observeScrollChrome = false,
+                    )
+                } else {
+                    ExtensionFilterContent(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        contentPadding = PaddingValues(0.dp),
+                        observeScrollChrome = false,
+                        topContent = if (viewFilterChips.isNotEmpty()) {
+                            {
+                                browseViewFilterSection(
+                                    chips = viewFilterChips,
+                                    selectedFilterId = selectedViewFilterId,
+                                    hasActiveFilter = hasActiveViewFilter,
+                                    onSelectFilter = onSelectViewFilter,
+                                    onResetFilter = onResetViewFilter,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        filterResult = filterResult!!,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        selectedFilter = selectedFilter,
+                        onSelectFilter = { selectedFilter = it },
+                        onClearFilters = {
+                            searchQuery = ""
+                            selectedFilter = ExtensionFilterChip.All
+                        },
+                        onClickLang = onClickToggle,
+                        onKeepEnglishOnly = onKeepEnglishOnly,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberExtensionFilterResult(
+    state: ExtensionFilterState.Success,
+    selectedFilter: ExtensionFilterChip,
+    searchQuery: String,
+): ExtensionFilterResult {
+    val context = LocalContext.current
+    val languageDisplayNames = remember(state.languages, context) {
+        state.languages.associateWith { lang ->
+            LocaleHelper.getSourceDisplayName(lang, context)
+        }
+    }
+    return remember(
+        state.languages,
+        state.enabledLanguages,
+        selectedFilter,
+        searchQuery,
+        languageDisplayNames,
+    ) {
+        buildExtensionFilterResult(
+            languages = state.languages,
+            enabledLanguages = state.enabledLanguages,
+            selectedChip = selectedFilter,
+            query = searchQuery,
+            languageNameProvider = { lang -> languageDisplayNames[lang] ?: lang },
+        )
+    }
+}
+
+@Composable
+internal fun ExtensionFilterContent(
     filterResult: ExtensionFilterResult,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
@@ -136,6 +255,10 @@ private fun ExtensionFilterContent(
     onClearFilters: () -> Unit,
     onClickLang: (String) -> Unit,
     onKeepEnglishOnly: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    observeScrollChrome: Boolean = true,
+    topContent: (LazyListScope.() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val allLabel = stringResource(MR.strings.sources_filter_all_count, filterResult.totalCount)
@@ -169,9 +292,13 @@ private fun ExtensionFilterContent(
     }
 
     FastScrollLazyColumn(
+        modifier = modifier,
         state = listState,
         contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 24.dp),
+        observeScrollChrome = observeScrollChrome,
     ) {
+        topContent?.invoke(this)
+
         item(
             key = "ext-filter-search",
             contentType = "search",

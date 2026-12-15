@@ -25,9 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +38,6 @@ import eu.kanade.presentation.browse.components.BentoCard
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoCircularActionButton
 import eu.kanade.presentation.browse.components.BentoFilterChip
-import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
@@ -334,6 +331,23 @@ fun buildSourceSections(
     }
 }
 
+fun extractDistinctSources(items: List<SourceUiModel>): List<Source> {
+    return items.filterIsInstance<SourceUiModel.Item>()
+        .map { it.source }
+        .distinctBy { it.id }
+}
+
+fun resolveEffectiveSourceFilter(
+    chips: List<BentoFilterChip>,
+    selectedFilterId: String,
+): String {
+    return if (chips.any { it.id == selectedFilterId }) {
+        selectedFilterId
+    } else {
+        SOURCE_FILTER_ALL
+    }
+}
+
 @Composable
 fun SourcesScreen(
     state: SourcesViewModel.State,
@@ -365,9 +379,7 @@ fun SourcesScreen(
             }
 
             val allSources = remember(state.items) {
-                state.items.filterIsInstance<SourceUiModel.Item>()
-                    .map { it.source }
-                    .distinctBy { it.id }
+                extractDistinctSources(state.items)
             }
             val filterChips = remember(allSources, context) {
                 buildSourceFilterChips(
@@ -375,11 +387,11 @@ fun SourcesScreen(
                     context = context,
                 )
             }
-            var selectedFilterId by remember { mutableStateOf(SOURCE_FILTER_ALL) }
-            val effectiveFilterId = if (filterChips.any { it.id == selectedFilterId }) {
-                selectedFilterId
-            } else {
-                SOURCE_FILTER_ALL
+            val effectiveFilterId = remember(filterChips, state.selectedFilterId) {
+                resolveEffectiveSourceFilter(
+                    chips = filterChips,
+                    selectedFilterId = state.selectedFilterId,
+                )
             }
 
             val localLabel = stringResource(MR.strings.local_source)
@@ -402,20 +414,6 @@ fun SourcesScreen(
                     modifier = cascadeScrollModifier,
                     contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = 96.dp),
                 ) {
-                    if (filterChips.isNotEmpty()) {
-                        item(
-                            contentType = "filter-rail",
-                            key = "source-filter-rail",
-                        ) {
-                            BentoFilterRail(
-                                chips = filterChips,
-                                selectedFilterId = effectiveFilterId,
-                                onSelectFilter = { selectedFilterId = it.id },
-                                modifier = Modifier.padding(vertical = 8.dp),
-                            )
-                        }
-                    }
-
                     sections.forEach { section ->
                         bentoSourceSection(
                             section = section,

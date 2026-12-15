@@ -1,5 +1,6 @@
 package eu.kanade.presentation.browse
 
+import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -391,5 +392,51 @@ class CatalogContainerScreenTest {
         resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.mangadex-12345") shouldBe installed
         resolveLiveExtensionItem(listOf(installed), "eu.kanade.tachiyomi.en.other") shouldBe null
         resolveLiveExtensionItem(listOf(installed), null) shouldBe null
+    }
+
+    @Test
+    fun `consolidateExtensionItems merges updates and installed, deduplicates by pkgName, and sorts updates first`() {
+        val updateItem = createInstalled("Zeta", "pkg.zeta", hasUpdate = true)
+        val loadedItem = createInstalled("Alpha", "pkg.alpha", hasUpdate = false)
+        val duplicateUpdateInLoaded = createInstalled("Zeta", "pkg.zeta", hasUpdate = false)
+        val notLoadedItem = createNotLoaded("Broken", "pkg.broken")
+        val availItem = createAvailable("Beta", "pkg.beta", "en")
+
+        val rawItems = mapOf<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>(
+            ExtensionUiModel.Header.Resource(MR.strings.ext_updates_pending) to listOf(updateItem),
+            ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded) to listOf(notLoadedItem),
+            ExtensionUiModel.Header.Resource(MR.strings.ext_installed) to listOf(loadedItem, duplicateUpdateInLoaded),
+            ExtensionUiModel.Header.Text("English") to listOf(availItem),
+        )
+
+        val consolidated = consolidateExtensionItems(rawItems)
+
+        consolidated.keys.toList() shouldContainExactly listOf(
+            ExtensionUiModel.Header.Resource(MR.strings.ext_installed),
+            ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded),
+            ExtensionUiModel.Header.Text("English"),
+        )
+        consolidated[ExtensionUiModel.Header.Resource(MR.strings.ext_installed)] shouldContainExactly listOf(
+            updateItem,
+            loadedItem,
+        )
+        consolidated[ExtensionUiModel.Header.Resource(MR.strings.ext_not_loaded)] shouldContainExactly listOf(
+            notLoadedItem,
+        )
+        consolidated[ExtensionUiModel.Header.Text("English")] shouldContainExactly listOf(availItem)
+    }
+
+    @Test
+    fun `resolveEffectiveExtensionFilter returns selectedFilterId if present in chips or falls back to FILTER_ALL`() {
+        val chips = listOf(
+            BentoFilterChip(id = FILTER_ALL, label = "All (3)", count = 3),
+            BentoFilterChip(id = FILTER_INSTALLED, label = "Installed (1)", count = 1),
+            BentoFilterChip(id = "lang-en", label = "English (2)", count = 2),
+        )
+
+        resolveEffectiveExtensionFilter(chips, FILTER_INSTALLED) shouldBe FILTER_INSTALLED
+        resolveEffectiveExtensionFilter(chips, "lang-en") shouldBe "lang-en"
+        resolveEffectiveExtensionFilter(chips, FILTER_ATTENTION) shouldBe FILTER_ALL
+        resolveEffectiveExtensionFilter(emptyList(), FILTER_INSTALLED) shouldBe FILTER_ALL
     }
 }

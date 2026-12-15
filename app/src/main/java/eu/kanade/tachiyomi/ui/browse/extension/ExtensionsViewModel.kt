@@ -13,6 +13,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.extension.interactor.GetExtensionsByType
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.FILTER_ALL
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
@@ -62,6 +63,7 @@ class ExtensionsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), 0)
 
     private val isRefreshing = MutableStateFlow(false)
+    private val selectedFilterId = MutableStateFlow(FILTER_ALL)
 
     private fun extensionMapper(map: Map<String, InstallStep>): (Extension) -> ExtensionUiModel.Item = {
         ExtensionUiModel.Item(it, map[it.pkgName] ?: InstallStep.Idle)
@@ -113,8 +115,8 @@ class ExtensionsViewModel(
         searchQuery,
         isRefreshing,
         preferences.extensionUpdatesCount.changes(),
-        basePreferences.extensionInstaller.changes(),
-    ) { items, searchQuery, isRefreshing, updates, installer ->
+        combine(basePreferences.extensionInstaller.changes(), selectedFilterId, ::Pair),
+    ) { items, searchQuery, isRefreshing, updates, (installer, selectedFilterId) ->
         State(
             isLoading = items == null,
             isRefreshing = isRefreshing,
@@ -122,6 +124,7 @@ class ExtensionsViewModel(
             updates = updates,
             installer = installer,
             searchQuery = searchQuery,
+            selectedFilterId = selectedFilterId,
         )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -163,6 +166,14 @@ class ExtensionsViewModel(
 
     fun search(query: String?) {
         searchQuery.update { query }
+    }
+
+    fun setViewFilter(filterId: String) {
+        selectedFilterId.update { filterId }
+    }
+
+    fun resetViewFilter() {
+        selectedFilterId.update { FILTER_ALL }
     }
 
     fun updateAllExtensions() {
@@ -236,6 +247,7 @@ class ExtensionsViewModel(
         val updates: Int = 0,
         val installer: BasePreferences.ExtensionInstaller? = null,
         val searchQuery: String? = null,
+        val selectedFilterId: String = FILTER_ALL,
     ) {
         val isEmpty = items.isEmpty()
     }
