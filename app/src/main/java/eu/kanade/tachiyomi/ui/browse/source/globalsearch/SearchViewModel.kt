@@ -6,9 +6,9 @@ import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -564,36 +564,4 @@ fun partitionSearchResults(results: Map<Source, SearchItemResult>): SearchResult
         errored = errored,
         empty = empty,
     )
-}
-
-fun snapshotFilterStates(filters: List<*>): List<Any?> {
-    return filters.map { filter ->
-        when (filter) {
-            is Filter.Group<*> -> snapshotFilterStates(filter.state)
-            is Filter<*> -> filter.state
-            else -> filter
-        }
-    }
-}
-
-fun restoreFilterStates(filters: List<*>, snapshot: List<Any?>) {
-    filters.forEachIndexed { index, filter ->
-        if (index >= snapshot.size) return@forEachIndexed
-        val saved = snapshot[index]
-        if (filter is Filter<*>) {
-            when (filter) {
-                is Filter.Group<*> -> {
-                    if (saved is List<*>) {
-                        restoreFilterStates(filter.state, saved)
-                    }
-                }
-                is Filter.Select<*> -> if (saved is Int) filter.state = saved
-                is Filter.Text -> if (saved is String) filter.state = saved
-                is Filter.CheckBox -> if (saved is Boolean) filter.state = saved
-                is Filter.TriState -> if (saved is Int) filter.state = saved
-                is Filter.Sort -> if (saved == null || saved is Filter.Sort.Selection) filter.state = saved
-                is Filter.Header, is Filter.Separator -> Unit
-            }
-        }
-    }
 }

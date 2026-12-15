@@ -37,6 +37,10 @@ fun MigrateSearchScreen(
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
+    onWebViewClick: ((Source) -> Unit)? = null,
+    onSettingsClick: ((Source) -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
 ) {
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
 
@@ -91,12 +95,15 @@ fun MigrateSearchScreen(
         fromSourceId = fromSourceId,
         getManga = getManga,
         onCloseSourceSheet = onCloseSourceSheet,
-        onClickSource = onClickSource,
         onClickItem = onClickItem,
         onLongClickItem = onLongClickItem,
         onUpdateSourceFilters = onUpdateSourceFilters,
         onResetSourceFilters = onResetSourceFilters,
         onApplySourceFilters = onApplySourceFilters,
         onRetrySource = onRetrySource,
+        onWebViewClick = onWebViewClick,
+        onSettingsClick = onSettingsClick,
+        onLocalSourceHelpClick = onLocalSourceHelpClick,
+        onHelpClick = onHelpClick,
     )
 }
