@@ -9,6 +9,7 @@ import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
 import eu.kanade.tachiyomi.ui.reader.viewer.viewerItems
+import kotlin.math.min
 
 /**
  * Items of a pager, where [ViewerChapters] updates are posted, inverted when the pager [isReversed] reads right to
@@ -38,6 +39,12 @@ class PagerItems(private val isReversed: Boolean) {
      * go next.
      */
     fun setChapters(chapters: ViewerChapters, forceTransition: Boolean, currentPosition: Int): Update {
+        val previousChapter = currentChapter
+        val currentItem = items.getOrNull(currentPosition)
+        val switchingToUnselectedChapter = previousChapter != null &&
+            previousChapter != chapters.currChapter &&
+            (currentItem as? ReaderPage)?.chapter != chapters.currChapter
+
         var insertPageLastPage: InsertPage? = null
 
         val currPages = chapters.currChapter.pages?.toMutableList()?.also { pages ->
@@ -59,8 +66,6 @@ class PagerItems(private val isReversed: Boolean) {
         currentChapter = chapters.currChapter
         nextTransition = ChapterTransition.Next(chapters.currChapter, chapters.nextChapter)
 
-        val currentItem = items.getOrNull(currentPosition)
-
         if (isReversed) {
             newItems.reverse()
         }
@@ -69,11 +74,22 @@ class PagerItems(private val isReversed: Boolean) {
         preprocessed = preprocessed.filter { it.chapter.chapter.id in adjacentChapterIds }
         items = newItems
 
-        // The pager only follows the pages it has laid out, so before its first layout it would stay at the same
-        // position while pages are added in front, e.g. the next chapter's in right to left, and land in another
-        // chapter
-        val position = items.indexOf(currentItem).takeIf { it != -1 && it != currentPosition }
-        return Update(position, insertPageLastPage)
+        val position = if (switchingToUnselectedChapter) {
+            val pages = chapters.currChapter.pages
+            val targetPage = if (!pages.isNullOrEmpty()) {
+                pages[min(chapters.currChapter.requestedPage, pages.lastIndex)]
+            } else {
+                null
+            }
+            targetPage?.let(items::indexOf)?.takeIf { it != -1 && it != currentPosition }
+        } else {
+            // The pager only follows the pages it has laid out, so before its first layout it would stay at the same
+            // position while pages are added in front, e.g. the next chapter's in right to left, and land in another
+            // chapter
+            items.indexOf(currentItem).takeIf { it != -1 && it != currentPosition }
+        }
+        val insertPage = insertPageLastPage?.takeIf { !switchingToUnselectedChapter }
+        return Update(position, insertPage)
     }
 
     /**

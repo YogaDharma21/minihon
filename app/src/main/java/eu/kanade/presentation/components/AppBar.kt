@@ -1,22 +1,32 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -26,7 +36,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -49,6 +58,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
@@ -91,6 +101,7 @@ fun AppBar(
     AppBar(
         modifier = modifier,
         backgroundColor = backgroundColor,
+        hasSubtitle = !subtitle.isNullOrBlank(),
         titleContent = {
             if (isActionMode) {
                 AppBarTitle(actionModeCounter.toString())
@@ -120,6 +131,7 @@ fun AppBar(
 
     modifier: Modifier = Modifier,
     backgroundColor: Color? = null,
+    hasSubtitle: Boolean = false,
     // Up button
     navigateUp: (() -> Unit)? = null,
     navigationIcon: ImageVector? = null,
@@ -131,35 +143,50 @@ fun AppBar(
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
-    Column(
-        modifier = modifier,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
-        TopAppBar(
-            navigationIcon = {
-                if (isActionMode) {
-                    IconButton(onClick = onCancelActionMode) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
-                            contentDescription = stringResource(MR.strings.action_cancel),
-                        )
-                    }
-                } else {
-                    navigateUp?.let {
-                        IconButton(onClick = it) {
-                            UpIcon(navigationIcon = navigationIcon)
+        Surface(
+            shape = if (hasSubtitle) RoundedCornerShape(24.dp) else CircleShape,
+            color = backgroundColor ?: Color(0xFF121316),
+            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+            shadowElevation = 8.dp,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            TopAppBar(
+                navigationIcon = {
+                    if (isActionMode) {
+                        IconButton(onClick = onCancelActionMode) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Close,
+                                contentDescription = stringResource(MR.strings.action_cancel),
+                            )
+                        }
+                    } else {
+                        navigateUp?.let {
+                            IconButton(onClick = it) {
+                                UpIcon(navigationIcon = navigationIcon)
+                            }
                         }
                     }
-                }
-            },
-            title = titleContent,
-            actions = actions,
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(
-                    elevation = if (isActionMode) 3.dp else 0.dp,
+                },
+                title = titleContent,
+                actions = actions,
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
-            ),
-            scrollBehavior = scrollBehavior,
-        )
+                windowInsets = WindowInsets(0),
+                scrollBehavior = scrollBehavior,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
     }
 }
 
@@ -194,6 +221,7 @@ fun AppBarTitle(
 @Composable
 fun AppBarActions(
     actions: List<AppBar.AppBarAction>,
+    overflowMenuOffset: DpOffset = DpOffset(0.dp, 4.dp),
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -223,38 +251,58 @@ fun AppBarActions(
 
     val overflowActions = actions.filterIsInstance<AppBar.OverflowAction>()
     if (overflowActions.isNotEmpty()) {
-        TooltipBox(
-            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-            tooltip = {
-                PlainTooltip {
-                    Text(stringResource(MR.strings.action_menu_overflow_description))
-                }
-            },
-            state = rememberTooltipState(),
-            focusable = false,
-        ) {
-            IconButton(
-                onClick = { showMenu = !showMenu },
+        Box {
+            TooltipBox(
+                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                tooltip = {
+                    PlainTooltip {
+                        Text(stringResource(MR.strings.action_menu_overflow_description))
+                    }
+                },
+                state = rememberTooltipState(),
+                focusable = false,
             ) {
-                Icon(
-                    MaterialSymbols.Rounded.MoreVert,
-                    contentDescription = stringResource(MR.strings.action_menu_overflow_description),
-                )
+                IconButton(
+                    onClick = { showMenu = !showMenu },
+                ) {
+                    Icon(
+                        MaterialSymbols.Rounded.MoreVert,
+                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                    )
+                }
             }
-        }
 
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-        ) {
-            overflowActions.map {
-                DropdownMenuItem(
-                    onClick = {
-                        it.onClick()
-                        showMenu = false
-                    },
-                    text = { Text(it.title, fontWeight = FontWeight.Normal) },
-                )
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                offset = overflowMenuOffset,
+            ) {
+                buildOverflowMenuEntries(overflowActions).forEach { entry ->
+                    when (entry) {
+                        OverflowMenuEntry.Divider -> MenuDivider()
+                        is OverflowMenuEntry.Item -> {
+                            val action = entry.action
+                            DropdownMenuItem(
+                                text = { Text(text = action.title) },
+                                onClick = {
+                                    showMenu = false
+                                    action.onClick()
+                                },
+                                leadingIcon = action.icon?.let { icon ->
+                                    {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                },
+                                subtitle = action.subtitle,
+                                isDestructive = action.isDestructive,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -352,6 +400,7 @@ fun SearchToolbar(
                             ),
                         )
                     },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     container = {},
                 ),
             )
@@ -380,6 +429,7 @@ fun SearchToolbar(
                             Icon(
                                 MaterialSymbols.Rounded.Search,
                                 contentDescription = stringResource(MR.strings.action_search),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -404,6 +454,7 @@ fun SearchToolbar(
                             Icon(
                                 MaterialSymbols.Rounded.Close,
                                 contentDescription = stringResource(MR.strings.action_reset),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                     }
@@ -445,5 +496,28 @@ sealed interface AppBar {
     data class OverflowAction(
         val title: String,
         val onClick: () -> Unit,
+        val icon: ImageVector? = null,
+        val subtitle: String? = null,
+        val isDestructive: Boolean = false,
+        val group: Int = 0,
     ) : AppBarAction
+}
+
+internal sealed interface OverflowMenuEntry {
+    data class Item(val action: AppBar.OverflowAction) : OverflowMenuEntry
+    data object Divider : OverflowMenuEntry
+}
+
+internal fun buildOverflowMenuEntries(actions: List<AppBar.OverflowAction>): List<OverflowMenuEntry> {
+    if (actions.isEmpty()) return emptyList()
+    return buildList {
+        var previousGroup: Int? = null
+        for (action in actions) {
+            if (previousGroup != null && action.group != previousGroup) {
+                add(OverflowMenuEntry.Divider)
+            }
+            add(OverflowMenuEntry.Item(action))
+            previousGroup = action.group
+        }
+    }
 }

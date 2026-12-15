@@ -50,10 +50,15 @@ class PagerPageTracker(
         }
 
     /**
-     * Sets the given [chapters] now if the pager is idle, otherwise once it becomes idle.
+     * Sets the given [chapters] now if the pager is idle or switching externally to another chapter,
+     * otherwise once it becomes idle.
      */
     fun setChapters(chapters: ViewerChapters) {
-        if (isIdle) {
+        val pendingExternalSwitch = items.currentChapter != null &&
+            items.currentChapter != chapters.currChapter &&
+            (currentPage as? ReaderPage)?.chapter != chapters.currChapter
+        if (isIdle || pendingExternalSwitch) {
+            awaitingIdleViewerChapters = null
             setChaptersNow(chapters)
         } else {
             awaitingIdleViewerChapters = chapters
@@ -64,6 +69,10 @@ class PagerPageTracker(
      * Called when a new page (either a [ReaderPage] or [ChapterTransition]) is marked as active
      */
     fun onPageChange(position: Int) {
+        val pendingChapter = awaitingIdleViewerChapters?.currChapter
+        if (pendingChapter != null && pendingChapter != items.currentChapter) {
+            return
+        }
         val page = items.items.getOrNull(position)
         if (page != null && currentPage != page) {
             val allowPreload = checkAllowPreload(page as? ReaderPage)

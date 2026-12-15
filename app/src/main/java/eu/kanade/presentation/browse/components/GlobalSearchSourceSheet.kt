@@ -1,0 +1,281 @@
+package eu.kanade.presentation.browse.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
+import tachiyomi.core.common.i18n.pluralStringResource
+import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.asMangaCover
+import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+
+fun filterSourceSheetItems(
+    items: List<Manga>,
+    query: String,
+): List<Manga> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return items
+    return items.filter { it.title.contains(trimmed, ignoreCase = true) }
+}
+
+fun resolveSheetCountText(
+    result: SearchItemResult,
+    filteredCount: Int,
+    searchingText: String,
+    formatCount: (Int) -> String,
+): String {
+    return when (result) {
+        SearchItemResult.Loading -> searchingText
+        is SearchItemResult.Error -> formatCount(0)
+        is SearchItemResult.Success -> formatCount(filteredCount)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlobalSearchSourceSheet(
+    source: Source,
+    getManga: @Composable (Manga) -> State<Manga>,
+    onDismissRequest: () -> Unit,
+    onClickItem: (Manga) -> Unit,
+    onLongClickItem: (Manga) -> Unit,
+    items: List<Manga> = emptyList(),
+    displayTitle: String = source.name,
+    result: SearchItemResult = SearchItemResult.Success(items),
+    filters: FilterList = FilterList(),
+    hasActiveFilters: Boolean = false,
+    onUpdateFilters: (FilterList) -> Unit = {},
+    onResetFilters: () -> Unit = {},
+    onApplyFilters: (FilterList) -> Unit = {},
+    onRetrySource: () -> Unit = {},
+    onWebViewClick: (() -> Unit)? = null,
+    onSettingsClick: (() -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val filterFieldState = key(source.id) { rememberTextFieldState() }
+    val filterQuery = filterFieldState.text.toString()
+
+    val filterDraftState = rememberSourceFilterDraftState(
+        sourceId = source.id,
+        filters = filters,
+    )
+    val exitFilterMode = {
+        filterDraftState.cancel(filters, onUpdateFilters)
+    }
+    val dismissSheet = {
+        filterDraftState.dismiss(filters, onUpdateFilters, onDismissRequest)
+    }
+
+    val filteredItems = when (result) {
+        is SearchItemResult.Success -> filterSourceSheetItems(result.result, filterQuery)
+        SearchItemResult.Loading, is SearchItemResult.Error -> emptyList()
+    }
+    val countText = resolveSheetCountText(
+        result = result,
+        filteredCount = filteredItems.size,
+        searchingText = context.stringResource(MR.strings.global_search_searching),
+        formatCount = { count ->
+            context.pluralStringResource(MR.plurals.global_search_result_count, count, count)
+        },
+    )
+
+    SourceDrawerShell(
+        onDismissRequest = dismissSheet,
+        sheetState = sheetState,
+        shouldDismissOnBackPress = !filterDraftState.showFilters,
+    ) {
+        BackHandler(enabled = filterDraftState.showFilters) {
+            exitFilterMode()
+        }
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            SourceSheetHeader(
+                source = source,
+                displayTitle = displayTitle,
+                statusText = countText,
+                onDismissRequest = dismissSheet,
+                onWebViewClick = onWebViewClick,
+                onSettingsClick = onSettingsClick,
+                onLocalSourceHelpClick = onLocalSourceHelpClick,
+                onHelpClick = onHelpClick,
+            )
+
+            if (filterDraftState.showFilters) {
+                Spacer(modifier = Modifier.height(10.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
+
+                SourceFilterListContent(
+                    filters = filters,
+                    onReset = onResetFilters,
+                    onCancel = exitFilterMode,
+                    onFilter = {
+                        filterDraftState.apply(filters, onApplyFilters)
+                    },
+                    onUpdate = onUpdateFilters,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                )
+            } else {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                SourceSheetSearchPill(
+                    state = filterFieldState,
+                    placeholder = stringResource(
+                        MR.strings.global_search_sheet_filter_hint,
+                        displayTitle.removePrefix("▶ "),
+                    ),
+                    showFilterButton = filters.isNotEmpty(),
+                    hasActiveFilters = hasActiveFilters,
+                    onOpenFilter = {
+                        filterDraftState.open(filters)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
+
+                when (result) {
+                    SearchItemResult.Loading -> {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(strokeWidth = 2.dp)
+                        }
+                    }
+
+                    is SearchItemResult.Error -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                                .padding(horizontal = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Text(
+                                text = result.throwable.message?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(MR.strings.unknown_error),
+                                color = MaterialTheme.colorScheme.crimson,
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                onClick = onRetrySource,
+                                shape = BentoCardDefaults.PillShape,
+                                color = BentoCardDefaults.IconWellColor,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.action_retry),
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    is SearchItemResult.Success -> {
+                        if (filteredItems.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 24.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.no_results_found),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
+                        } else {
+                            LazyVerticalGrid(
+                                columns = GridCells.Adaptive(SourceDrawerGridAdaptiveMinSize),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentPadding = SourceDrawerGridContentPadding,
+                                horizontalArrangement = Arrangement.spacedBy(SourceDrawerGridSpacing),
+                                verticalArrangement = Arrangement.spacedBy(SourceDrawerGridSpacing),
+                            ) {
+                                items(
+                                    items = filteredItems,
+                                    key = { it.url },
+                                ) { item ->
+                                    val manga by getManga(item)
+                                    BentoSearchMangaCard(
+                                        title = manga.title,
+                                        cover = manga.asMangaCover(),
+                                        isFavorite = manga.favorite,
+                                        onClick = {
+                                            dismissSheet()
+                                            onClickItem(manga)
+                                        },
+                                        onLongClick = {
+                                            dismissSheet()
+                                            onLongClickItem(manga)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

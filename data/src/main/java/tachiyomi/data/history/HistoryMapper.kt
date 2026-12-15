@@ -2,6 +2,7 @@ package tachiyomi.data.history
 
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.ReadingPulseEntry
 import tachiyomi.domain.manga.model.MangaCover
 import kotlin.time.Instant
 
@@ -28,6 +29,8 @@ object HistoryMapper {
         isFavorite: Boolean,
         coverLastModified: Instant?,
         chapterNumber: Double,
+        chapterName: String,
+        lastPageRead: Int,
         readAt: Instant?,
         readDuration: Long,
     ): HistoryWithRelations = HistoryWithRelations(
@@ -36,6 +39,31 @@ object HistoryMapper {
         mangaId = mangaId,
         title = title,
         chapterNumber = chapterNumber,
+        readAt = readAt,
+        readDuration = readDuration,
+        coverData = MangaCover(
+            mangaId = mangaId,
+            sourceId = sourceId,
+            isMangaFavorite = isFavorite,
+            url = thumbnailUrl,
+            lastModified = coverLastModified,
+        ),
+        chapterName = chapterName,
+        lastPageRead = lastPageRead,
+    )
+
+    fun mapReadingPulseEntry(
+        mangaId: Long,
+        title: String,
+        sourceId: Long,
+        thumbnailUrl: String?,
+        isFavorite: Boolean,
+        coverLastModified: Instant?,
+        readAt: Instant?,
+        readDuration: Long,
+    ): ReadingPulseEntry = ReadingPulseEntry(
+        mangaId = mangaId,
+        title = title,
         readAt = readAt,
         readDuration = readDuration,
         coverData = MangaCover(

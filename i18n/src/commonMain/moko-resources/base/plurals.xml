@@ -56,6 +56,11 @@
         <item quantity="other">%1$s chapters</item>
     </plurals>
 
+    <plurals name="chapters_unread_count">
+        <item quantity="one">%1$d unread</item>
+        <item quantity="other">%1$d unread</item>
+    </plurals>
+
     <plurals name="download_amount">
         <item quantity="one">Next chapter</item>
         <item quantity="other">Next %d chapters</item>
@@ -96,7 +101,16 @@
         <item quantity="other">%d stores</item>
     </plurals>
 
+    <plurals name="num_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+
     <!--Migration-->
+    <plurals name="migrate_titles_count">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
     <plurals name="migrationListScreen.migrateDialog.migrateTitle">
         <item quantity="one">Migrate %1$d entry?</item>
         <item quantity="other">Migrate %1$d entries?</item>
@@ -113,5 +127,33 @@
     <plurals name="notification_update_error">
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>
+    </plurals>
+
+    <!-- Stats screen -->
+    <plurals name="stats_local_titles_count">
+        <item quantity="one">%1$d local title</item>
+        <item quantity="other">%1$d local titles</item>
+    </plurals>
+    <plurals name="stats_chapters_read_count">
+        <item quantity="one">%1$d chapter read</item>
+        <item quantity="other">%1$d chapters read</item>
+    </plurals>
+    <plurals name="stats_streak_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="stats_tracked_across_services">
+        <item quantity="one">%1$d tracked across %2$d service</item>
+        <item quantity="other">%1$d tracked across %2$d services</item>
+    </plurals>
+
+    <!-- Global search -->
+    <plurals name="global_search_result_count">
+        <item quantity="one">%1$d result</item>
+        <item quantity="other">%1$d results</item>
+    </plurals>
+    <plurals name="global_search_empty_sources_summary">
+        <item quantity="one">%1$d source returned 0 hits</item>
+        <item quantity="other">%1$d sources returned 0 hits</item>
     </plurals>
 </resources>

@@ -62,7 +62,7 @@ import tachiyomi.domain.library.service.LibraryPreferences.Companion.DEVICE_ONLY
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_HAS_UNREAD
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_READ
-import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_OUTSIDE_RELEASE_PERIOD
+import tachiyomi.domain.library.service.LibraryUpdateScheduler
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
@@ -144,6 +144,21 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 }
             } finally {
                 notifier.cancelProgressNotification()
+                if (
+                    !isStopped &&
+                    tags.contains(WORK_NAME_AUTO) &&
+                    libraryPreferences.autoUpdateInterval.get() > 0 &&
+                    libraryPreferences.autoUpdateTimeMinutes.get() >= 0
+                ) {
+                    val currentExactTag = tags.firstOrNull {
+                        it == WORK_NAME_AUTO_EXACT_A || it == WORK_NAME_AUTO_EXACT_B
+                    }
+                    setupTask(
+                        context = context,
+                        excludeWorkName = currentExactTag,
+                        isReschedule = true,
+                    )
+                }
             }
         }
     }
@@ -183,11 +198,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
         val restrictions = libraryPreferences.autoUpdateMangaRestrictions.get()
         val skippedUpdates = mutableListOf<Pair<Manga, String?>>()
-        val timeZone = TimeZone.currentSystemDefault()
-        val fetchWindowUpperBound = fetchInterval.getWindow(
-            Clock.System.now().toLocalDateTime(timeZone).date,
-            timeZone,
-        ).endInclusive
 
         mangaToUpdate = listToUpdate
             .filter {
@@ -211,14 +221,6 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
                     MANGA_NON_READ in restrictions && it.totalChapters > 0L && !it.hasStarted -> {
                         skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_not_started))
-                        false
-                    }
-
-                    MANGA_OUTSIDE_RELEASE_PERIOD in restrictions &&
-                        it.manga.nextUpdate.let { next -> next != null && next > fetchWindowUpperBound } -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_in_release_period),
-                        )
                         false
                     }
 
@@ -423,8 +425,10 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
     }
 
     companion object {
-        private const val TAG = "LibraryUpdate"
-        private const val WORK_NAME_AUTO = "LibraryUpdate-auto"
+        internal const val TAG = "LibraryUpdate"
+        internal const val WORK_NAME_AUTO = "LibraryUpdate-auto"
+        internal const val WORK_NAME_AUTO_EXACT_A = "LibraryUpdate-auto-exact-a"
+        internal const val WORK_NAME_AUTO_EXACT_B = "LibraryUpdate-auto-exact-b"
         private const val WORK_NAME_MANUAL = "LibraryUpdate-manual"
 
         private const val ERROR_LOG_HELP_URL = "https://mihon.app/docs/guides/troubleshooting/"
@@ -436,35 +440,56 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
          */
         private const val KEY_CATEGORY = "category"
 
+        private val ACTIVE_WORK_STATES = setOf(
+            WorkInfo.State.ENQUEUED,
+            WorkInfo.State.BLOCKED,
+            WorkInfo.State.RUNNING,
+        )
+
         fun setupTask(
             context: Context,
             prefInterval: Int? = null,
+            prefTimeMinutes: Int? = null,
+            excludeWorkName: String? = null,
+            isReschedule: Boolean = false,
         ) {
             val preferences = context.appGraph.libraryPreferences
             val interval = prefInterval ?: preferences.autoUpdateInterval.get()
-            if (interval > 0) {
-                val restrictions = preferences.autoUpdateDeviceRestrictions.get()
-                val networkType = if (DEVICE_NETWORK_NOT_METERED in restrictions) {
-                    NetworkType.UNMETERED
-                } else {
-                    NetworkType.CONNECTED
-                }
-                val networkRequest = NetworkRequest.Builder().apply {
-                    removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    if (DEVICE_ONLY_ON_WIFI in restrictions) {
-                        addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-                    }
-                    if (DEVICE_NETWORK_NOT_METERED in restrictions) {
-                        addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                    }
-                }
-                    .build()
-                val constraints = Constraints.Builder()
-                    // 'networkRequest' only applies to Android 9+, otherwise 'networkType' is used
-                    .setRequiredNetworkRequest(networkRequest, networkType)
-                    .setRequiresCharging(DEVICE_CHARGING in restrictions)
-                    .setRequiresBatteryNotLow(true)
-                    .build()
+            val timeMinutes = prefTimeMinutes ?: preferences.autoUpdateTimeMinutes.get()
+            val restrictions = preferences.autoUpdateDeviceRestrictions.get()
+            scheduleAutoUpdate(
+                workManager = context.workManager,
+                interval = interval,
+                timeMinutes = timeMinutes,
+                restrictions = restrictions,
+                excludeWorkName = excludeWorkName,
+                isReschedule = isReschedule,
+            )
+        }
+
+        internal fun scheduleAutoUpdate(
+            workManager: WorkManager,
+            interval: Int,
+            timeMinutes: Int,
+            restrictions: Set<String>,
+            now: Instant = Clock.System.now(),
+            timeZone: TimeZone = TimeZone.currentSystemDefault(),
+            excludeWorkName: String? = null,
+            isReschedule: Boolean = false,
+            constraintsBuilder: (Set<String>) -> Constraints = ::buildAutoUpdateConstraints,
+        ) {
+            if (interval <= 0) {
+                workManager.cancelUniqueWork(WORK_NAME_AUTO)
+                workManager.cancelUniqueWork(WORK_NAME_AUTO_EXACT_A)
+                workManager.cancelUniqueWork(WORK_NAME_AUTO_EXACT_B)
+                return
+            }
+
+            val constraints = constraintsBuilder(restrictions)
+
+            if (timeMinutes < 0) {
+                workManager.cancelUniqueWork(WORK_NAME_AUTO_EXACT_A)
+                workManager.cancelUniqueWork(WORK_NAME_AUTO_EXACT_B)
 
                 val request = PeriodicWorkRequestBuilder<LibraryUpdateWorker>(
                     interval.toLong(),
@@ -478,14 +503,95 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                     .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
                     .build()
 
-                context.workManager.enqueueUniquePeriodicWork(
+                workManager.enqueueUniquePeriodicWork(
                     WORK_NAME_AUTO,
                     ExistingPeriodicWorkPolicy.UPDATE,
                     request,
                 )
-            } else {
-                context.workManager.cancelUniqueWork(WORK_NAME_AUTO)
+                return
             }
+
+            workManager.cancelUniqueWork(WORK_NAME_AUTO)
+
+            // Alternate between two unique work names when rescheduling from an active exact job so
+            // ExistingWorkPolicy.REPLACE does not cancel the currently executing worker mid-finally.
+            val targetName = if (excludeWorkName == WORK_NAME_AUTO_EXACT_A) {
+                WORK_NAME_AUTO_EXACT_B
+            } else {
+                WORK_NAME_AUTO_EXACT_A
+            }
+            if (excludeWorkName == null) {
+                val otherName = if (targetName == WORK_NAME_AUTO_EXACT_A) {
+                    WORK_NAME_AUTO_EXACT_B
+                } else {
+                    WORK_NAME_AUTO_EXACT_A
+                }
+                workManager.cancelUniqueWork(otherName)
+            }
+
+            val nextRun = LibraryUpdateScheduler.nextRun(
+                now = now,
+                intervalHours = interval,
+                anchorMinuteOfDay = timeMinutes,
+                timeZone = timeZone,
+                isReschedule = isReschedule,
+            )
+            val delayMillis = (nextRun - now).inWholeMilliseconds.coerceAtLeast(0L)
+
+            val request = OneTimeWorkRequestBuilder<LibraryUpdateWorker>()
+                .addTag(TAG)
+                .addTag(WORK_NAME_AUTO)
+                .addTag(targetName)
+                .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                .setConstraints(constraints)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.MINUTES)
+                .build()
+
+            workManager.enqueueUniqueWork(
+                targetName,
+                ExistingWorkPolicy.REPLACE,
+                request,
+            )
+        }
+
+        internal suspend fun reconcilePinnedSchedule(
+            workManager: WorkManager,
+            interval: Int,
+            timeMinutes: Int,
+            onSchedule: () -> Unit,
+        ) {
+            if (interval <= 0 || timeMinutes < 0) return
+
+            val hasActiveWork = workManager.getWorkInfosByTagFlow(WORK_NAME_AUTO)
+                .first()
+                .any { it.state in ACTIVE_WORK_STATES }
+            if (!hasActiveWork) {
+                onSchedule()
+            }
+        }
+
+        private fun buildAutoUpdateConstraints(restrictions: Set<String>): Constraints {
+            val networkType = if (DEVICE_NETWORK_NOT_METERED in restrictions) {
+                NetworkType.UNMETERED
+            } else {
+                NetworkType.CONNECTED
+            }
+            val networkRequest = NetworkRequest.Builder().apply {
+                removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                if (DEVICE_ONLY_ON_WIFI in restrictions) {
+                    addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                }
+                if (DEVICE_NETWORK_NOT_METERED in restrictions) {
+                    addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                }
+            }
+                .build()
+            return Constraints.Builder()
+                // 'networkRequest' only applies to Android 9+, otherwise 'networkType' is used
+                .setRequiredNetworkRequest(networkRequest, networkType)
+                .setRequiresCharging(DEVICE_CHARGING in restrictions)
+                .setRequiresBatteryNotLow(true)
+                .build()
         }
 
         suspend fun startNow(

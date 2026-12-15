@@ -2,21 +2,36 @@ package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
-import eu.kanade.presentation.browse.components.GlobalSearchErrorResultItem
+import eu.kanade.presentation.browse.components.GlobalSearchCollapsedEmptyCard
+import eu.kanade.presentation.browse.components.GlobalSearchErrorCard
+import eu.kanade.presentation.browse.components.GlobalSearchFilterSheet
 import eu.kanade.presentation.browse.components.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
+import eu.kanade.presentation.browse.components.GlobalSearchSourceSheet
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
+import eu.kanade.presentation.browse.components.buildEmptySourcesSummary
+import eu.kanade.presentation.browse.components.partitionEmptySourcesForDisplay
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchItemResult
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchResultPartitions
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SearchViewModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceFilter
-import eu.kanade.tachiyomi.util.system.LocaleHelper
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.partitionSearchResults
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun GlobalSearchScreen(
@@ -24,13 +39,28 @@ fun GlobalSearchScreen(
     navigateUp: () -> Unit,
     onChangeSearchQuery: (String?) -> Unit,
     onSearch: (String) -> Unit,
-    onChangeSearchFilter: (SourceFilter) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onChangeSearchFilter: (SourceFilter) -> Unit = {},
     onToggleResults: () -> Unit,
+    onSelectLanguage: (String?) -> Unit = {},
+    onToggleHideInLibrary: () -> Unit = {},
+    onResetFilters: () -> Unit = {},
+    onRetrySource: (Source) -> Unit = {},
+    onOpenSourceSheet: (Long) -> Unit = {},
+    onCloseSourceSheet: () -> Unit = {},
+    onUpdateSourceFilters: (Long, FilterList) -> Unit = { _, _ -> },
+    onResetSourceFilters: (Source) -> Unit = {},
+    onApplySourceFilters: (Source, FilterList) -> Unit = { _, _ -> },
     getManga: @Composable (Manga) -> State<Manga>,
     onClickSource: (Source) -> Unit,
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
+    onWebViewClick: ((Source) -> Unit)? = null,
+    onSettingsClick: ((Source) -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
 ) {
+    var showFilterSheet by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(
         topBar = { scrollBehavior ->
             GlobalSearchToolbar(
@@ -40,24 +70,97 @@ fun GlobalSearchScreen(
                 navigateUp = navigateUp,
                 onChangeSearchQuery = onChangeSearchQuery,
                 onSearch = onSearch,
-                hideSourceFilter = false,
-                sourceFilter = state.sourceFilter,
-                onChangeSearchFilter = onChangeSearchFilter,
-                onlyShowHasResults = state.onlyShowHasResults,
-                onToggleResults = onToggleResults,
+                activeFilterCount = state.activeFilterCount,
+                onOpenFilterSheet = { showFilterSheet = true },
                 scrollBehavior = scrollBehavior,
             )
         },
     ) { paddingValues ->
         GlobalSearchContent(
-            items = state.filteredItems,
+            items = state.visibleSourceResults,
+            partitions = state.resultPartitions,
+            onlyShowHasResults = state.onlyShowHasResults,
+            activeFilterSourceIds = state.activeFilterSourceIds,
             contentPadding = paddingValues,
             getManga = getManga,
             onClickSource = onClickSource,
+            onClickViewAll = { source -> onOpenSourceSheet(source.id) },
+            onRetrySource = onRetrySource,
             onClickItem = onClickItem,
             onLongClickItem = onLongClickItem,
         )
     }
+
+    if (showFilterSheet) {
+        GlobalSearchFilterSheet(
+            onlyShowHasResults = state.onlyShowHasResults,
+            selectedLang = state.selectedLang,
+            hideInLibrary = state.hideInLibrary,
+            availableLanguages = state.availableLanguages,
+            activeFilterCount = state.activeFilterCount,
+            onToggleResults = onToggleResults,
+            onSelectLanguage = onSelectLanguage,
+            onToggleHideInLibrary = onToggleHideInLibrary,
+            onResetFilters = onResetFilters,
+            onDismissRequest = { showFilterSheet = false },
+        )
+    }
+
+    GlobalSearchSourceSheetHost(
+        state = state,
+        getManga = getManga,
+        onCloseSourceSheet = onCloseSourceSheet,
+        onClickItem = onClickItem,
+        onLongClickItem = onLongClickItem,
+        onUpdateSourceFilters = onUpdateSourceFilters,
+        onResetSourceFilters = onResetSourceFilters,
+        onApplySourceFilters = onApplySourceFilters,
+        onRetrySource = onRetrySource,
+        onWebViewClick = onWebViewClick,
+        onSettingsClick = onSettingsClick,
+        onLocalSourceHelpClick = onLocalSourceHelpClick,
+        onHelpClick = onHelpClick,
+    )
+}
+
+@Composable
+internal fun GlobalSearchSourceSheetHost(
+    state: SearchViewModel.State,
+    getManga: @Composable (Manga) -> State<Manga>,
+    onCloseSourceSheet: () -> Unit,
+    onClickItem: (Manga) -> Unit,
+    onLongClickItem: (Manga) -> Unit,
+    onUpdateSourceFilters: (Long, FilterList) -> Unit,
+    onResetSourceFilters: (Source) -> Unit,
+    onApplySourceFilters: (Source, FilterList) -> Unit,
+    onRetrySource: (Source) -> Unit,
+    fromSourceId: Long? = null,
+    onWebViewClick: ((Source) -> Unit)? = null,
+    onSettingsClick: ((Source) -> Unit)? = null,
+    onLocalSourceHelpClick: (() -> Unit)? = null,
+    onHelpClick: (() -> Unit)? = null,
+) {
+    val sheetEntry = state.sheetSourceEntry ?: return
+    val source = sheetEntry.source
+    GlobalSearchSourceSheet(
+        source = source,
+        displayTitle = formatDisplaySourceName(source, fromSourceId),
+        result = sheetEntry.result,
+        filters = state.sourceFilters[source.id] ?: FilterList(),
+        hasActiveFilters = source.id in state.activeFilterSourceIds,
+        getManga = getManga,
+        onDismissRequest = onCloseSourceSheet,
+        onClickItem = onClickItem,
+        onLongClickItem = onLongClickItem,
+        onUpdateFilters = { onUpdateSourceFilters(source.id, it) },
+        onResetFilters = { onResetSourceFilters(source) },
+        onApplyFilters = { onApplySourceFilters(source, it) },
+        onRetrySource = { onRetrySource(source) },
+        onWebViewClick = onWebViewClick?.let { handler -> { handler(source) } },
+        onSettingsClick = onSettingsClick?.let { handler -> { handler(source) } },
+        onLocalSourceHelpClick = onLocalSourceHelpClick,
+        onHelpClick = onHelpClick,
+    )
 }
 
 @Composable
@@ -69,38 +172,133 @@ internal fun GlobalSearchContent(
     onClickItem: (Manga) -> Unit,
     onLongClickItem: (Manga) -> Unit,
     fromSourceId: Long? = null,
+    partitions: SearchResultPartitions = partitionSearchResults(items),
+    onlyShowHasResults: Boolean = false,
+    activeFilterSourceIds: Set<Long> = emptySet(),
+    onClickViewAll: (Source) -> Unit = {},
+    onRetrySource: (Source) -> Unit = {},
 ) {
+    val emptyPartition = partitionEmptySourcesForDisplay(
+        emptyEntries = partitions.empty,
+        activeFilterSourceIds = activeFilterSourceIds,
+    )
+    val emptySummary = buildEmptySourcesSummary(
+        emptyEntries = partitions.empty,
+        onlyShowHasResults = onlyShowHasResults,
+        activeFilterSourceIds = activeFilterSourceIds,
+    )
+    val inlineEmptyEntries = emptyPartition.activeFiltered
+
     LazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(vertical = 6.dp),
     ) {
-        items.forEach { (source, result) ->
-            item(key = source.id) {
-                GlobalSearchResultItem(
-                    title = fromSourceId?.let {
-                        "▶ ${source.name}".takeIf { source.id == fromSourceId }
-                    } ?: source.name,
-                    subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
-                    onClick = { onClickSource(source) },
+        items(
+            items = partitions.active,
+            key = { it.source.id },
+        ) { entry ->
+            SourceSearchBentoSection(
+                entry = entry,
+                fromSourceId = fromSourceId,
+                hasActiveFilters = entry.source.id in activeFilterSourceIds,
+                getManga = getManga,
+                onClickSource = onClickSource,
+                onClickViewAll = onClickViewAll,
+                onClickItem = onClickItem,
+                onLongClickItem = onLongClickItem,
+                modifier = Modifier.animateItem(),
+            )
+        }
+
+        items(
+            items = partitions.errored,
+            key = { "error-${it.source.id}" },
+        ) { entry ->
+            val error = entry.result as SearchItemResult.Error
+            val displayName = formatDisplaySourceName(entry.source, fromSourceId)
+            GlobalSearchErrorCard(
+                sourceName = displayName,
+                message = error.throwable.message,
+                onRetry = { onRetrySource(entry.source) },
+                modifier = Modifier.animateItem(),
+            )
+        }
+
+        items(
+            items = inlineEmptyEntries,
+            key = { it.source.id },
+        ) { entry ->
+            SourceSearchBentoSection(
+                entry = entry,
+                fromSourceId = fromSourceId,
+                hasActiveFilters = entry.source.id in activeFilterSourceIds,
+                getManga = getManga,
+                onClickSource = onClickSource,
+                onClickViewAll = onClickViewAll,
+                onClickItem = onClickItem,
+                onLongClickItem = onLongClickItem,
+                modifier = Modifier.animateItem(),
+            )
+        }
+
+        if (emptySummary != null) {
+            item(key = "empty-sources-summary") {
+                GlobalSearchCollapsedEmptyCard(
+                    summary = emptySummary,
+                    onClickSource = onClickSource,
                     modifier = Modifier.animateItem(),
-                ) {
-                    when (result) {
-                        SearchItemResult.Loading -> {
-                            GlobalSearchLoadingResultItem()
-                        }
-                        is SearchItemResult.Success -> {
-                            GlobalSearchCardRow(
-                                titles = result.result,
-                                getManga = getManga,
-                                onClick = onClickItem,
-                                onLongClick = onLongClickItem,
-                            )
-                        }
-                        is SearchItemResult.Error -> {
-                            GlobalSearchErrorResultItem(message = result.throwable.message)
-                        }
-                    }
-                }
+                )
             }
         }
     }
+}
+
+@Composable
+private fun SourceSearchBentoSection(
+    entry: SourceSearchEntry,
+    fromSourceId: Long?,
+    hasActiveFilters: Boolean,
+    getManga: @Composable (Manga) -> State<Manga>,
+    onClickSource: (Source) -> Unit,
+    onClickViewAll: (Source) -> Unit,
+    onClickItem: (Manga) -> Unit,
+    onLongClickItem: (Manga) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val source = entry.source
+    val result = entry.result
+    val isLoading = result is SearchItemResult.Loading
+    val itemCount = (result as? SearchItemResult.Success)?.result?.size ?: 0
+
+    GlobalSearchResultItem(
+        title = formatDisplaySourceName(source, fromSourceId),
+        langCode = source.lang,
+        isLoading = isLoading,
+        itemCount = itemCount,
+        hasActiveFilters = hasActiveFilters,
+        onClickSource = { onClickSource(source) },
+        onClickViewAll = { onClickViewAll(source) },
+        modifier = modifier,
+    ) {
+        when (result) {
+            SearchItemResult.Loading -> {
+                GlobalSearchLoadingResultItem()
+            }
+            is SearchItemResult.Success -> {
+                GlobalSearchCardRow(
+                    titles = result.result,
+                    getManga = getManga,
+                    onClick = onClickItem,
+                    onLongClick = onLongClickItem,
+                    onClickViewAll = { onClickViewAll(source) },
+                )
+            }
+            is SearchItemResult.Error -> Unit
+        }
+    }
+}
+
+internal fun formatDisplaySourceName(source: Source, fromSourceId: Long?): String {
+    return fromSourceId?.let {
+        "▶ ${source.name}".takeIf { source.id == fromSourceId }
+    } ?: source.name
 }

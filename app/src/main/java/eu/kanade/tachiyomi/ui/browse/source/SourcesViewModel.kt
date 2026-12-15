@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.ui.browse.source
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -11,6 +13,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.source.interactor.GetEnabledSources
 import eu.kanade.domain.source.interactor.ToggleSource
 import eu.kanade.domain.source.interactor.ToggleSourcePin
+import eu.kanade.presentation.browse.SOURCE_FILTER_ALL
 import eu.kanade.presentation.browse.SourceUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -45,6 +48,15 @@ class SourcesViewModel(
     val events = _events.receiveAsFlow()
 
     private val dialog = MutableStateFlow<Dialog?>(null)
+    private val activeSheet = MutableStateFlow<BrowseSheetTarget?>(null)
+    private val selectedFilterId = MutableStateFlow(SOURCE_FILTER_ALL)
+
+    val sheetViewModelStore = ViewModelStore()
+
+    val sheetViewModelStoreOwner: ViewModelStoreOwner = object : ViewModelStoreOwner {
+        override val viewModelStore: ViewModelStore
+            get() = sheetViewModelStore
+    }
 
     private val enabledSources = getEnabledSources.subscribe()
         .catch {
@@ -56,8 +68,16 @@ class SourcesViewModel(
     val state: StateFlow<State> = combine(
         enabledSources,
         dialog,
-    ) { items, dialog ->
-        State(dialog = dialog, isLoading = false, items = items)
+        activeSheet,
+        selectedFilterId,
+    ) { items, dialog, activeSheet, selectedFilterId ->
+        State(
+            dialog = dialog,
+            activeSheet = activeSheet,
+            isLoading = false,
+            items = items,
+            selectedFilterId = selectedFilterId,
+        )
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
@@ -109,17 +129,50 @@ class SourcesViewModel(
         dialog.update { null }
     }
 
+    fun openBrowseSheet(source: Source, listingQuery: String?) {
+        val current = activeSheet.value
+        if (current != null && (current.source.id != source.id || current.listingQuery != listingQuery)) {
+            sheetViewModelStore.clear()
+        }
+        activeSheet.value = BrowseSheetTarget(source = source, listingQuery = listingQuery)
+    }
+
+    fun closeBrowseSheet() {
+        activeSheet.value = null
+        sheetViewModelStore.clear()
+    }
+
+    fun setViewFilter(filterId: String) {
+        selectedFilterId.update { filterId }
+    }
+
+    fun resetViewFilter() {
+        selectedFilterId.update { SOURCE_FILTER_ALL }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        sheetViewModelStore.clear()
+    }
+
     sealed interface Event {
         data object FailedFetchingSources : Event
     }
 
     data class Dialog(val source: Source)
 
+    data class BrowseSheetTarget(
+        val source: Source,
+        val listingQuery: String?,
+    )
+
     @Immutable
     data class State(
         val dialog: Dialog? = null,
+        val activeSheet: BrowseSheetTarget? = null,
         val isLoading: Boolean = true,
         val items: List<SourceUiModel> = listOf(),
+        val selectedFilterId: String = SOURCE_FILTER_ALL,
     ) {
         val isEmpty = items.isEmpty()
     }

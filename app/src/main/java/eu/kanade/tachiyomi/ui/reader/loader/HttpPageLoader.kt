@@ -60,17 +60,7 @@ internal class HttpPageLoader(
      * Loads a page through the queue. Handles re-enqueueing pages if they were evicted from the cache.
      */
     override suspend fun loadPage(page: ReaderPage) = withContext(Dispatchers.IO) {
-        val imageUrl = page.imageUrl
-
-        // Check if the image has been deleted
-        if (page.status == Page.State.Ready && imageUrl != null && !chapterCache.isImageInCache(imageUrl)) {
-            page.status = Page.State.Queue
-        }
-
-        // Automatically retry failed pages when subscribed to this page
-        if (page.status is Page.State.Error) {
-            page.status = Page.State.Queue
-        }
+        resetQueueIfNeeded(page)
 
         // Start the page being read before anything else. Planning the chunks walks the whole chapter and takes
         // chunkProcessLock, and the chain only reaches this page once it has, so don't make it wait on either.
@@ -82,6 +72,31 @@ internal class HttpPageLoader(
             val continueLoading = chunks.take(2).flatten().map { it.index }.toSet()
             downloadJobs.keys.filter { it !in continueLoading }
                 .forEach { downloadJobs.remove(it)?.cancel() }
+        }
+    }
+
+    /**
+     * Loads a single page without preloading or cancelling surrounding pages.
+     */
+    override suspend fun ensurePageLoaded(page: ReaderPage) {
+        withContext(Dispatchers.IO) {
+            if (isRecycled) return@withContext
+            resetQueueIfNeeded(page)
+            launchLoadOnce(page)?.join()
+        }
+    }
+
+    private suspend fun resetQueueIfNeeded(page: ReaderPage) {
+        val imageUrl = page.imageUrl
+
+        // Check if the image has been deleted
+        if (page.status == Page.State.Ready && imageUrl != null && !chapterCache.isImageInCache(imageUrl)) {
+            page.status = Page.State.Queue
+        }
+
+        // Automatically retry failed pages when subscribed to this page
+        if (page.status is Page.State.Error) {
+            page.status = Page.State.Queue
         }
     }
 

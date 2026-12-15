@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxColors
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +25,11 @@ fun LabeledCheckbox(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    colors: CheckboxColors = CheckboxDefaults.colors(
+        checkedColor = MaterialTheme.colorScheme.primary,
+        checkmarkColor = MaterialTheme.colorScheme.onPrimary,
+        uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    ),
 ) {
     Row(
         modifier = modifier
@@ -44,6 +51,7 @@ fun LabeledCheckbox(
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
+            colors = colors,
         )
 
         Text(text = label)
