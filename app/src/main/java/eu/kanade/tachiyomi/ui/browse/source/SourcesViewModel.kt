@@ -13,6 +13,7 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.source.interactor.GetEnabledSources
 import eu.kanade.domain.source.interactor.ToggleSource
 import eu.kanade.domain.source.interactor.ToggleSourcePin
+import eu.kanade.presentation.browse.SOURCE_FILTER_ALL
 import eu.kanade.presentation.browse.SourceUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -48,6 +49,7 @@ class SourcesViewModel(
 
     private val dialog = MutableStateFlow<Dialog?>(null)
     private val activeSheet = MutableStateFlow<BrowseSheetTarget?>(null)
+    private val selectedFilterId = MutableStateFlow(SOURCE_FILTER_ALL)
 
     val sheetViewModelStore = ViewModelStore()
 
@@ -67,12 +69,14 @@ class SourcesViewModel(
         enabledSources,
         dialog,
         activeSheet,
-    ) { items, dialog, activeSheet ->
+        selectedFilterId,
+    ) { items, dialog, activeSheet, selectedFilterId ->
         State(
             dialog = dialog,
             activeSheet = activeSheet,
             isLoading = false,
             items = items,
+            selectedFilterId = selectedFilterId,
         )
     }
         .flowOn(Dispatchers.IO)
@@ -138,6 +142,14 @@ class SourcesViewModel(
         sheetViewModelStore.clear()
     }
 
+    fun setViewFilter(filterId: String) {
+        selectedFilterId.update { filterId }
+    }
+
+    fun resetViewFilter() {
+        selectedFilterId.update { SOURCE_FILTER_ALL }
+    }
+
     override fun onCleared() {
         super.onCleared()
         sheetViewModelStore.clear()
@@ -160,6 +172,7 @@ class SourcesViewModel(
         val activeSheet: BrowseSheetTarget? = null,
         val isLoading: Boolean = true,
         val items: List<SourceUiModel> = listOf(),
+        val selectedFilterId: String = SOURCE_FILTER_ALL,
     ) {
         val isEmpty = items.isEmpty()
     }

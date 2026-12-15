@@ -56,7 +56,6 @@ import eu.kanade.presentation.browse.components.BentoCardActionContainer
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import eu.kanade.presentation.browse.components.BentoCircularActionButton
 import eu.kanade.presentation.browse.components.BentoFilterChip
-import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.BentoSheetBadgePill
 import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.BrowseSkeletonScreen
@@ -191,36 +190,7 @@ private fun ExtensionContent(
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
 
     val consolidatedItems = remember(state.items) {
-        buildMap {
-            val updates = state.items.entries.find { (h, _) ->
-                h is ExtensionUiModel.Header.Resource && h.textRes == MR.strings.ext_updates_pending
-            }?.value.orEmpty()
-            val loaded = state.items.entries.find { (h, _) ->
-                h is ExtensionUiModel.Header.Resource && h.textRes == MR.strings.ext_installed
-            }?.value.orEmpty()
-
-            val allInstalled = (updates + loaded)
-                .distinctBy { it.extension.pkgName }
-                .sortedWith(
-                    compareByDescending<ExtensionUiModel.Item> {
-                        (it.extension as? Extension.Installed)?.hasUpdate == true
-                    }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.extension.name },
-                )
-
-            if (allInstalled.isNotEmpty()) {
-                put(ExtensionUiModel.Header.Resource(MR.strings.ext_installed), allInstalled)
-            }
-
-            state.items.forEach { (header, items) ->
-                if (header is ExtensionUiModel.Header.Resource &&
-                    (header.textRes == MR.strings.ext_installed || header.textRes == MR.strings.ext_updates_pending)
-                ) {
-                    // Handled in allInstalled
-                } else {
-                    put(header, items)
-                }
-            }
-        }
+        consolidateExtensionItems(state.items)
     }
 
     val installedItems = remember(consolidatedItems) {
@@ -245,8 +215,12 @@ private fun ExtensionContent(
         )
     }
 
-    var selectedFilterId by remember { mutableStateOf(FILTER_ALL) }
-    val effectiveFilterId = if (filterChips.any { it.id == selectedFilterId }) selectedFilterId else FILTER_ALL
+    val effectiveFilterId = remember(filterChips, state.selectedFilterId) {
+        resolveEffectiveExtensionFilter(
+            chips = filterChips,
+            selectedFilterId = state.selectedFilterId,
+        )
+    }
 
     val displayedEntries = remember(
         consolidatedItems,
@@ -339,20 +313,6 @@ private fun ExtensionContent(
                         modifier = Modifier.clickable {
                             context.launchRequestPackageInstallsPermission()
                         },
-                    )
-                }
-            }
-
-            if (filterChips.isNotEmpty()) {
-                item(
-                    contentType = "filter-rail",
-                    key = "extension-filter-rail",
-                ) {
-                    BentoFilterRail(
-                        chips = filterChips,
-                        selectedFilterId = effectiveFilterId,
-                        onSelectFilter = { selectedFilterId = it.id },
-                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
             }
@@ -849,6 +809,48 @@ internal const val FILTER_NSFW = "18+"
 private const val EXTENSION_STREAM_INITIAL_BATCH = 25
 private const val EXTENSION_STREAM_BATCH_SIZE = 20
 private const val EXTENSION_STREAM_PREFETCH_DISTANCE = 8
+
+internal fun consolidateExtensionItems(
+    items: Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>>,
+): Map<ExtensionUiModel.Header, List<ExtensionUiModel.Item>> {
+    return buildMap {
+        val updates = items.entries.find { (h, _) ->
+            h is ExtensionUiModel.Header.Resource && h.textRes == MR.strings.ext_updates_pending
+        }?.value.orEmpty()
+        val loaded = items.entries.find { (h, _) ->
+            h is ExtensionUiModel.Header.Resource && h.textRes == MR.strings.ext_installed
+        }?.value.orEmpty()
+
+        val allInstalled = (updates + loaded)
+            .distinctBy { it.extension.pkgName }
+            .sortedWith(
+                compareByDescending<ExtensionUiModel.Item> {
+                    (it.extension as? Extension.Installed)?.hasUpdate == true
+                }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.extension.name },
+            )
+
+        if (allInstalled.isNotEmpty()) {
+            put(ExtensionUiModel.Header.Resource(MR.strings.ext_installed), allInstalled)
+        }
+
+        items.forEach { (header, headerItems) ->
+            if (header is ExtensionUiModel.Header.Resource &&
+                (header.textRes == MR.strings.ext_installed || header.textRes == MR.strings.ext_updates_pending)
+            ) {
+                // Handled in allInstalled
+            } else {
+                put(header, headerItems)
+            }
+        }
+    }
+}
+
+internal fun resolveEffectiveExtensionFilter(
+    chips: List<BentoFilterChip>,
+    selectedFilterId: String,
+): String {
+    return if (chips.any { it.id == selectedFilterId }) selectedFilterId else FILTER_ALL
+}
 
 internal fun extensionSourceDotCount(sourceCount: Int): Int {
     return if (sourceCount <= 1) 0 else sourceCount.coerceAtMost(5)
