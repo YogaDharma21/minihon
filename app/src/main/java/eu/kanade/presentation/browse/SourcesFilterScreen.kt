@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -34,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.BentoFilterRail
+import eu.kanade.presentation.browse.components.BrowseFilterDrawer
 import eu.kanade.presentation.browse.components.LedgerBadgePill
 import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
@@ -43,6 +47,7 @@ import eu.kanade.presentation.browse.components.LedgerSectionHeader
 import eu.kanade.presentation.browse.components.LedgerStatusBar
 import eu.kanade.presentation.browse.components.LedgerTone
 import eu.kanade.presentation.browse.components.SourceIcon
+import eu.kanade.presentation.browse.components.browseViewFilterSection
 import eu.kanade.presentation.browse.components.rememberMatteLedgerPalette
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -70,32 +75,14 @@ fun SourcesFilterScreen(
     onClickSettings: (() -> Unit)? = null,
 ) {
     val palette = rememberMatteLedgerPalette()
-    val context = LocalContext.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(SourcesFilterChip.All) }
 
-    val languageDisplayNames = remember(state.items, context) {
-        state.items.keys.associateWith { lang ->
-            LocaleHelper.getSourceDisplayName(lang, context)
-        }
-    }
-    val filterResult = remember(
-        state.items,
-        state.enabledLanguages,
-        state.disabledSources,
-        selectedFilter,
-        searchQuery,
-        languageDisplayNames,
-    ) {
-        buildSourcesFilterResult(
-            items = state.items,
-            enabledLanguages = state.enabledLanguages,
-            disabledSources = state.disabledSources,
-            selectedChip = selectedFilter,
-            query = searchQuery,
-            languageNameProvider = { lang -> languageDisplayNames[lang] ?: lang },
-        )
-    }
+    val filterResult = rememberSourcesFilterResult(
+        state = state,
+        selectedFilter = selectedFilter,
+        searchQuery = searchQuery,
+    )
 
     Scaffold(
         containerColor = palette.canvas,
@@ -152,8 +139,144 @@ fun SourcesFilterScreen(
 }
 
 @Composable
-private fun SourcesFilterContent(
-    contentPadding: PaddingValues,
+fun SourcesFilterSheet(
+    state: SourcesFilterViewModel.State,
+    viewFilterChips: List<BentoFilterChip>,
+    selectedViewFilterId: String,
+    hasActiveViewFilter: Boolean,
+    onSelectViewFilter: (BentoFilterChip) -> Unit,
+    onResetViewFilter: () -> Unit,
+    onClickLanguage: (String) -> Unit,
+    onClickSource: (Source) -> Unit,
+    onToggleLanguageSources: (List<Source>, Boolean) -> Unit,
+    onClickSettings: (() -> Unit)? = null,
+    onDismissRequest: () -> Unit,
+) {
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var selectedFilter by rememberSaveable { mutableStateOf(SourcesFilterChip.All) }
+
+    val filterResult = if (state is SourcesFilterViewModel.State.Success) {
+        rememberSourcesFilterResult(
+            state = state,
+            selectedFilter = selectedFilter,
+            searchQuery = searchQuery,
+        )
+    } else {
+        null
+    }
+
+    BrowseFilterDrawer(
+        title = stringResource(MR.strings.sources_filter_title),
+        onDismissRequest = onDismissRequest,
+        badgeText = filterResult?.let {
+            stringResource(MR.strings.sources_visible_count, it.visibleSourcesCount)
+        },
+        onClickSettings = onClickSettings,
+    ) {
+        when (state) {
+            SourcesFilterViewModel.State.Loading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            is SourcesFilterViewModel.State.Error -> {
+                EmptyScreen(
+                    stringRes = MR.strings.internal_error,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .heightIn(max = 280.dp),
+                    observeScrollChrome = false,
+                )
+            }
+            is SourcesFilterViewModel.State.Success -> {
+                if (state.isEmpty) {
+                    EmptyScreen(
+                        stringRes = MR.strings.source_filter_empty_screen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .heightIn(max = 280.dp),
+                        observeScrollChrome = false,
+                    )
+                } else {
+                    SourcesFilterContent(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false),
+                        contentPadding = PaddingValues(0.dp),
+                        observeScrollChrome = false,
+                        topContent = if (viewFilterChips.isNotEmpty()) {
+                            {
+                                browseViewFilterSection(
+                                    chips = viewFilterChips,
+                                    selectedFilterId = selectedViewFilterId,
+                                    hasActiveFilter = hasActiveViewFilter,
+                                    onSelectFilter = onSelectViewFilter,
+                                    onResetFilter = onResetViewFilter,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        state = state,
+                        filterResult = filterResult!!,
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { searchQuery = it },
+                        selectedFilter = selectedFilter,
+                        onSelectFilter = { selectedFilter = it },
+                        onClearFilters = {
+                            searchQuery = ""
+                            selectedFilter = SourcesFilterChip.All
+                        },
+                        onClickLanguage = onClickLanguage,
+                        onClickSource = onClickSource,
+                        onToggleLanguageSources = onToggleLanguageSources,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberSourcesFilterResult(
+    state: SourcesFilterViewModel.State.Success,
+    selectedFilter: SourcesFilterChip,
+    searchQuery: String,
+): SourcesFilterResult {
+    val context = LocalContext.current
+    val languageDisplayNames = remember(state.items, context) {
+        state.items.keys.associateWith { lang ->
+            LocaleHelper.getSourceDisplayName(lang, context)
+        }
+    }
+    return remember(
+        state.items,
+        state.enabledLanguages,
+        state.disabledSources,
+        selectedFilter,
+        searchQuery,
+        languageDisplayNames,
+    ) {
+        buildSourcesFilterResult(
+            items = state.items,
+            enabledLanguages = state.enabledLanguages,
+            disabledSources = state.disabledSources,
+            selectedChip = selectedFilter,
+            query = searchQuery,
+            languageNameProvider = { lang -> languageDisplayNames[lang] ?: lang },
+        )
+    }
+}
+
+@Composable
+internal fun SourcesFilterContent(
     state: SourcesFilterViewModel.State.Success,
     filterResult: SourcesFilterResult,
     searchQuery: String,
@@ -164,6 +287,10 @@ private fun SourcesFilterContent(
     onClickLanguage: (String) -> Unit,
     onClickSource: (Source) -> Unit,
     onToggleLanguageSources: (List<Source>, Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    observeScrollChrome: Boolean = true,
+    topContent: (LazyListScope.() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     val allLabel = stringResource(MR.strings.sources_filter_all_count, filterResult.totalLanguagesCount)
@@ -197,9 +324,13 @@ private fun SourcesFilterContent(
     }
 
     FastScrollLazyColumn(
+        modifier = modifier,
         state = listState,
         contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 24.dp),
+        observeScrollChrome = observeScrollChrome,
     ) {
+        topContent?.invoke(this)
+
         item(
             key = "sources-filter-search",
             contentType = "search",
