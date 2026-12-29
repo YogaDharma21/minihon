@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -358,6 +360,7 @@ data object LibraryTab : Tab {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .background(MaterialTheme.colorScheme.background)
                                         .onSizeChanged {
                                             if (it.height > 0) {
                                                 baseHeaderHeightPx = it.height
@@ -396,6 +399,7 @@ data object LibraryTab : Tab {
                                         onSearchQueryChange = viewModel::search,
                                         onClickSettings = null,
                                         scrollBehavior = null,
+                                        showBottomDivider = !showCategoryTabs,
                                     )
 
                                     if (showCategoryTabs) {

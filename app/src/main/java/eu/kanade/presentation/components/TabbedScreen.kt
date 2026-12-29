@@ -1,13 +1,13 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,22 +23,18 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,10 +81,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LocalScrollChromeActive
 import tachiyomi.presentation.core.components.LocalScrollChromeObserver
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
-import tachiyomi.presentation.core.theme.surfaceInset
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -113,7 +108,7 @@ fun TabbedScreen(
     ) { contentPadding ->
         var baseHeaderHeightPx by rememberSaveable { mutableIntStateOf(cachedTabbedHeaderHeightPx) }
         val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-        val fallbackHeight = statusBarTop + 114.dp
+        val fallbackHeight = statusBarTop + 61.dp
         val headerHeight = if (baseHeaderHeightPx > 0) {
             with(LocalDensity.current) { baseHeaderHeightPx.toDp() }
         } else {
@@ -221,9 +216,11 @@ fun TabbedScreen(
                         enter = topAppBarEnterTransition,
                         exit = topAppBarExitTransition,
                     ) {
-                        Box(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.background)
+                                .windowInsetsPadding(WindowInsets.statusBars)
                                 .onSizeChanged {
                                     if (it.height > 0) {
                                         baseHeaderHeightPx = it.height
@@ -231,128 +228,80 @@ fun TabbedScreen(
                                     }
                                 },
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                shadowElevation = 8.dp,
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .windowInsetsPadding(WindowInsets.statusBars)
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .height(60.dp)
+                                    .padding(start = if (tab.isActionMode || isSearching) 4.dp else 20.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 4.dp, vertical = 3.dp),
-                                ) {
-                                    Row(
+                                if (tab.isActionMode) {
+                                    IconButton(onClick = { tab.onCancelActionMode?.invoke() }) {
+                                        Icon(
+                                            imageVector = MaterialSymbols.Rounded.Close,
+                                            contentDescription = stringResource(MR.strings.action_cancel),
+                                            tint = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                    Text(
+                                        text = "${tab.actionModeCounter}",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Normal,
+                                            fontSize = 20.sp,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp),
+                                            .weight(1f)
+                                            .padding(start = 8.dp),
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        AppBarActions(tab.actionModeActions)
+                                    }
+                                } else if (isSearching) {
+                                    SearchRow(
+                                        searchQuery = searchQuery.orEmpty(),
+                                        onChangeSearchQuery = onChangeSearchQuery,
+                                    )
+                                } else {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        horizontalArrangement = Arrangement.spacedBy(28.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        if (tab.isActionMode) {
-                                            IconButton(onClick = { tab.onCancelActionMode?.invoke() }) {
+                                        tabs.forEachIndexed { index, tabItem ->
+                                            SegmentedTabButton(
+                                                selected = state.currentPage == index,
+                                                onClick = {
+                                                    if (tab.isActionMode) {
+                                                        tab.onCancelActionMode?.invoke()
+                                                    }
+                                                    scope.launch { state.animateScrollToPage(index) }
+                                                },
+                                                title = stringResource(tabItem.titleRes),
+                                                badgeCount = tabItem.badgeNumber,
+                                            )
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (searchEnabled) {
+                                            IconButton(onClick = { onChangeSearchQuery("") }) {
                                                 Icon(
-                                                    imageVector = MaterialSymbols.Rounded.Close,
-                                                    contentDescription = stringResource(MR.strings.action_cancel),
+                                                    imageVector = MaterialSymbols.Rounded.Search,
+                                                    contentDescription = stringResource(MR.strings.action_search),
                                                     tint = MaterialTheme.colorScheme.onSurface,
                                                 )
                                             }
-                                            Text(
-                                                text = "${tab.actionModeCounter}",
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 19.sp,
-                                                    letterSpacing = (-0.02).sp,
-                                                ),
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(start = 8.dp),
-                                            )
-
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                AppBarActions(tab.actionModeActions)
-                                            }
-                                        } else if (isSearching) {
-                                            SearchRow(
-                                                searchQuery = searchQuery.orEmpty(),
-                                                onChangeSearchQuery = onChangeSearchQuery,
-                                            )
-                                        } else {
-                                            Text(
-                                                text = stringResource(titleRes),
-                                                style = MaterialTheme.typography.titleMedium.copy(
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    fontSize = 19.sp,
-                                                    letterSpacing = (-0.02).sp,
-                                                ),
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .padding(start = 8.dp),
-                                            )
-
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                if (searchEnabled) {
-                                                    IconButton(onClick = { onChangeSearchQuery("") }) {
-                                                        Icon(
-                                                            imageVector = MaterialSymbols.Rounded.Search,
-                                                            contentDescription = stringResource(
-                                                                MR.strings.action_search,
-                                                            ),
-                                                            tint = MaterialTheme.colorScheme.onSurface,
-                                                        )
-                                                    }
-                                                }
-                                                AppBarActions(tab.actions)
-                                            }
                                         }
-                                    }
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surfaceInset,
-                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                        modifier = Modifier.fillMaxWidth(),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(4.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            tabs.forEachIndexed { index, tabItem ->
-                                                SegmentedTabButton(
-                                                    selected = state.currentPage == index,
-                                                    onClick = {
-                                                        if (tab.isActionMode) {
-                                                            tab.onCancelActionMode?.invoke()
-                                                        }
-                                                        scope.launch { state.animateScrollToPage(index) }
-                                                    },
-                                                    title = stringResource(tabItem.titleRes),
-                                                    badgeCount = tabItem.badgeNumber,
-                                                    modifier = Modifier.weight(1f),
-                                                )
-                                            }
-                                        }
+                                        AppBarActions(tab.actions)
                                     }
                                 }
                             }
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.borderHairline,
+                            )
                         }
                     }
                 }
@@ -457,51 +406,56 @@ fun SegmentedTabButton(
     badgeCount: Int? = null,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Transparent
-        },
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "tabBg",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
-        label = "tabContent",
-    )
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.subtle
+    }
+    val interactionSource = remember { MutableInteractionSource() }
 
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        shape = CircleShape,
-        color = backgroundColor,
-        contentColor = contentColor,
-        modifier = modifier.height(34.dp),
+    Column(
+        modifier = modifier
+            .width(IntrinsicSize.Max)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.Start,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 10.dp),
-            contentAlignment = Alignment.Center,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                ProvideTextStyle(
-                    MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 13.sp,
-                        letterSpacing = 0.2.sp,
+            Text(
+                text = title,
+                color = contentColor,
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (badgeCount != null && badgeCount > 0) {
+                Text(
+                    text = "$badgeCount",
+                    color = MaterialTheme.colorScheme.subtle,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
                     ),
-                ) {
-                    TabText(text = title, badgeCount = badgeCount)
-                }
+                    maxLines = 1,
+                )
             }
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent),
+        )
     }
 }
 

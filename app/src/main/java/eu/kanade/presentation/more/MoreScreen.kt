@@ -27,8 +27,11 @@ import eu.kanade.presentation.more.settings.partitionMoreHubSections
 import eu.kanade.presentation.more.settings.resolveDownloadQueuePresentation
 import eu.kanade.presentation.more.settings.subtitleText
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
+import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CloudOff
+import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
@@ -60,6 +63,10 @@ fun MoreScreen(
     onClickAbout: () -> Unit,
     onClickSearch: (() -> Unit)? = null,
     onNavigateUp: (() -> Unit)? = null,
+    downloadedOnly: Boolean = false,
+    onToggleDownloadedOnly: (Boolean) -> Unit = {},
+    incognitoMode: Boolean = false,
+    onToggleIncognitoMode: (Boolean) -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val listState = rememberLazyListState()
@@ -92,6 +99,30 @@ fun MoreScreen(
         ) {
             item(key = "header_quick_access") {
                 PreferenceGroupHeader(title = stringResource(MR.strings.pref_section_quick_access))
+            }
+            item(key = "card_quick_toggles") {
+                MatteGroupedCard(items = listOf(0, 1)) { index ->
+                    if (index == 0) {
+                        SwitchPreferenceWidget(
+                            title = stringResource(MR.strings.label_downloaded_only),
+                            subtitle = stringResource(MR.strings.downloaded_only_summary),
+                            icon = MaterialSymbols.Rounded.CloudOff,
+                            checked = downloadedOnly,
+                            onCheckedChanged = onToggleDownloadedOnly,
+                        )
+                    } else {
+                        SwitchPreferenceWidget(
+                            title = stringResource(MR.strings.pref_incognito_mode),
+                            subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
+                            icon = MaterialSymbols.Rounded.Eyeglasses2,
+                            checked = incognitoMode,
+                            onCheckedChanged = onToggleIncognitoMode,
+                        )
+                    }
+                }
+            }
+            item(key = "spacer_quick_toggles") {
+                Spacer(modifier = Modifier.height(8.dp))
             }
             item(key = "card_quick_access") {
                 MatteGroupedCard(items = MoreUtilityItem.entries) { item ->

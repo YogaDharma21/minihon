@@ -1,6 +1,6 @@
 package eu.kanade.presentation.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -14,19 +14,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -46,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -94,6 +94,7 @@ fun AppBar(
     actionModeActions: @Composable RowScope.() -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    showBottomDivider: Boolean = true,
 ) {
     val isActionMode by remember(actionModeCounter) {
         derivedStateOf { actionModeCounter > 0 }
@@ -122,6 +123,7 @@ fun AppBar(
         isActionMode = isActionMode,
         onCancelActionMode = onCancelActionMode,
         scrollBehavior = scrollBehavior,
+        showBottomDivider = showBottomDivider,
     )
 }
 
@@ -143,49 +145,49 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    showBottomDivider: Boolean = true,
 ) {
-    Box(
+    val containerColor = backgroundColor ?: MaterialTheme.colorScheme.background
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .background(containerColor)
+            .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        Surface(
-            shape = if (hasSubtitle) RoundedCornerShape(24.dp) else CircleShape,
-            color = backgroundColor ?: MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-            shadowElevation = 8.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            TopAppBar(
-                navigationIcon = {
-                    if (isActionMode) {
-                        IconButton(onClick = onCancelActionMode) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Close,
-                                contentDescription = stringResource(MR.strings.action_cancel),
-                            )
-                        }
-                    } else {
-                        navigateUp?.let {
-                            IconButton(onClick = it) {
-                                UpIcon(navigationIcon = navigationIcon)
-                            }
+        TopAppBar(
+            navigationIcon = {
+                if (isActionMode) {
+                    IconButton(onClick = onCancelActionMode) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_cancel),
+                        )
+                    }
+                } else {
+                    navigateUp?.let {
+                        IconButton(onClick = it) {
+                            UpIcon(navigationIcon = navigationIcon)
                         }
                     }
-                },
-                title = titleContent,
-                actions = actions,
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-                windowInsets = WindowInsets(0),
-                scrollBehavior = scrollBehavior,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                }
+            },
+            title = titleContent,
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                actionIconContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            windowInsets = WindowInsets(0),
+            scrollBehavior = scrollBehavior,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        if (showBottomDivider) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
             )
         }
     }
@@ -223,6 +225,7 @@ fun AppBarTitle(
 fun AppBarActions(
     actions: List<AppBar.AppBarAction>,
     overflowMenuOffset: DpOffset = DpOffset(0.dp, 4.dp),
+    showOverflowDot: Boolean = false,
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
@@ -266,10 +269,20 @@ fun AppBarActions(
                 IconButton(
                     onClick = { showMenu = !showMenu },
                 ) {
-                    Icon(
-                        MaterialSymbols.Rounded.MoreVert,
-                        contentDescription = stringResource(MR.strings.action_menu_overflow_description),
-                    )
+                    Box {
+                        Icon(
+                            MaterialSymbols.Rounded.MoreVert,
+                            contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                        )
+                        if (showOverflowDot) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(6.dp)
+                                    .background(MaterialTheme.colorScheme.secondary, CircleShape),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -328,6 +341,7 @@ fun SearchToolbar(
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    showBottomDivider: Boolean = true,
 ) {
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -466,6 +480,7 @@ fun SearchToolbar(
         },
         isActionMode = false,
         scrollBehavior = scrollBehavior,
+        showBottomDivider = showBottomDivider,
     )
 }
 

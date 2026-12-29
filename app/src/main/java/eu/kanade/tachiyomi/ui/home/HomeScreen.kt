@@ -3,24 +3,16 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -28,22 +20,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -56,22 +45,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.TabNavigator
-import eu.kanade.presentation.more.settings.widget.minihonSwitchColors
 import eu.kanade.presentation.theme.LocalScrollChromeState
 import eu.kanade.presentation.theme.bottomAppBarEnterTransition
 import eu.kanade.presentation.theme.bottomAppBarExitTransition
@@ -92,11 +82,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.rounded.CloudOff
-import mihon.icons.materialsymbols.rounded.Eyeglasses2
-import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LocalScrollChromeActive
 import tachiyomi.presentation.core.components.LocalScrollChromeObserver
@@ -104,6 +89,7 @@ import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPa
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.collectAsState
 
 object HomeScreen : Screen() {
@@ -115,15 +101,15 @@ object HomeScreen : Screen() {
     private val showBottomNavEvent = Channel<Boolean>()
 
     @Suppress("ConstPropertyName")
-    private const val TabFadeDuration = 120
-
-    @Suppress("ConstPropertyName")
     private const val TabNavigatorKey = "HomeTabs"
+
+    private val BottomBarHeight = 58.dp
 
     internal val TABS = listOf(
         LibraryTab,
         ActivityTab,
         BrowseTab,
+        MoreTab,
     )
 
     @Composable
@@ -152,10 +138,7 @@ object HomeScreen : Screen() {
 
             val context = LocalContext.current
             val graph = remember { context.appGraph }
-            val downloadedOnly by graph.basePreferences.downloadedOnly.collectAsState()
-            val incognitoMode by graph.basePreferences.incognitoMode.collectAsState()
             val showNavLabels by graph.uiPreferences.showNavLabels.collectAsState()
-            var showQuickSettings by remember { mutableStateOf(false) }
 
             val updatesBadgeCount by remember(graph) {
                 combine(
@@ -173,15 +156,17 @@ object HomeScreen : Screen() {
             val activityImage = AnimatedImageVector.animatedVectorResource(R.drawable.animated_updates)
             val browseEnter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_enter)
             val browseExit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_browse_exit)
+            val moreEnter = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_enter)
+            val moreExit = AnimatedImageVector.animatedVectorResource(R.drawable.animated_more_exit)
 
             val libraryTitle = stringResource(MR.strings.label_library)
             val activityTitle = stringResource(MR.strings.label_activity)
             val browseTitle = stringResource(MR.strings.browse)
+            val settingsTitle = stringResource(MR.strings.label_settings)
 
-            // Provide usable navigator to content screen
             CompositionLocalProvider(
                 LocalNavigator provides navigator,
-                LocalFloatingDockBottomPadding provides 80.dp,
+                LocalFloatingDockBottomPadding provides BottomBarHeight,
                 LocalScrollChromeState provides scrollChromeState,
                 LocalScrollChromeObserver provides scrollChromeState,
             ) {
@@ -220,182 +205,80 @@ object HomeScreen : Screen() {
                         }
                     }
 
-                    if (showQuickSettings) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    showQuickSettings = false
-                                },
-                        )
-                    }
-
                     AnimatedVisibility(
                         visible = scrollChromeState.isVisible && !isBottomNavSuppressed,
                         enter = bottomAppBarEnterTransition,
                         exit = bottomAppBarExitTransition,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(horizontal = 24.dp)
-                            .padding(bottom = 16.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter),
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.End,
+                        Surface(
+                            shape = RectangleShape,
+                            color = MaterialTheme.colorScheme.background,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            AnimatedVisibility(
-                                visible = showQuickSettings,
-                                enter = fadeIn(animationSpec = tween(180)) + slideInVertically(
-                                    animationSpec = tween(180, easing = FastOutSlowInEasing),
-                                ) { it / 3 },
-                                exit = fadeOut(animationSpec = tween(140)) + slideOutVertically(
-                                    animationSpec = tween(140, easing = FastOutSlowInEasing),
-                                ) { it / 3 },
-                            ) {
-                                QuickSettingsPopover(
-                                    downloadedOnly = downloadedOnly,
-                                    onToggleDownloadedOnly = {
-                                        graph.basePreferences.downloadedOnly.set(!downloadedOnly)
-                                    },
-                                    incognitoMode = incognitoMode,
-                                    onToggleIncognitoMode = {
-                                        graph.basePreferences.incognitoMode.set(!incognitoMode)
-                                    },
-                                    onOpenAllSettings = {
-                                        showQuickSettings = false
-                                        navigator.push(MoreTab)
-                                    },
-                                    modifier = Modifier.padding(bottom = 8.dp),
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.borderHairline,
                                 )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                    shadowElevation = 2.dp,
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .height(BottomBarHeight),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        TABS.fastForEach { tab ->
-                                            val selected = tabNavigator.current::class == tab::class
-                                            val badgeCount = when (tab) {
-                                                is ActivityTab -> updatesBadgeCount
-                                                is UpdatesTab -> updatesBadgeCount
-                                                is BrowseTab -> extensionBadgeCount
-                                                else -> 0
-                                            }
-                                            val (title, painter) = when (tab) {
-                                                is LibraryTab ->
-                                                    libraryTitle to
-                                                        rememberAnimatedVectorPainter(libraryImage, selected)
-                                                is ActivityTab ->
-                                                    activityTitle to
-                                                        rememberAnimatedVectorPainter(activityImage, selected)
-                                                is BrowseTab ->
-                                                    browseTitle to
-                                                        rememberAnimatedVectorPainter(browseEnter, browseExit, selected)
-                                                else -> tab.options.title to tab.options.icon!!
-                                            }
-                                            FloatingDockItem(
-                                                title = title,
-                                                painter = painter,
-                                                tab = tab,
-                                                badgeCount = badgeCount,
-                                                selected = selected,
-                                                showLabel = showNavLabels,
-                                                onClick = {
-                                                    showQuickSettings = false
-                                                    if (!selected) {
-                                                        val currentIdx = TABS.indexOfFirst {
-                                                            it::class == tabNavigator.current::class
-                                                        }
-                                                        val targetIdx = TABS.indexOfFirst {
-                                                            it::class == tab::class
-                                                        }
-                                                        transitionDirection = if (targetIdx >= currentIdx) {
-                                                            TabTransitionDirection.Forward
-                                                        } else {
-                                                            TabTransitionDirection.Backward
-                                                        }
-                                                        tabNavigator.current = tab
-                                                    } else {
-                                                        scope.launch { tab.onReselect(navigator) }
+                                    TABS.fastForEach { tab ->
+                                        val isSelected = tabNavigator.current::class == tab::class
+                                        val badgeCount = when (tab) {
+                                            is ActivityTab -> updatesBadgeCount
+                                            is UpdatesTab -> updatesBadgeCount
+                                            is BrowseTab -> extensionBadgeCount
+                                            else -> 0
+                                        }
+                                        val (title, painter) = when (tab) {
+                                            is LibraryTab ->
+                                                libraryTitle to
+                                                    rememberAnimatedVectorPainter(libraryImage, isSelected)
+                                            is ActivityTab ->
+                                                activityTitle to
+                                                    rememberAnimatedVectorPainter(activityImage, isSelected)
+                                            is BrowseTab ->
+                                                browseTitle to
+                                                    rememberAnimatedVectorPainter(browseEnter, browseExit, isSelected)
+                                            is MoreTab ->
+                                                settingsTitle to
+                                                    rememberAnimatedVectorPainter(moreEnter, moreExit, isSelected)
+                                            else -> tab.options.title to tab.options.icon!!
+                                        }
+                                        BottomNavItem(
+                                            title = title,
+                                            painter = painter,
+                                            tab = tab,
+                                            badgeCount = badgeCount,
+                                            isSelected = isSelected,
+                                            showLabel = showNavLabels,
+                                            onClick = {
+                                                if (!isSelected) {
+                                                    val currentIdx = TABS.indexOfFirst {
+                                                        it::class == tabNavigator.current::class
                                                     }
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(8.dp))
-
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                    shadowElevation = 2.dp,
-                                    onClick = { showQuickSettings = !showQuickSettings },
-                                ) {
-                                    Box(
-                                        modifier = Modifier.size(46.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Settings,
-                                            contentDescription = stringResource(MR.strings.label_settings),
-                                            tint = if (showQuickSettings) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(20.dp),
-                                        )
-
-                                        val indicatorCount = quickSettingsIndicatorCount(
-                                            downloadedOnly = downloadedOnly,
-                                            incognitoMode = incognitoMode,
-                                        )
-                                        if (indicatorCount == 2) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .padding(top = 9.dp, end = 9.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                            ) {
-                                                repeat(2) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .size(5.dp)
-                                                            .background(
-                                                                MaterialTheme.colorScheme.primary,
-                                                                CircleShape,
-                                                            ),
-                                                    )
+                                                    val targetIdx = TABS.indexOfFirst {
+                                                        it::class == tab::class
+                                                    }
+                                                    transitionDirection = if (targetIdx >= currentIdx) {
+                                                        TabTransitionDirection.Forward
+                                                    } else {
+                                                        TabTransitionDirection.Backward
+                                                    }
+                                                    tabNavigator.current = tab
+                                                } else {
+                                                    scope.launch { tab.onReselect(navigator) }
                                                 }
-                                            }
-                                        } else if (indicatorCount == 1) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .align(Alignment.TopEnd)
-                                                    .padding(top = 9.dp, end = 9.dp)
-                                                    .size(6.dp)
-                                                    .background(
-                                                        MaterialTheme.colorScheme.primary,
-                                                        CircleShape,
-                                                    ),
-                                            )
-                                        }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     }
                                 }
                             }
@@ -405,17 +288,12 @@ object HomeScreen : Screen() {
             }
 
             val goToLibraryTab = {
-                showQuickSettings = false
                 transitionDirection = TabTransitionDirection.Backward
                 tabNavigator.current = LibraryTab
             }
 
-            BackHandler(enabled = navigator.lastItem == this && showQuickSettings) {
-                showQuickSettings = false
-            }
-
             BackHandler(
-                enabled = navigator.lastItem == this && !showQuickSettings && tabNavigator.current != LibraryTab,
+                enabled = navigator.lastItem == this && tabNavigator.current != LibraryTab,
                 onBack = goToLibraryTab,
             )
 
@@ -467,7 +345,8 @@ object HomeScreen : Screen() {
                                 if (it.toDownloads) {
                                     navigator.push(DownloadQueueScreen)
                                 } else {
-                                    navigator.push(MoreTab)
+                                    transitionDirection = TabTransitionDirection.Forward
+                                    tabNavigator.current = MoreTab
                                 }
                             }
                         }
@@ -477,11 +356,6 @@ object HomeScreen : Screen() {
         }
     }
 
-    internal fun quickSettingsIndicatorCount(
-        downloadedOnly: Boolean,
-        incognitoMode: Boolean,
-    ): Int = (if (downloadedOnly) 1 else 0) + (if (incognitoMode) 1 else 0)
-
     internal fun formatDockBadgeCount(count: Int): String? = when {
         count <= 0 -> null
         count >= 100 -> "99+"
@@ -489,196 +363,65 @@ object HomeScreen : Screen() {
     }
 
     @Composable
-    private fun QuickSettingsPopover(
-        downloadedOnly: Boolean,
-        onToggleDownloadedOnly: () -> Unit,
-        incognitoMode: Boolean,
-        onToggleIncognitoMode: () -> Unit,
-        onOpenAllSettings: () -> Unit,
-        modifier: Modifier = Modifier,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-            shadowElevation = 4.dp,
-            modifier = modifier.width(240.dp),
-        ) {
-            Column(
-                modifier = Modifier.padding(vertical = 4.dp),
-            ) {
-                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-                    QuickSettingsToggleRow(
-                        icon = MaterialSymbols.Rounded.CloudOff,
-                        label = stringResource(MR.strings.label_downloaded_only),
-                        checked = downloadedOnly,
-                        onClick = onToggleDownloadedOnly,
-                    )
-
-                    QuickSettingsToggleRow(
-                        icon = MaterialSymbols.Rounded.Eyeglasses2,
-                        label = stringResource(MR.strings.pref_incognito_mode),
-                        checked = incognitoMode,
-                        onClick = onToggleIncognitoMode,
-                    )
-
-                    HorizontalDivider(
-                        color = MaterialTheme.colorScheme.borderHairline,
-                        thickness = 1.dp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onOpenAllSettings)
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Settings,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "All settings",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun QuickSettingsToggleRow(
-        icon: ImageVector,
-        label: String,
-        checked: Boolean,
-        onClick: () -> Unit,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                colors = minihonSwitchColors(),
-                modifier = Modifier.scale(0.8f),
-            )
-        }
-    }
-
-    @Composable
-    private fun FloatingDockItem(
+    private fun BottomNavItem(
         title: String,
-        painter: androidx.compose.ui.graphics.painter.Painter,
+        painter: Painter,
         tab: eu.kanade.presentation.util.Tab,
         badgeCount: Int,
-        selected: Boolean,
+        isSelected: Boolean,
         showLabel: Boolean,
         onClick: () -> Unit,
+        modifier: Modifier = Modifier,
     ) {
-        val backgroundColor by animateColorAsState(
-            targetValue = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                Color.Transparent
-            },
-            animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
-            label = "dockItemBg",
-        )
-        val contentColor by animateColorAsState(
-            targetValue = if (selected) {
-                MaterialTheme.colorScheme.onPrimary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
-            label = "dockItemContent",
-        )
+        val contentColor = if (isSelected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.subtle
+        }
+        val interactionSource = remember { MutableInteractionSource() }
 
-        Surface(
-            selected = selected,
-            onClick = onClick,
-            shape = CircleShape,
-            color = backgroundColor,
-            contentColor = contentColor,
-        ) {
-            Row(
-                modifier = Modifier.padding(
-                    horizontal = 12.dp,
-                    vertical = 8.dp,
+        Column(
+            modifier = modifier
+                .fillMaxHeight()
+                .semantics { selected = isSelected }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Tab,
+                    onClick = onClick,
                 ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painter,
                     contentDescription = title,
                     tint = contentColor,
+                    modifier = Modifier.size(18.dp),
                 )
-
                 val badge = tabBadge(tab, badgeCount)
                 if (badge != null) {
-                    Spacer(modifier = Modifier.width(4.dp))
-                    badge()
-                }
-
-                AnimatedVisibility(
-                    visible = selected && showLabel,
-                    enter = fadeIn(animationSpec = tween(280, delayMillis = 60)) + expandHorizontally(
-                        animationSpec = tween(380, easing = FastOutSlowInEasing),
-                        expandFrom = Alignment.Start,
-                    ),
-                    exit = fadeOut(animationSpec = tween(180)) + shrinkHorizontally(
-                        animationSpec = tween(340, easing = FastOutSlowInEasing),
-                        shrinkTowards = Alignment.Start,
-                    ),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 10.dp, y = (-6).dp),
+                    ) {
+                        badge()
                     }
                 }
+            }
+            if (showLabel) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = title,
+                    color = contentColor,
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

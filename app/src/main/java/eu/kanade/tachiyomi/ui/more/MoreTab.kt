@@ -5,6 +5,8 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -42,9 +44,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import mihon.app.di.appGraph
 import mihon.feature.support.SupportUsScreen
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 data object MoreTab : Tab {
 
@@ -68,6 +72,10 @@ data object MoreTab : Tab {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val graph = remember { context.appGraph }
+        val downloadedOnly by graph.basePreferences.downloadedOnly.collectAsState()
+        val incognitoMode by graph.basePreferences.incognitoMode.collectAsState()
         val viewModel = metroViewModel<MoreViewModel>()
         val downloadQueueState by viewModel.downloadQueueState.collectAsState()
         MoreScreen(
@@ -92,6 +100,10 @@ data object MoreTab : Tab {
             } else {
                 null
             },
+            downloadedOnly = downloadedOnly,
+            onToggleDownloadedOnly = { graph.basePreferences.downloadedOnly.set(it) },
+            incognitoMode = incognitoMode,
+            onToggleIncognitoMode = { graph.basePreferences.incognitoMode.set(it) },
         )
     }
 }

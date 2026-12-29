@@ -2,28 +2,21 @@ package eu.kanade.tachiyomi.ui.home
 
 import eu.kanade.tachiyomi.ui.activity.ActivityTab
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
 import eu.kanade.tachiyomi.ui.more.MoreTab
-import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNot
 import org.junit.jupiter.api.Test
 
 class HomeScreenTest {
 
     @Test
-    fun `home screen tabs contains 3 primary tabs`() {
+    fun `home screen tabs contains 4 primary tabs including more`() {
         HomeScreen.TABS shouldBe listOf(
             LibraryTab,
             ActivityTab,
             BrowseTab,
+            MoreTab,
         )
-    }
-
-    @Test
-    fun `home screen tabs does not contain more tab`() {
-        HomeScreen.TABS.contains(MoreTab) shouldBe false
     }
 
     @Test
@@ -36,16 +29,8 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `more tab is a valid screen destination for top bar navigation`() {
+    fun `more tab is a valid screen destination for navigation`() {
         (MoreTab is cafe.adriel.voyager.core.screen.Screen) shouldBe true
-    }
-
-    @Test
-    fun `quick settings indicator count matches active toggle states`() {
-        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = false, incognitoMode = false) shouldBe 0
-        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = true, incognitoMode = false) shouldBe 1
-        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = false, incognitoMode = true) shouldBe 1
-        HomeScreen.quickSettingsIndicatorCount(downloadedOnly = true, incognitoMode = true) shouldBe 2
     }
 
     @Test

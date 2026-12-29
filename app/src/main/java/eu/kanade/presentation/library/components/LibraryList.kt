@@ -32,7 +32,7 @@ internal fun LibraryList(
 ) {
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
+        contentPadding = contentPadding + PaddingValues(vertical = 4.dp),
     ) {
         item {
             if (!searchQuery.isNullOrEmpty()) {
@@ -50,6 +50,13 @@ internal fun LibraryList(
             contentType = { _, _ -> "library_list_item" },
         ) { index, libraryItem ->
             val manga = libraryItem.libraryManga.manga
+            val total = libraryItem.libraryManga.totalChapters
+            val read = libraryItem.libraryManga.readCount
+            val progress = if (total > 0 && read < total) {
+                read.toFloat() / total.toFloat()
+            } else {
+                null
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -65,6 +72,9 @@ internal fun LibraryList(
                         url = manga.thumbnailUrl,
                         lastModified = manga.coverLastModified,
                     ),
+                    readProgress = progress,
+                    readCount = read,
+                    totalChapters = total,
                     badge = {
                         DownloadsBadge(count = libraryItem.badges.downloadCount)
                         UnreadBadge(count = libraryItem.badges.unreadCount)
@@ -81,13 +91,11 @@ internal fun LibraryList(
                         null
                     },
                 )
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.borderHairline,
-                    )
-                }
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
             }
         }
     }
