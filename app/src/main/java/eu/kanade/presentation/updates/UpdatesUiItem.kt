@@ -1,22 +1,14 @@
 package eu.kanade.presentation.updates
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,35 +16,25 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.IntrinsicMeasurable
-import androidx.compose.ui.layout.IntrinsicMeasureScope
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.MeasurePolicy
-import androidx.compose.ui.layout.MeasureResult
-import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -67,23 +49,23 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import kotlinx.datetime.LocalDate
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.ListGroupHeader
-import tachiyomi.presentation.core.components.StatusLineIndicator
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.rememberStatusLineColors
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.emerald
 import tachiyomi.presentation.core.theme.subtle
-import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
+
+private val UpdateCoverShape = RoundedCornerShape(6.dp)
+private val UpdateCoverWidth = 42.dp
+private val UpdateCoverHeight = 63.dp
 
 internal fun LazyListScope.updatesLastUpdatedItem(
     lastUpdated: Long,
@@ -105,12 +87,16 @@ internal fun UpdatesLastUpdatedHeader(
 ) {
     Box(
         modifier = modifier
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
         Text(
             text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
-            fontStyle = FontStyle.Italic,
-            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.subtle,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.sp,
+                fontFeatureSettings = "tnum",
+            ),
         )
     }
 }
@@ -121,7 +107,6 @@ internal fun LazyListScope.updatesUiItems(
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (UpdatesItem) -> Unit,
     onClickUpdate: (UpdatesItem) -> Unit,
-    @Suppress("UNUSED_PARAMETER")
     onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
     collapsedMangaIds: Set<Long> = emptySet(),
     onToggleMangaCollapse: (Long) -> Unit = {},
@@ -155,9 +140,9 @@ internal fun LazyListScope.updatesUiItems(
                 key = "updatesHeader-$date",
                 contentType = "header",
             ) {
-                ListGroupHeader(
-                    modifier = Modifier.animateItem(),
+                UpdatesSectionHeader(
                     text = relativeDateText(date),
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
@@ -165,18 +150,15 @@ internal fun LazyListScope.updatesUiItems(
         mangaGroups.forEach { mangaGroup ->
             val firstItem = mangaGroup.first()
             val mangaId = firstItem.update.mangaId
-            val cardIndex = itemIndex++
+            val rowIndex = itemIndex++
             item(
                 key = "updates-manga-${date ?: "nodate"}-$mangaId-${firstItem.update.chapterId}",
-                contentType = "card",
+                contentType = "row",
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                Column(
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                        .cascadeItemMotion(index = cardIndex)
+                        .fillMaxWidth()
+                        .cascadeItemMotion(index = rowIndex)
                         .animateItem(),
                 ) {
                     if (mangaGroup.size == 1) {
@@ -195,20 +177,47 @@ internal fun LazyListScope.updatesUiItems(
                             downloadStateProvider = updatesItem.downloadStateProvider,
                         )
                     } else {
-                        UpdatesMangaGroupCard(
+                        UpdatesMangaGroupRow(
                             mangaGroup = mangaGroup,
                             isCollapsed = mangaId in collapsedMangaIds,
                             selectionMode = selectionMode,
                             onUpdateSelected = onUpdateSelected,
                             onClickCover = { onClickCover(firstItem) }.takeIf { !selectionMode },
                             onClickUpdate = onClickUpdate,
+                            onDownloadChapter = onDownloadChapter,
                             onToggleCollapse = { onToggleMangaCollapse(mangaId) },
                         )
                     }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun UpdatesSectionHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.subtle,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            fontFeatureSettings = "tnum",
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
+    )
 }
 
 private fun handleUpdateClick(
@@ -271,210 +280,122 @@ internal fun buildUpdateContextText(
 }
 
 @Composable
-private fun UpdatesCardHeaderRow(
-    mangaTitle: String,
-    relativeTime: String,
-    textAlpha: Float,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = mangaTitle,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall.copy(
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
-                fontWeight = FontWeight.Medium,
-                lineHeight = 18.sp,
-            ),
-        )
-
-        Text(
-            text = relativeTime,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFeatureSettings = "tnum",
-            ),
-            color = MaterialTheme.colorScheme.subtle,
-        )
-    }
-}
-
-@Composable
-private fun UpdatesInsetContextDeck(
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceInset,
-        shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            content = content,
-        )
-    }
-}
-
-@Composable
-private fun UpdatesMangaGroupCard(
+private fun UpdatesMangaGroupRow(
     mangaGroup: List<UpdatesItem>,
     isCollapsed: Boolean,
     selectionMode: Boolean,
     onUpdateSelected: (UpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (() -> Unit)?,
     onClickUpdate: (UpdatesItem) -> Unit,
+    onDownloadChapter: (List<UpdatesItem>, ChapterDownloadAction) -> Unit,
     onToggleCollapse: () -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val firstItem = mangaGroup.first()
     val hasUnread = mangaGroup.any { !it.update.read }
     val textAlpha = if (!hasUnread) DISABLED_ALPHA else 1f
-    val relativeTime = relativeTimeSpanString(firstItem.update.dateFetch.toEpochMilliseconds())
-    val (previewChapters, overflowChapters) = splitUpdateGroupChapters(mangaGroup)
-
     val rotation by animateFloatAsState(
         targetValue = if (isCollapsed) -90f else 0f,
         label = "collapse_chevron_rotation",
     )
 
-    Column {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(IntrinsicSize.Min)
-                .heightIn(min = 136.dp),
-            verticalAlignment = Alignment.Top,
+                .selectedBackground(firstItem.selected)
+                .combinedClickable(
+                    onClick = onToggleCollapse,
+                    onLongClick = {
+                        onUpdateSelected(firstItem, !firstItem.selected, true)
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    },
+                )
+                .padding(horizontal = 20.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            UpdatesShowcaseCover(
+            UpdatesRowCover(
                 coverData = firstItem.update.coverData,
                 onClick = onClickCover,
             )
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = 136.dp)
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                UpdatesCardHeaderRow(
-                    mangaTitle = firstItem.update.mangaTitle,
-                    relativeTime = relativeTime,
-                    textAlpha = textAlpha,
+                Text(
+                    text = firstItem.update.mangaTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
+                    ),
                 )
+                Text(
+                    text = firstItem.update.chapterName,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                        color = MaterialTheme.colorScheme.subtle.copy(alpha = textAlpha),
+                    ),
+                )
+            }
 
-                UpdatesInsetContextDeck {
-                    previewChapters.forEachIndexed { index, updatesItem ->
-                        UpdatesChapterUiItem(
-                            update = updatesItem.update,
-                            selected = updatesItem.selected,
-                            readProgress = updatesItem.readProgressText(),
-                            onLongClick = {
-                                onUpdateSelected(updatesItem, !updatesItem.selected, true)
-                            },
-                            onClick = {
-                                handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
-                            },
-                            downloadStateProvider = updatesItem.downloadStateProvider,
-                            compact = true,
-                        )
-                        if (index < previewChapters.lastIndex) {
-                            HorizontalDivider(
-                                color = MaterialTheme.colorScheme.borderHairline,
-                                thickness = 0.5.dp,
-                            )
-                        }
-                    }
-
-                    if (overflowChapters.isNotEmpty()) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.borderHairline,
-                            thickness = 0.5.dp,
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(
-                                    role = Role.Button,
-                                    onClick = onToggleCollapse,
-                                )
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = if (isCollapsed) {
-                                    stringResource(MR.strings.updates_more_chapters, overflowChapters.size)
-                                } else {
-                                    stringResource(MR.strings.global_search_empty_sources_hide)
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFeatureSettings = "tnum",
-                                    fontWeight = FontWeight.Medium,
-                                ),
-                                color = if (hasUnread) {
-                                    MaterialTheme.colorScheme.emerald
-                                } else {
-                                    MaterialTheme.colorScheme.subtle
-                                },
-                            )
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.subtle,
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .rotate(rotation),
-                            )
-                        }
-                    }
-                }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = "${mangaGroup.size} ch",
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.subtle,
+                )
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.subtle,
+                    modifier = Modifier
+                        .size(14.dp)
+                        .rotate(rotation),
+                )
             }
         }
 
-        if (!isCollapsed && overflowChapters.isNotEmpty()) {
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.borderHairline,
-                thickness = 1.dp,
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceInset),
-            ) {
-                overflowChapters.forEachIndexed { index, updatesItem ->
-                    UpdatesChapterUiItem(
-                        update = updatesItem.update,
-                        selected = updatesItem.selected,
-                        readProgress = updatesItem.readProgressText(),
-                        onLongClick = {
-                            onUpdateSelected(updatesItem, !updatesItem.selected, true)
-                        },
-                        onClick = {
-                            handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
-                        },
-                        downloadStateProvider = updatesItem.downloadStateProvider,
-                    )
-                    if (index < overflowChapters.lastIndex) {
-                        HorizontalDivider(
-                            color = MaterialTheme.colorScheme.borderHairline,
-                            thickness = 0.5.dp,
-                        )
-                    }
-                }
+        if (!isCollapsed) {
+            mangaGroup.forEach { updatesItem ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 76.dp, end = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
+                UpdatesChapterUiItem(
+                    update = updatesItem.update,
+                    selected = updatesItem.selected,
+                    readProgress = updatesItem.readProgressText(),
+                    onLongClick = {
+                        onUpdateSelected(updatesItem, !updatesItem.selected, true)
+                    },
+                    onClick = {
+                        handleUpdateClick(updatesItem, selectionMode, onUpdateSelected, onClickUpdate)
+                    },
+                    onDownloadClick = {
+                        onDownloadChapter(listOf(updatesItem), ChapterDownloadAction.START)
+                    }.takeIf {
+                        !selectionMode &&
+                            updatesItem.downloadStateProvider() == Download.State.NOT_DOWNLOADED
+                    },
+                    downloadStateProvider = updatesItem.downloadStateProvider,
+                )
             }
         }
     }
@@ -487,13 +408,13 @@ private fun UpdatesChapterUiItem(
     readProgress: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onDownloadClick: (() -> Unit)?,
     downloadStateProvider: () -> Download.State,
     modifier: Modifier = Modifier,
-    compact: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
-    val statusColors = rememberStatusLineColors()
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
+    val downloadState = downloadStateProvider()
 
     Row(
         modifier = modifier
@@ -506,30 +427,13 @@ private fun UpdatesChapterUiItem(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .then(
-                if (compact) {
-                    Modifier
-                        .heightIn(min = 34.dp)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                } else {
-                    Modifier
-                        .height(40.dp)
-                        .padding(horizontal = 12.dp)
-                },
-            ),
+            .padding(start = 76.dp, end = 20.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            StatusLineIndicator(
-                color = if (!update.read) statusColors.emerald else statusColors.inactiveBar,
-                width = 3.dp,
-                height = 16.dp,
-                contentDescription = if (!update.read) stringResource(MR.strings.unread) else null,
-            )
-            Spacer(modifier = Modifier.width(6.dp))
             if (update.bookmark) {
                 Icon(
                     imageVector = MaterialSymbols.RoundedFilled.Bookmark,
@@ -537,38 +441,60 @@ private fun UpdatesChapterUiItem(
                     modifier = Modifier.size(13.dp),
                     tint = MaterialTheme.colorScheme.amber,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
                 text = update.chapterName,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                color = LocalContentColor.current.copy(alpha = textAlpha),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(weight = 1f, fill = false),
+                modifier = Modifier.weight(weight = 1f, fill = false),
             )
             if (readProgress != null) {
                 DotSeparatorText()
                 Text(
                     text = readProgress,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 11.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.subtle,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
 
-        if (downloadStateProvider() == Download.State.DOWNLOADED) {
+        if (downloadState == Download.State.DOWNLOADED) {
             Icon(
                 imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
                 contentDescription = stringResource(MR.strings.label_downloaded),
                 modifier = Modifier
                     .padding(start = 8.dp)
-                    .size(13.dp),
+                    .size(14.dp),
                 tint = MaterialTheme.colorScheme.emerald,
             )
+        } else if (onDownloadClick != null) {
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                IconButton(
+                    onClick = onDownloadClick,
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(24.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Download,
+                        contentDescription = stringResource(MR.strings.action_download),
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.subtle,
+                    )
+                }
+            }
         }
     }
 }
@@ -585,27 +511,13 @@ private fun UpdatesUiItem(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
-    val statusColors = rememberStatusLineColors()
     val textAlpha = if (update.read) DISABLED_ALPHA else 1f
     val relativeTime = relativeTimeSpanString(update.dateFetch.toEpochMilliseconds())
     val isDownloaded = downloadStateProvider() == Download.State.DOWNLOADED
-    val statusLabel = when {
-        isDownloaded -> stringResource(MR.strings.label_downloaded)
-        update.bookmark -> stringResource(MR.strings.action_filter_bookmarked)
-        !update.read -> stringResource(MR.strings.unread)
-        else -> stringResource(MR.strings.label_read_chapters)
-    }
-    val contextText = buildUpdateContextText(
-        readProgress = readProgress,
-        scanlator = update.scanlator,
-        statusLabel = statusLabel,
-    )
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .heightIn(min = 136.dp)
             .selectedBackground(selected)
             .combinedClickable(
                 onClick = onClick,
@@ -613,137 +525,110 @@ private fun UpdatesUiItem(
                     onLongClick()
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
-            ),
-        verticalAlignment = Alignment.Top,
+            )
+            .padding(horizontal = 20.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        UpdatesShowcaseCover(
+        UpdatesRowCover(
             coverData = update.coverData,
             onClick = onClickCover,
         )
 
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .heightIn(min = 136.dp)
-                .padding(12.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            UpdatesCardHeaderRow(
-                mangaTitle = update.mangaTitle,
-                relativeTime = relativeTime,
-                textAlpha = textAlpha,
+            Text(
+                text = update.mangaTitle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
+                ),
             )
 
-            UpdatesInsetContextDeck {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (!update.read) {
-                        StatusLineIndicator(
-                            color = statusColors.emerald,
-                            width = 3.dp,
-                            height = 14.dp,
-                            contentDescription = stringResource(MR.strings.unread),
-                        )
-                    }
-                    if (update.bookmark) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
-                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.amber,
-                        )
-                    }
-                    Text(
-                        text = update.chapterName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
-                        modifier = Modifier.weight(1f),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (update.bookmark) {
+                    Icon(
+                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                        contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.amber,
                     )
-                    if (isDownloaded) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
-                            contentDescription = stringResource(MR.strings.label_downloaded),
-                            modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.emerald,
-                        )
-                    }
                 }
-
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.borderHairline,
-                    thickness = 0.5.dp,
-                )
-
                 Text(
-                    text = contextText,
+                    text = update.chapterName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
                         fontFeatureSettings = "tnum",
+                        color = MaterialTheme.colorScheme.subtle.copy(alpha = textAlpha),
                     ),
-                    color = MaterialTheme.colorScheme.subtle,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (readProgress != null) {
+                    DotSeparatorText()
+                    Text(
+                        text = readProgress,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = MaterialTheme.colorScheme.subtle,
+                    )
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (isDownloaded) {
+                Icon(
+                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    contentDescription = stringResource(MR.strings.label_downloaded),
+                    modifier = Modifier.size(13.dp),
+                    tint = MaterialTheme.colorScheme.emerald,
                 )
             }
+            Text(
+                text = relativeTime,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+            )
         }
     }
 }
 
 @Composable
-private fun UpdatesShowcaseCover(
+private fun UpdatesRowCover(
     coverData: tachiyomi.domain.manga.model.MangaCover,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val minHeight = 136.dp
-    val measurePolicy = remember {
-        object : MeasurePolicy {
-            override fun MeasureScope.measure(
-                measurables: List<Measurable>,
-                constraints: Constraints,
-            ): MeasureResult {
-                val minHeightPx = minHeight.roundToPx()
-                val placeables = measurables.map { it.measure(constraints) }
-                val width = constraints.constrainWidth(placeables.maxOfOrNull { it.width } ?: 96.dp.roundToPx())
-                val height = if (constraints.hasBoundedHeight) {
-                    constraints.maxHeight
-                } else {
-                    constraints.constrainHeight(maxOf(minHeightPx, placeables.maxOfOrNull { it.height } ?: 0))
-                }
-                return layout(width, height) {
-                    placeables.forEach { it.placeRelative(0, 0) }
-                }
-            }
-
-            // Prevents tall cover bitmaps from inflating short cards under Row(IntrinsicSize.Min).
-            override fun IntrinsicMeasureScope.minIntrinsicHeight(
-                measurables: List<IntrinsicMeasurable>,
-                width: Int,
-            ): Int = minHeight.roundToPx()
-
-            override fun IntrinsicMeasureScope.maxIntrinsicHeight(
-                measurables: List<IntrinsicMeasurable>,
-                width: Int,
-            ): Int = minHeight.roundToPx()
-        }
-    }
-
-    Layout(
+    AsyncImage(
+        model = coverData,
+        placeholder = ColorPainter(Color(0x1F888888)),
+        error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
         modifier = modifier
-            .width(96.dp)
-            .fillMaxHeight()
-            .heightIn(min = minHeight)
+            .size(width = UpdateCoverWidth, height = UpdateCoverHeight)
+            .clip(UpdateCoverShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -754,16 +639,5 @@ private fun UpdatesShowcaseCover(
                     Modifier
                 },
             ),
-        content = {
-            AsyncImage(
-                model = coverData,
-                placeholder = ColorPainter(Color(0x1F888888)),
-                error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-        },
-        measurePolicy = measurePolicy,
     )
 }

@@ -1,23 +1,27 @@
 package eu.kanade.presentation.history
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -38,12 +42,12 @@ import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
-import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 
@@ -157,23 +161,20 @@ private fun HistoryScreenContent(
                         key = "history-header-$date",
                         contentType = "header",
                     ) {
-                        ListGroupHeader(
-                            modifier = Modifier.animateItem(),
+                        HistorySectionHeader(
                             text = relativeDateText(date),
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
                 itemsIndexed(
                     items = items,
-                    key = { _, item -> "history-card-${item.id}" },
-                    contentType = { _, _ -> "card" },
+                    key = { _, item -> "history-row-${item.id}" },
+                    contentType = { _, _ -> "row" },
                 ) { offset, value ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                    Column(
                         modifier = Modifier
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .fillMaxWidth()
                             .cascadeItemMotion(index = group.startIndex + offset)
                             .animateItem(),
                     ) {
@@ -185,11 +186,37 @@ private fun HistoryScreenContent(
                             onClickDelete = { onClickDelete(value) },
                             onClickFavorite = { onClickFavorite(value) },
                         )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.borderHairline,
+                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun HistorySectionHeader(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.subtle,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            fontFeatureSettings = "tnum",
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
+    )
 }
 
 internal data class HistoryGroup(

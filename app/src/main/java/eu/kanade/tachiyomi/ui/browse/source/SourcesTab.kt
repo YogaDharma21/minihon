@@ -87,12 +87,12 @@ fun Screen.sourcesTab(): TabContent {
                 iconTint = if (hasActiveViewFilter) MaterialTheme.colorScheme.active else null,
                 onClick = { showFilterSheet = true },
             ),
-            AppBar.Action(
+            AppBar.OverflowAction(
                 title = stringResource(MR.strings.label_migration),
                 icon = MaterialSymbols.Rounded.SwapCalls,
                 onClick = { navigator.push(MigrateSourceScreen) },
             ),
-            AppBar.Action(
+            AppBar.OverflowAction(
                 title = stringResource(MR.strings.extensionStores),
                 icon = MaterialSymbols.Rounded.Storage,
                 onClick = { navigator.push(ExtensionStoresScreen()) },

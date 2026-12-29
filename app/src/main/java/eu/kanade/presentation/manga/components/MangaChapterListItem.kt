@@ -1,60 +1,33 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.transformations
-import eu.kanade.tachiyomi.data.coil.ChapterPreview
-import eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import me.saket.swipe.SwipeableActionsBox
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
 import mihon.icons.materialsymbols.rounded.Check
@@ -63,14 +36,14 @@ import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FileDownloadOff
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.domain.library.service.LibraryPreferences
-import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
 import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.selectedBackground
 import kotlin.time.Clock
@@ -91,9 +64,12 @@ fun MangaChapterListItem(
     onClick: () -> Unit,
     onChapterSwipe: (LibraryPreferences.ChapterSwipeAction) -> Unit,
     modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER")
     previewData: Any? = null,
+    @Suppress("UNUSED_PARAMETER")
     fallbackPreviewData: Any? = null,
     lastPageRead: Int = 0,
+    @Suppress("UNUSED_PARAMETER")
     totalPages: Int = 0,
     versions: List<ChapterList.Item> = emptyList(),
     isExpanded: Boolean = false,
@@ -101,25 +77,6 @@ fun MangaChapterListItem(
     onVersionClick: ((ChapterList.Item) -> Unit)? = null,
     onVersionLongClick: ((ChapterList.Item) -> Unit)? = null,
 ) {
-    val bodyMedium = MaterialTheme.typography.bodyMedium
-    val titleStyle = remember(bodyMedium) {
-        bodyMedium.copy(
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            fontFeatureSettings = "tnum",
-        )
-    }
-    val bodySmall = MaterialTheme.typography.bodySmall
-    val contentColor = LocalContentColor.current
-    val subtitleStyle = remember(bodySmall, contentColor, read) {
-        bodySmall
-            .merge(
-                color = contentColor
-                    .copy(alpha = if (read) DISABLED_ALPHA else SECONDARY_ALPHA),
-            )
-            .copy(fontFeatureSettings = "tnum")
-    }
-
     val start = getSwipeAction(
         action = chapterSwipeStartAction,
         read = read,
@@ -137,23 +94,25 @@ fun MangaChapterListItem(
         onSwipe = { onChapterSwipe(chapterSwipeEndAction) },
     )
 
-    val dotState = resolveChapterThumbnailDotState(
-        read = read,
-        lastPageRead = lastPageRead,
-    )
-    val progressFraction = computeChapterPreviewProgress(
-        read = read,
-        lastPageRead = lastPageRead,
-        totalPages = totalPages,
-    )
+    val downloadState = downloadStateProvider()
+    val hasMultiVersions = versions.size > 1 && onToggleExpand != null
     val progressLabel = formatChapterPageProgress(
         read = read,
         lastPageRead = lastPageRead,
     )
+    val metaText = remember(scanlator, date, hasMultiVersions) {
+        listOfNotNull(
+            scanlator?.takeIf { !hasMultiVersions && it.isNotBlank() },
+            date?.takeIf { it.isNotBlank() },
+        ).joinToString(" · ")
+    }
+    val titleColor = if (read) {
+        MaterialTheme.colorScheme.subtle
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         SwipeableActionsBox(
             modifier = Modifier
                 .fillMaxWidth()
@@ -161,7 +120,7 @@ fun MangaChapterListItem(
             startActions = listOfNotNull(start),
             endActions = listOfNotNull(end),
             swipeThreshold = swipeActionThreshold,
-            backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.surfaceContainerLowest,
+            backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.background,
         ) {
             Row(
                 modifier = Modifier
@@ -171,333 +130,158 @@ fun MangaChapterListItem(
                         onClick = onClick,
                         onLongClick = onLongClick,
                     )
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ChapterPreviewThumbnail(
-                    previewData = previewData,
-                    fallbackPreviewData = fallbackPreviewData,
-                    read = read,
-                    dotState = dotState,
-                    progressFraction = progressFraction,
-                )
-
-                Column(
+                Row(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (bookmark) {
-                            Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Bookmark,
-                                contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
+                    if (bookmark) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = titleColor,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (hasMultiVersions) {
                         Text(
-                            text = title,
-                            style = titleStyle,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            color = LocalContentColor.current.copy(
-                                alpha = if (read) DISABLED_ALPHA else 1f,
+                            text = "+${versions.size - 1}",
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.subtle,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            modifier = Modifier
+                                .clickable(onClick = onToggleExpand)
+                                .padding(horizontal = 2.dp),
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (progressLabel != null) {
+                        Text(
+                            text = progressLabel,
+                            maxLines = 1,
+                            color = MaterialTheme.colorScheme.subtle,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontFeatureSettings = "tnum",
                             ),
                         )
                     }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val hasDate = !date.isNullOrBlank()
-                        val hasMultiVersions = versions.size > 1 && onToggleExpand != null
-                        val singleScanlator = scanlator?.takeIf { !hasMultiVersions && it.isNotBlank() }
-
-                        ProvideTextStyle(value = subtitleStyle) {
-                            if (hasDate) {
-                                Text(
-                                    text = date,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (progressLabel != null || singleScanlator != null) {
-                                    DotSeparatorText()
-                                }
-                            }
-                            if (progressLabel != null) {
-                                Text(
-                                    text = progressLabel,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.amber,
-                                )
-                                if (singleScanlator != null) {
-                                    DotSeparatorText()
-                                }
-                            }
-                            if (singleScanlator != null) {
-                                Text(
-                                    text = singleScanlator,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                            }
-                        }
-
-                        if (hasMultiVersions) {
-                            if (hasDate || progressLabel != null) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                            }
-                            val summaryText = formatScanlatorSummaryPill(
-                                primaryScanlator = scanlator ?: versions.firstOrNull()?.chapter?.scanlator,
-                                versionCount = versions.size,
-                                fallbackScanlator = stringResource(MR.strings.unknown),
-                            )
-                            ScanlatorSummaryPill(
-                                text = summaryText,
-                                isExpanded = isExpanded,
-                                read = read,
-                                onClick = onToggleExpand,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
+                    when (downloadState) {
+                        Download.State.DOWNLOADED -> Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                            contentDescription = stringResource(MR.strings.label_downloaded),
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.emerald,
+                        )
+                        Download.State.QUEUE, Download.State.DOWNLOADING -> Icon(
+                            imageVector = MaterialSymbols.Rounded.Download,
+                            contentDescription = stringResource(MR.strings.manga_download),
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.amber,
+                        )
+                        else -> Unit
+                    }
+                    if (metaText.isNotBlank()) {
+                        Text(
+                            text = metaText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.subtle,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                        )
                     }
                 }
             }
         }
 
         if (isExpanded && versions.size > 1) {
-            val primaryVersionId = versions.firstOrNull()?.id
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                versions.forEach { version ->
-                    ScanlatorVersionPill(
-                        scanlator = version.chapter.scanlator,
-                        dateUpload = version.chapter.dateUpload,
-                        bookmark = version.chapter.bookmark,
-                        selected = version.selected,
-                        isStoryRead = version.isStoryRead,
-                        isPrimary = version.id == primaryVersionId,
-                        onClick = { onVersionClick?.invoke(version) },
-                        onLongClick = { onVersionLongClick?.invoke(version) },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ChapterPreviewThumbnail(
-    previewData: Any?,
-    fallbackPreviewData: Any?,
-    read: Boolean,
-    dotState: ChapterThumbnailDotState,
-    progressFraction: Float,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val previewModel = remember(context, previewData) {
-        if (previewData == null || previewData is ImageRequest) {
-            previewData
-        } else {
-            ImageRequest.Builder(context)
-                .data(previewData)
-                .transformations(VerticalFocalWindowTransformation())
-                .build()
-        }
-    }
-    val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga?.asMangaCover()
-    var previewFailed by remember(previewData) { mutableStateOf(false) }
-    var fallbackFailed by remember(resolvedFallbackData) { mutableStateOf(false) }
-    val imageAlpha = if (read) READ_THUMBNAIL_ALPHA else 1f
-    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val dotHaloColor = MaterialTheme.colorScheme.background.copy(alpha = 0.8f)
-
-    Box(
-        modifier = modifier
-            .size(width = PREVIEW_WIDTH, height = PREVIEW_HEIGHT)
-            .clip(PreviewThumbnailShape)
-            .background(placeholderColor)
-            .border(1.dp, MaterialTheme.colorScheme.borderHairline, PreviewThumbnailShape),
-    ) {
-        when {
-            previewModel != null && !previewFailed -> {
-                AsyncImage(
-                    model = previewModel,
-                    placeholder = ColorPainter(placeholderColor),
-                    error = ColorPainter(placeholderColor),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { previewFailed = false },
-                    onError = { previewFailed = true },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha),
+            versions.forEach { version ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 36.dp, end = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
                 )
-            }
-            resolvedFallbackData != null && !fallbackFailed -> {
-                AsyncImage(
-                    model = resolvedFallbackData,
-                    placeholder = ColorPainter(placeholderColor),
-                    error = ColorPainter(placeholderColor),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { fallbackFailed = false },
-                    onError = { fallbackFailed = true },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha * 0.72f),
-                )
-            }
-            else -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Book,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.subtle,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-
-        if (dotState != ChapterThumbnailDotState.HIDDEN) {
-            val dotColor = when (dotState) {
-                ChapterThumbnailDotState.UNREAD -> MaterialTheme.colorScheme.primary
-                ChapterThumbnailDotState.IN_PROGRESS -> MaterialTheme.colorScheme.amber
-                ChapterThumbnailDotState.HIDDEN -> Color.Transparent
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .size(8.dp)
-                    .background(color = dotColor, shape = CircleShape)
-                    .border(1.dp, dotHaloColor, CircleShape),
-            )
-        }
-
-        if (!read && progressFraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.amber),
+                ChapterVersionRow(
+                    scanlator = version.chapter.scanlator,
+                    dateUpload = version.chapter.dateUpload,
+                    bookmark = version.chapter.bookmark,
+                    selected = version.selected,
+                    isStoryRead = version.isStoryRead,
+                    onClick = { onVersionClick?.invoke(version) },
+                    onLongClick = { onVersionLongClick?.invoke(version) },
                 )
             }
         }
-    }
-}
 
-@Composable
-internal fun ScanlatorSummaryPill(
-    text: String,
-    isExpanded: Boolean,
-    read: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerColor = if (isExpanded) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-    val textColor = if (isExpanded) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-            alpha = if (read) DISABLED_ALPHA else 1f,
-        )
-    }
-    val border = if (isExpanded) {
-        null
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
-    }
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = PillShape,
-        color = containerColor,
-        border = border,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.Medium,
-            ),
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
         )
     }
 }
 
 @Composable
-internal fun ScanlatorVersionPill(
+private fun ChapterVersionRow(
     scanlator: String?,
     dateUpload: Instant?,
     bookmark: Boolean,
     selected: Boolean,
     isStoryRead: Boolean,
-    isPrimary: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit = {},
+    onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isHighlighted = selected || isPrimary
     val scanlatorText = scanlator.takeIf { !it.isNullOrBlank() }
         ?: stringResource(MR.strings.unknown)
-    val ageText = remember(dateUpload) {
-        formatVersionAge(dateUpload)
-    }
-    val borderColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val ageText = remember(dateUpload) { formatVersionAge(dateUpload) }
+    val textColor = if (isStoryRead) {
+        MaterialTheme.colorScheme.subtle
     } else {
-        MaterialTheme.colorScheme.borderHairline
+        MaterialTheme.colorScheme.onSurface
     }
-    val textAlpha = versionTitleAlpha(isStoryRead)
 
-    Surface(
-        modifier = modifier,
-        shape = PillShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, borderColor),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .selectedBackground(selected)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(start = 36.dp, end = 20.dp, top = 11.dp, bottom = 11.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier
-                .selectedBackground(selected)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.weight(1f),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -511,27 +295,24 @@ internal fun ScanlatorVersionPill(
             }
             Text(
                 text = scanlatorText,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = LocalContentColor.current.copy(alpha = textAlpha),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    color = textColor,
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (ageText.isNotBlank()) {
-                Text(
-                    text = ageText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFeatureSettings = "tnum",
-                        color = if (isHighlighted) {
-                            MaterialTheme.colorScheme.amber.copy(alpha = textAlpha)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha)
-                        },
-                    ),
-                    maxLines = 1,
-                )
-            }
+        }
+        if (ageText.isNotBlank()) {
+            Text(
+                text = ageText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontFeatureSettings = "tnum",
+                    color = MaterialTheme.colorScheme.subtle,
+                ),
+                maxLines = 1,
+            )
         }
     }
 }
@@ -591,11 +372,6 @@ private fun swipeAction(
     )
 }
 
-private val PREVIEW_WIDTH = 76.dp
-private val PREVIEW_HEIGHT = 108.dp
-private val PreviewThumbnailShape = RoundedCornerShape(10.dp)
-private val PillShape = RoundedCornerShape(9999.dp)
-private const val READ_THUMBNAIL_ALPHA = 0.44f
 private val swipeActionThreshold = 56.dp
 
 internal enum class ChapterThumbnailDotState {

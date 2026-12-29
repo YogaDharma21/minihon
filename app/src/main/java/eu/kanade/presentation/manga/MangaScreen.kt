@@ -1,7 +1,6 @@
 package eu.kanade.presentation.manga
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
@@ -12,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,16 +32,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -74,7 +67,6 @@ import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
-import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaInfoBox
@@ -88,8 +80,6 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
@@ -103,7 +93,6 @@ import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPa
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
-import tachiyomi.presentation.core.util.shouldExpandFAB
 import kotlin.math.floor
 
 @Composable
@@ -457,24 +446,20 @@ private fun MangaScreenSmallImpl(
                                 unreadChapterCount = state.unreadChapterCount,
                                 onCoverClick = onCoverClicked,
                                 doSearch = onSearch,
-                                coverModifier = assemblyState.coverModifier,
-                                titlesModifier = assemblyState.titlesModifier,
-                            )
-                        }
-
-                        item(
-                            key = MangaScreenItem.ACTION_ROW,
-                            contentType = MangaScreenItem.ACTION_ROW,
-                        ) {
-                            MangaActionRow(
+                                hasChapters = state.chapters.isNotEmpty(),
+                                hasReadChapters = state.hasReadChapters,
+                                onContinueReading = onContinueReading,
                                 favorite = state.manga.favorite,
-                                trackingCount = state.trackingCount,
                                 onAddToLibraryClicked = onAddToLibraryClicked,
+                                onEditCategory = onEditCategoryClicked,
+                                trackingCount = state.trackingCount,
+                                onTrackingClicked = onTrackingClicked,
+                                onEditNotesClicked = onEditNotesClicked,
                                 onWebViewClicked = onWebViewClicked,
                                 onWebViewLongClicked = onWebViewLongClicked,
-                                onTrackingClicked = onTrackingClicked,
-                                onEditCategory = onEditCategoryClicked,
-                                modifier = assemblyState.actionButtonsModifier,
+                                coverModifier = assemblyState.coverModifier,
+                                titlesModifier = assemblyState.titlesModifier,
+                                actionsModifier = assemblyState.actionButtonsModifier,
                             )
                         }
 
@@ -502,6 +487,10 @@ private fun MangaScreenSmallImpl(
                                 enabled = !isAnySelected,
                                 chapterCount = chapters.size,
                                 missingChapterCount = state.missingChapterCount,
+                                readCount = (state.totalChapterCount - state.unreadChapterCount)
+                                    .takeIf { state.totalChapterCount > 0 }
+                                    ?.coerceAtLeast(0),
+                                hasFilters = state.filterActive,
                                 searchQuery = state.searchQuery,
                                 onSearchQueryChange = null,
                                 onClick = onFilterClicked,
@@ -689,18 +678,20 @@ fun MangaScreenLargeImpl(
                             unreadChapterCount = state.unreadChapterCount,
                             onCoverClick = onCoverClicked,
                             doSearch = onSearch,
-                            coverModifier = assemblyState.coverModifier,
-                            titlesModifier = assemblyState.titlesModifier,
-                        )
-                        MangaActionRow(
+                            hasChapters = state.chapters.isNotEmpty(),
+                            hasReadChapters = state.hasReadChapters,
+                            onContinueReading = onContinueReading,
                             favorite = state.manga.favorite,
-                            trackingCount = state.trackingCount,
                             onAddToLibraryClicked = onAddToLibraryClicked,
+                            onEditCategory = onEditCategoryClicked,
+                            trackingCount = state.trackingCount,
+                            onTrackingClicked = onTrackingClicked,
+                            onEditNotesClicked = onEditNotesClicked,
                             onWebViewClicked = onWebViewClicked,
                             onWebViewLongClicked = onWebViewLongClicked,
-                            onTrackingClicked = onTrackingClicked,
-                            onEditCategory = onEditCategoryClicked,
-                            modifier = assemblyState.actionButtonsModifier,
+                            coverModifier = assemblyState.coverModifier,
+                            titlesModifier = assemblyState.titlesModifier,
+                            actionsModifier = assemblyState.actionButtonsModifier,
                         )
                         ExpandableMangaDescription(
                             defaultExpandState = true,
@@ -743,6 +734,10 @@ fun MangaScreenLargeImpl(
                                         enabled = !isAnySelected,
                                         chapterCount = chapters.size,
                                         missingChapterCount = state.missingChapterCount,
+                                        readCount = (state.totalChapterCount - state.unreadChapterCount)
+                                            .takeIf { state.totalChapterCount > 0 }
+                                            ?.coerceAtLeast(0),
+                                        hasFilters = state.filterActive,
                                         searchQuery = state.searchQuery,
                                         onSearchQueryChange = null,
                                         onClick = onFilterButtonClicked,
@@ -774,12 +769,15 @@ fun MangaScreenLargeImpl(
 private fun MangaScreenScaffold(
     state: MangaViewModel.State.Success,
     snackbarHostState: SnackbarHostState,
+    @Suppress("UNUSED_PARAMETER")
     chapterListState: LazyListState,
+    @Suppress("UNUSED_PARAMETER")
     assemblyState: MangaDetailAssemblyState,
     isSearchActive: Boolean,
     bottomMenuAlignment: Alignment,
     bottomMenuFillFraction: Float,
     topBar: @Composable () -> Unit,
+    @Suppress("UNUSED_PARAMETER")
     onContinueReading: () -> Unit,
     onMultiBookmarkClicked: (List<Chapter>, bookmarked: Boolean) -> Unit,
     onMultiMarkAsReadClicked: (List<Chapter>, markAsRead: Boolean) -> Unit,
@@ -796,20 +794,9 @@ private fun MangaScreenScaffold(
             ScrollChromeScaffold(
                 isTopBarPinned = isAnySelected || isSearchActive || state.searchQuery.isNotEmpty(),
                 topBar = topBar,
-                // Keep the bottom action menu out of Scaffold's bottomBar slot so its 700ms exit
-                // does not reserve height and push the FAB up when selection closes.
                 bottomBar = {},
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-                floatingActionButton = {
-                    MangaFloatingActionButton(
-                        hasChapters = state.chapters.isNotEmpty(),
-                        hasReadChapters = state.hasReadChapters,
-                        isAnySelected = isAnySelected,
-                        expanded = chapterListState.shouldExpandFAB(),
-                        onClick = onContinueReading,
-                        modifier = assemblyState.fabModifier,
-                    )
-                },
+                floatingActionButton = {},
             ) { contentPadding ->
                 val listBottomPadding = resolveMangaListBottomPadding(
                     scaffoldBottomPadding = contentPadding.calculateBottomPadding(),
@@ -833,36 +820,6 @@ private fun MangaScreenScaffold(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun MangaFloatingActionButton(
-    hasChapters: Boolean,
-    hasReadChapters: Boolean,
-    isAnySelected: Boolean,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = isMangaFabVisible(hasChapters = hasChapters, isAnySelected = isAnySelected),
-        enter = mangaFabEnterTransition,
-        exit = mangaFabExitTransition,
-    ) {
-        SmallExtendedFloatingActionButton(
-            text = {
-                Text(
-                    text = stringResource(
-                        if (hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
-                    ),
-                )
-            },
-            icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
-            onClick = onClick,
-            expanded = expanded,
-            modifier = modifier,
-        )
     }
 }
 
@@ -1092,38 +1049,30 @@ private fun LazyListScope.sharedChapterItems(
                 }
             }
             is MangaChapterDisplayEntry.SplitGroup -> {
-                Surface(
-                    modifier = motionModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        ChapterGroupHeader(
-                            title = entry.header.label,
-                            partCount = entry.header.partCount,
+                Column(modifier = motionModifier.fillMaxWidth()) {
+                    ChapterGroupHeader(
+                        title = entry.header.label,
+                        partCount = entry.header.partCount,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
+                    )
+                    entry.items.forEach { childItem ->
+                        MangaChapterRow(
+                            manga = manga,
+                            item = childItem,
+                            isAnyChapterSelected = isAnyChapterSelected,
+                            chapterSwipeStartAction = chapterSwipeStartAction,
+                            chapterSwipeEndAction = chapterSwipeEndAction,
+                            isExpanded = childItem.id in expandedDuplicateChapterIds,
+                            onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
+                            onChapterClicked = onChapterClicked,
+                            onChapterSelected = onChapterSelected,
+                            onChapterSwipe = onChapterSwipe,
+                            haptic = haptic,
                         )
-                        entry.items.forEach { childItem ->
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.borderHairline,
-                            )
-                            MangaChapterRow(
-                                manga = manga,
-                                item = childItem,
-                                isAnyChapterSelected = isAnyChapterSelected,
-                                chapterSwipeStartAction = chapterSwipeStartAction,
-                                chapterSwipeEndAction = chapterSwipeEndAction,
-                                isExpanded = childItem.id in expandedDuplicateChapterIds,
-                                onToggleDuplicateChapterExpanded = onToggleDuplicateChapterExpanded,
-                                onChapterClicked = onChapterClicked,
-                                onChapterSelected = onChapterSelected,
-                                onChapterSwipe = onChapterSwipe,
-                                haptic = haptic,
-                            )
-                        }
                     }
                 }
             }

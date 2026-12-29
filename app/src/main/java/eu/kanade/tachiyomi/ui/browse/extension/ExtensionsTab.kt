@@ -89,15 +89,15 @@ fun extensionsTab(
         searchEnabled = true,
         actions = listOf(
             AppBar.Action(
-                title = stringResource(MR.strings.extensionStores),
-                icon = MaterialSymbols.Rounded.Storage,
-                onClick = { navigator.push(ExtensionStoresScreen()) },
-            ),
-            AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
                 icon = MaterialSymbols.Rounded.FilterList,
                 iconTint = if (hasActiveViewFilter) MaterialTheme.colorScheme.active else null,
                 onClick = { showFilterSheet = true },
+            ),
+            AppBar.OverflowAction(
+                title = stringResource(MR.strings.extensionStores),
+                icon = MaterialSymbols.Rounded.Storage,
+                onClick = { navigator.push(ExtensionStoresScreen()) },
             ),
         ),
         content = { contentPadding, _ ->

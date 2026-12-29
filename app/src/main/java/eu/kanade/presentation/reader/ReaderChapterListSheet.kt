@@ -12,6 +12,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,32 +59,39 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
-import eu.kanade.presentation.manga.components.ChapterPreviewThumbnail
+import eu.kanade.presentation.manga.components.ChapterThumbnailDotState
 import eu.kanade.presentation.manga.components.DotSeparatorText
-import eu.kanade.presentation.manga.components.ScanlatorSummaryPill
-import eu.kanade.presentation.manga.components.ScanlatorVersionPill
 import eu.kanade.presentation.manga.components.computeChapterPreviewProgress
 import eu.kanade.presentation.manga.components.formatChapterPageProgress
 import eu.kanade.presentation.manga.components.formatScanlatorSummaryPill
+import eu.kanade.presentation.manga.components.formatVersionAge
 import eu.kanade.presentation.manga.components.resolveChapterThumbnailDotState
+import eu.kanade.presentation.manga.components.versionTitleAlpha
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.coil.ChapterPreview
+import eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -100,6 +109,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
 import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
+import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Bookmark
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
@@ -115,7 +125,10 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
+import tachiyomi.presentation.core.util.selectedBackground
+import kotlin.time.Instant
 
 data class ReaderChapterGroup(
     val primary: ReaderChapter,
@@ -1712,6 +1725,251 @@ private fun ChapterPickerDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+private val ReaderPreviewWidth = 76.dp
+private val ReaderPreviewHeight = 108.dp
+private val ReaderPreviewThumbnailShape = RoundedCornerShape(10.dp)
+private val ReaderPillShape = RoundedCornerShape(9999.dp)
+private const val READER_READ_THUMBNAIL_ALPHA = 0.44f
+
+@Composable
+private fun ChapterPreviewThumbnail(
+    previewData: Any?,
+    fallbackPreviewData: Any?,
+    read: Boolean,
+    dotState: ChapterThumbnailDotState,
+    progressFraction: Float,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val previewModel = remember(context, previewData) {
+        if (previewData == null || previewData is ImageRequest) {
+            previewData
+        } else {
+            ImageRequest.Builder(context)
+                .data(previewData)
+                .transformations(VerticalFocalWindowTransformation())
+                .build()
+        }
+    }
+    val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga?.asMangaCover()
+    var previewFailed by remember(previewData) { mutableStateOf(false) }
+    var fallbackFailed by remember(resolvedFallbackData) { mutableStateOf(false) }
+    val imageAlpha = if (read) READER_READ_THUMBNAIL_ALPHA else 1f
+    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val dotHaloColor = MaterialTheme.colorScheme.background.copy(alpha = 0.8f)
+
+    Box(
+        modifier = modifier
+            .size(width = ReaderPreviewWidth, height = ReaderPreviewHeight)
+            .clip(ReaderPreviewThumbnailShape)
+            .background(placeholderColor)
+            .border(1.dp, MaterialTheme.colorScheme.borderHairline, ReaderPreviewThumbnailShape),
+    ) {
+        when {
+            previewModel != null && !previewFailed -> {
+                AsyncImage(
+                    model = previewModel,
+                    placeholder = ColorPainter(placeholderColor),
+                    error = ColorPainter(placeholderColor),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { previewFailed = false },
+                    onError = { previewFailed = true },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(imageAlpha),
+                )
+            }
+            resolvedFallbackData != null && !fallbackFailed -> {
+                AsyncImage(
+                    model = resolvedFallbackData,
+                    placeholder = ColorPainter(placeholderColor),
+                    error = ColorPainter(placeholderColor),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onSuccess = { fallbackFailed = false },
+                    onError = { fallbackFailed = true },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(imageAlpha * 0.72f),
+                )
+            }
+            else -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .alpha(imageAlpha),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Book,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.subtle,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+
+        if (dotState != ChapterThumbnailDotState.HIDDEN) {
+            val dotColor = when (dotState) {
+                ChapterThumbnailDotState.UNREAD -> MaterialTheme.colorScheme.primary
+                ChapterThumbnailDotState.IN_PROGRESS -> MaterialTheme.colorScheme.amber
+                ChapterThumbnailDotState.HIDDEN -> Color.Transparent
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .size(8.dp)
+                    .background(color = dotColor, shape = CircleShape)
+                    .border(1.dp, dotHaloColor, CircleShape),
+            )
+        }
+
+        if (!read && progressFraction > 0f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.amber),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanlatorSummaryPill(
+    text: String,
+    isExpanded: Boolean,
+    read: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor = if (isExpanded) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val textColor = if (isExpanded) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(
+            alpha = if (read) DISABLED_ALPHA else 1f,
+        )
+    }
+    val border = if (isExpanded) {
+        null
+    } else {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
+    }
+
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = ReaderPillShape,
+        color = containerColor,
+        border = border,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFeatureSettings = "tnum",
+                fontWeight = FontWeight.Medium,
+            ),
+            color = textColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ScanlatorVersionPill(
+    scanlator: String?,
+    dateUpload: Instant?,
+    bookmark: Boolean,
+    selected: Boolean,
+    isStoryRead: Boolean,
+    isPrimary: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    val isHighlighted = selected || isPrimary
+    val scanlatorText = scanlator.takeIf { !it.isNullOrBlank() }
+        ?: stringResource(MR.strings.unknown)
+    val ageText = remember(dateUpload) {
+        formatVersionAge(dateUpload)
+    }
+    val borderColor = if (isHighlighted) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    } else {
+        MaterialTheme.colorScheme.borderHairline
+    }
+    val textAlpha = versionTitleAlpha(isStoryRead)
+
+    Surface(
+        modifier = modifier,
+        shape = ReaderPillShape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .selectedBackground(selected)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (bookmark) {
+                Icon(
+                    imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                    contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                    modifier = Modifier.size(12.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Text(
+                text = scanlatorText,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    color = LocalContentColor.current.copy(alpha = textAlpha),
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (ageText.isNotBlank()) {
+                Text(
+                    text = ageText,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFeatureSettings = "tnum",
+                        color = if (isHighlighted) {
+                            MaterialTheme.colorScheme.amber.copy(alpha = textAlpha)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha)
+                        },
+                    ),
+                    maxLines = 1,
+                )
             }
         }
     }

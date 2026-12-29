@@ -1,88 +1,42 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.mikepenz.markdown.model.markdownAnnotator
@@ -90,20 +44,9 @@ import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.DropdownMenuItem
-import eu.kanade.presentation.components.LedgerProgressRow
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.Source
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Favorite
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Sync
-import mihon.icons.materialsymbols.roundedfilled.Favorite
-import mihon.icons.materialsymbols.roundedfilled.Warning
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
@@ -112,16 +55,14 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.crimson
-import tachiyomi.presentation.core.theme.emerald
-import tachiyomi.presentation.core.theme.steelBlue
 import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.clickableNoIndication
-import tachiyomi.presentation.core.util.secondaryItemAlpha
-import kotlin.math.roundToInt
-import tachiyomi.presentation.core.components.material.Surface as TachiyomiSurface
+
+private val SmallCoverWidth = 100.dp
+private val CoverRadius = 6.dp
+private val PrimaryActionShape = RoundedCornerShape(6.dp)
 
 @Composable
 fun MangaInfoBox(
@@ -134,89 +75,83 @@ fun MangaInfoBox(
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER")
     chapterCount: Int = 0,
+    @Suppress("UNUSED_PARAMETER")
     unreadChapterCount: Int = 0,
+    hasChapters: Boolean = false,
+    hasReadChapters: Boolean = false,
+    onContinueReading: (() -> Unit)? = null,
+    favorite: Boolean = manga.favorite,
+    onAddToLibraryClicked: (() -> Unit)? = null,
+    onEditCategory: (() -> Unit)? = null,
+    trackingCount: Int = 0,
+    onTrackingClicked: (() -> Unit)? = null,
+    onEditNotesClicked: (() -> Unit)? = null,
+    onWebViewClicked: (() -> Unit)? = null,
+    onWebViewLongClicked: (() -> Unit)? = null,
     coverModifier: Modifier = Modifier,
     titlesModifier: Modifier = Modifier,
+    actionsModifier: Modifier = Modifier,
 ) {
-    val progress = remember(chapterCount, unreadChapterCount) {
-        computeChapterProgress(total = chapterCount, unread = unreadChapterCount)
-    }
     val year = remember(manga.description) {
         splitLeadingMetadataLines(manga.description).year
     }
 
-    Box(modifier = modifier.fillMaxWidth()) {
-        val context = LocalContext.current
-        val canvasColor = MaterialTheme.colorScheme.background
-        val backdropRequest = remember(context, manga) {
-            ImageRequest.Builder(context)
-                .data(manga)
-                .crossfade(true)
-                .build()
-        }
-        val backdropScrim = remember(canvasColor) {
-            Brush.verticalGradient(
-                0.0f to canvasColor.copy(alpha = 0.18f),
-                0.32f to canvasColor.copy(alpha = 0.12f),
-                0.76f to canvasColor.copy(alpha = 0.85f),
-                1.0f to canvasColor,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .padding(top = appBarPadding + 12.dp, bottom = 12.dp),
+    ) {
+        if (!isTabletUi) {
+            MangaCardContentSmall(
+                manga = manga,
+                source = source,
+                sourceName = sourceName,
+                isStubSource = isStubSource,
+                year = year,
+                hasChapters = hasChapters,
+                hasReadChapters = hasReadChapters,
+                onContinueReading = onContinueReading,
+                favorite = favorite,
+                onAddToLibraryClicked = onAddToLibraryClicked,
+                onEditCategory = onEditCategory,
+                trackingCount = trackingCount,
+                onTrackingClicked = onTrackingClicked,
+                onEditNotesClicked = onEditNotesClicked,
+                onWebViewClicked = onWebViewClicked,
+                onWebViewLongClicked = onWebViewLongClicked,
+                onCoverClick = onCoverClick,
+                doSearch = doSearch,
+                coverModifier = coverModifier,
+                titlesModifier = titlesModifier,
+                actionsModifier = actionsModifier,
             )
-        }
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clipToBounds(),
-        ) {
-            AsyncImage(
-                model = backdropRequest,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .blur(2.dp)
-                    .alpha(0.20f),
+        } else {
+            MangaCardContentLarge(
+                manga = manga,
+                source = source,
+                sourceName = sourceName,
+                isStubSource = isStubSource,
+                year = year,
+                hasChapters = hasChapters,
+                hasReadChapters = hasReadChapters,
+                onContinueReading = onContinueReading,
+                favorite = favorite,
+                onAddToLibraryClicked = onAddToLibraryClicked,
+                onEditCategory = onEditCategory,
+                trackingCount = trackingCount,
+                onTrackingClicked = onTrackingClicked,
+                onEditNotesClicked = onEditNotesClicked,
+                onWebViewClicked = onWebViewClicked,
+                onWebViewLongClicked = onWebViewLongClicked,
+                onCoverClick = onCoverClick,
+                doSearch = doSearch,
+                coverModifier = coverModifier,
+                titlesModifier = titlesModifier,
+                actionsModifier = actionsModifier,
             )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(brush = backdropScrim),
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = appBarPadding + 8.dp, bottom = 10.dp),
-        ) {
-            if (!isTabletUi) {
-                MangaCardContentSmall(
-                    manga = manga,
-                    source = source,
-                    sourceName = sourceName,
-                    isStubSource = isStubSource,
-                    progress = progress,
-                    year = year,
-                    onCoverClick = onCoverClick,
-                    doSearch = doSearch,
-                    coverModifier = coverModifier,
-                    titlesModifier = titlesModifier,
-                )
-            } else {
-                MangaCardContentLarge(
-                    manga = manga,
-                    source = source,
-                    sourceName = sourceName,
-                    isStubSource = isStubSource,
-                    progress = progress,
-                    year = year,
-                    onCoverClick = onCoverClick,
-                    doSearch = doSearch,
-                    coverModifier = coverModifier,
-                    titlesModifier = titlesModifier,
-                )
-            }
         }
     }
 }
@@ -233,38 +168,34 @@ fun MangaActionRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        MangaActionButton(
-            title = if (favorite) {
-                stringResource(MR.strings.in_library)
-            } else {
-                stringResource(MR.strings.add_to_library)
-            },
-            icon = if (favorite) MaterialSymbols.RoundedFilled.Favorite else MaterialSymbols.Rounded.Favorite,
-            active = favorite,
+        HeroTextAction(
+            text = stringResource(if (favorite) MR.strings.in_library else MR.strings.add_to_library),
+            highlighted = favorite,
             onClick = onAddToLibraryClicked,
             onLongClick = onEditCategory,
         )
-        MangaActionButton(
-            title = if (trackingCount == 0) {
+        HeroTextAction(
+            text = if (trackingCount == 0) {
                 stringResource(MR.strings.manga_tracking_tab)
             } else {
                 pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
             },
-            icon = if (trackingCount == 0) MaterialSymbols.Rounded.Sync else MaterialSymbols.Rounded.Check,
-            active = trackingCount > 0,
+            highlighted = trackingCount > 0,
             onClick = onTrackingClicked,
         )
-        MangaActionButton(
-            title = stringResource(MR.strings.action_web_view),
-            icon = MaterialSymbols.Rounded.Public,
-            active = false,
-            enabled = onWebViewClicked != null,
-            onClick = onWebViewClicked ?: {},
-            onLongClick = onWebViewLongClicked,
-        )
+        if (onWebViewClicked != null) {
+            HeroTextAction(
+                text = stringResource(MR.strings.action_web_view),
+                onClick = onWebViewClicked,
+                onLongClick = onWebViewLongClicked,
+            )
+        }
     }
 }
 
@@ -281,83 +212,102 @@ fun ExpandableMangaDescription(
 ) {
     val synopsis = remember(description) { splitLeadingMetadataLines(description) }
     val bodyDescription = synopsis.body ?: stringResource(MR.strings.description_placeholder)
+    val tags = tagsProvider().orEmpty()
+    val (expanded, onExpanded) = rememberSaveable { mutableStateOf(defaultExpandState) }
+    var showMenu by remember { mutableStateOf(false) }
+    var tagSelected by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 6.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        val (expanded, onExpanded) = rememberSaveable {
-            mutableStateOf(defaultExpandState)
-        }
-
-        MangaSummary(
-            description = bodyDescription,
-            leadingMetadata = synopsis.leadingMetadata,
-            expanded = expanded,
-            notes = notes,
-            onEditNotesClicked = onEditNotes,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, top = 10.dp, end = 16.dp)
-                .clickableNoIndication { onExpanded(!expanded) },
-        )
-        val tags = tagsProvider()
-        if (!tags.isNullOrEmpty()) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 8.dp, bottom = 4.dp)
-                    .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
-                    .fillMaxWidth(),
-            ) {
-                var showMenu by remember { mutableStateOf(false) }
-                var tagSelected by remember { mutableStateOf("") }
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false },
-                ) {
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_search)) },
-                        onClick = {
-                            onTagSearch(tagSelected)
-                            showMenu = false
-                        },
+                .clickableNoIndication { onExpanded(!expanded) }
+                .padding(top = 6.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MangaNotesSection(
+                content = notes,
+                expanded = expanded,
+                onEditNotes = onEditNotes,
+            )
+
+            SelectionContainer {
+                if (expanded) {
+                    val context = LocalContext.current
+                    val preferences = remember { context.appGraph.uiPreferences }
+                    val loadImages = remember { preferences.imagesInDescription.get() }
+                    MarkdownRender(
+                        content = bodyDescription,
+                        annotator = descriptionAnnotator(
+                            loadImages = loadImages,
+                            linkStyle = getMarkdownLinkStyle().toSpanStyle(),
+                        ),
+                        loadImages = loadImages,
                     )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_copy_to_clipboard)) },
-                        onClick = {
-                            onCopyTagToClipboard(tagSelected)
-                            showMenu = false
-                        },
+                } else {
+                    Text(
+                        text = bodyDescription,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
                     )
                 }
-                if (expanded) {
-                    FlowRow(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            }
+
+            if (expanded && !synopsis.leadingMetadata.isNullOrBlank()) {
+                Text(
+                    text = synopsis.leadingMetadata,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        fontFeatureSettings = "tnum",
+                        color = MaterialTheme.colorScheme.subtle,
+                    ),
+                )
+            }
+
+            if (expanded && tags.isNotEmpty()) {
+                Box {
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
                     ) {
-                        tags.forEach {
-                            TagsChip(
-                                modifier = DefaultTagChipModifier,
-                                text = it,
-                                onClick = {
-                                    tagSelected = it
-                                    showMenu = true
-                                },
-                            )
-                        }
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(MR.strings.action_search)) },
+                            onClick = {
+                                onTagSearch(tagSelected)
+                                showMenu = false
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(text = stringResource(MR.strings.action_copy_to_clipboard)) },
+                            onClick = {
+                                onCopyTagToClipboard(tagSelected)
+                                showMenu = false
+                            },
+                        )
                     }
-                } else {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        items(items = tags) {
-                            TagsChip(
-                                modifier = DefaultTagChipModifier,
-                                text = it,
-                                onClick = {
-                                    tagSelected = it
+                        tags.forEachIndexed { index, tag ->
+                            Text(
+                                text = if (index < tags.lastIndex) "$tag, " else tag,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.subtle,
+                                ),
+                                modifier = Modifier.clickable {
+                                    tagSelected = tag
                                     showMenu = true
                                 },
                             )
@@ -366,12 +316,13 @@ fun ExpandableMangaDescription(
                 }
             }
         }
+
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
-
-private val SmallCoverWidth = 104.dp
-private val SmallCoverMinHeight = 156.dp
-private val CoverRadius = 10.dp
 
 internal data class ChapterProgress(
     val total: Int,
@@ -403,12 +354,23 @@ private fun MangaCardContentSmall(
     source: Source,
     sourceName: String,
     isStubSource: Boolean,
-    progress: ChapterProgress,
     year: String?,
+    hasChapters: Boolean,
+    hasReadChapters: Boolean,
+    onContinueReading: (() -> Unit)?,
+    favorite: Boolean,
+    onAddToLibraryClicked: (() -> Unit)?,
+    onEditCategory: (() -> Unit)?,
+    trackingCount: Int,
+    onTrackingClicked: (() -> Unit)?,
+    onEditNotesClicked: (() -> Unit)?,
+    onWebViewClicked: (() -> Unit)?,
+    onWebViewLongClicked: (() -> Unit)?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
     titlesModifier: Modifier = Modifier,
+    actionsModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val coverRequest = remember(context, manga) {
@@ -420,24 +382,13 @@ private fun MangaCardContentSmall(
     val coverShape = RoundedCornerShape(CoverRadius)
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
         MangaCover.Book(
             modifier = Modifier
                 .width(SmallCoverWidth)
-                .then(coverModifier)
-                .shadow(
-                    elevation = 16.dp,
-                    shape = coverShape,
-                    clip = false,
-                    ambientColor = Color(0xD9000000),
-                    spotColor = Color(0xD9000000),
-                )
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                    shape = coverShape,
-                ),
+                .then(coverModifier),
             data = coverRequest,
             contentDescription = stringResource(MR.strings.manga_cover),
             shape = coverShape,
@@ -447,33 +398,33 @@ private fun MangaCardContentSmall(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .heightIn(min = SmallCoverMinHeight)
                 .then(titlesModifier),
-            verticalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-            ) {
-                MangaHeaderEyebrow(
-                    status = manga.status,
-                    source = source,
-                    sourceName = sourceName,
-                    isStubSource = isStubSource,
-                    doSearch = doSearch,
-                )
-                MangaHeaderTitles(
-                    title = manga.title,
-                    author = manga.author,
-                    artist = manga.artist,
-                    year = year,
-                    doSearch = doSearch,
-                )
-            }
+            MangaHeaderTitles(
+                title = manga.title,
+                author = manga.author,
+                artist = manga.artist,
+                year = year,
+                source = source,
+                sourceName = sourceName,
+                isStubSource = isStubSource,
+                doSearch = doSearch,
+            )
 
-            MangaChapterProgressFooter(
-                progress = progress,
-                modifier = Modifier.padding(top = 8.dp),
+            MangaHeroActions(
+                hasChapters = hasChapters,
+                hasReadChapters = hasReadChapters,
+                onContinueReading = onContinueReading,
+                favorite = favorite,
+                onAddToLibraryClicked = onAddToLibraryClicked,
+                onEditCategory = onEditCategory,
+                trackingCount = trackingCount,
+                onTrackingClicked = onTrackingClicked,
+                onEditNotesClicked = onEditNotesClicked,
+                onWebViewClicked = onWebViewClicked,
+                onWebViewLongClicked = onWebViewLongClicked,
+                modifier = actionsModifier.padding(top = 6.dp),
             )
         }
     }
@@ -485,12 +436,23 @@ private fun MangaCardContentLarge(
     source: Source,
     sourceName: String,
     isStubSource: Boolean,
-    progress: ChapterProgress,
     year: String?,
+    hasChapters: Boolean,
+    hasReadChapters: Boolean,
+    onContinueReading: (() -> Unit)?,
+    favorite: Boolean,
+    onAddToLibraryClicked: (() -> Unit)?,
+    onEditCategory: (() -> Unit)?,
+    trackingCount: Int,
+    onTrackingClicked: (() -> Unit)?,
+    onEditNotesClicked: (() -> Unit)?,
+    onWebViewClicked: (() -> Unit)?,
+    onWebViewLongClicked: (() -> Unit)?,
     onCoverClick: () -> Unit,
     doSearch: (query: String, global: Boolean) -> Unit,
     coverModifier: Modifier = Modifier,
     titlesModifier: Modifier = Modifier,
+    actionsModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val coverRequest = remember(context, manga) {
@@ -508,18 +470,7 @@ private fun MangaCardContentLarge(
         MangaCover.Book(
             modifier = Modifier
                 .fillMaxWidth(0.55f)
-                .then(coverModifier)
-                .shadow(
-                    elevation = 18.dp,
-                    shape = coverShape,
-                    clip = false,
-                    ambientColor = Color(0xD9000000),
-                    spotColor = Color(0xD9000000),
-                )
-                .border(
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                    shape = coverShape,
-                ),
+                .then(coverModifier),
             data = coverRequest,
             contentDescription = stringResource(MR.strings.manga_cover),
             shape = coverShape,
@@ -533,138 +484,33 @@ private fun MangaCardContentLarge(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            MangaHeaderEyebrow(
-                status = manga.status,
-                source = source,
-                sourceName = sourceName,
-                isStubSource = isStubSource,
-                doSearch = doSearch,
-                centered = true,
-            )
             MangaHeaderTitles(
                 title = manga.title,
                 author = manga.author,
                 artist = manga.artist,
                 year = year,
+                source = source,
+                sourceName = sourceName,
+                isStubSource = isStubSource,
                 doSearch = doSearch,
                 textAlign = TextAlign.Center,
             )
-            MangaChapterProgressFooter(
-                progress = progress,
+
+            MangaHeroActions(
+                hasChapters = hasChapters,
+                hasReadChapters = hasReadChapters,
+                onContinueReading = onContinueReading,
+                favorite = favorite,
+                onAddToLibraryClicked = onAddToLibraryClicked,
+                onEditCategory = onEditCategory,
+                trackingCount = trackingCount,
+                onTrackingClicked = onTrackingClicked,
+                onEditNotesClicked = onEditNotesClicked,
+                onWebViewClicked = onWebViewClicked,
+                onWebViewLongClicked = onWebViewLongClicked,
                 centered = true,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = actionsModifier.padding(top = 6.dp),
             )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MangaHeaderEyebrow(
-    status: Long,
-    source: Source,
-    sourceName: String,
-    isStubSource: Boolean,
-    doSearch: (query: String, global: Boolean) -> Unit,
-    centered: Boolean = false,
-) {
-    val statusConfig = rememberStatusConfig(status)
-    val sourceColor = if (isStubSource) {
-        MaterialTheme.colorScheme.crimson
-    } else {
-        MaterialTheme.colorScheme.steelBlue
-    }
-    val horizontalArrangement = if (centered) {
-        Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
-    } else {
-        Arrangement.spacedBy(6.dp)
-    }
-
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = horizontalArrangement,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .background(statusConfig.color, CircleShape),
-            )
-            Text(
-                text = statusConfig.text,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = statusConfig.color,
-                ),
-                maxLines = 1,
-            )
-        }
-
-        Text(
-            text = "/",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            ),
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-
-        val sourceLabel: @Composable () -> Unit = {
-            Row(
-                modifier = Modifier.clickableNoIndication {
-                    doSearch(source.query(), false)
-                },
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isStubSource) {
-                    Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.Warning,
-                        contentDescription = stringResource(MR.strings.not_installed),
-                        tint = sourceColor,
-                        modifier = Modifier.size(12.dp),
-                    )
-                }
-                Text(
-                    text = sourceName,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = sourceColor,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Icon(
-                    imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
-                    contentDescription = null,
-                    tint = sourceColor,
-                    modifier = Modifier.size(11.dp),
-                )
-            }
-        }
-
-        if (isStubSource) {
-            TooltipBox(
-                positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = {
-                    PlainTooltip {
-                        Text(text = stringResource(MR.strings.source_not_installed, sourceName))
-                    }
-                },
-                state = rememberTooltipState(),
-                focusable = false,
-            ) {
-                sourceLabel()
-            }
-        } else {
-            sourceLabel()
         }
     }
 }
@@ -675,18 +521,30 @@ private fun MangaHeaderTitles(
     author: String?,
     artist: String?,
     year: String?,
+    source: Source,
+    sourceName: String,
+    isStubSource: Boolean,
     doSearch: (query: String, global: Boolean) -> Unit,
     textAlign: TextAlign? = null,
 ) {
     val context = LocalContext.current
+    val resolvedAuthor = author?.takeIf { it.isNotBlank() }
+    val resolvedArtist = artist?.takeIf { it.isNotBlank() && it != resolvedAuthor }
+    val creditsLine = remember(resolvedAuthor, resolvedArtist, year) {
+        buildList {
+            if (resolvedAuthor != null) add(resolvedAuthor)
+            if (resolvedArtist != null) add(resolvedArtist)
+            if (!year.isNullOrBlank()) add(year)
+        }.joinToString(", ")
+    }
 
     Text(
         text = title.ifBlank { stringResource(MR.strings.unknown_title) },
-        style = MaterialTheme.typography.titleMedium.copy(
-            fontSize = 18.sp,
-            lineHeight = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.025).em,
+        style = MaterialTheme.typography.titleLarge.copy(
+            fontSize = 22.sp,
+            lineHeight = 27.sp,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = (-0.02).em,
             color = MaterialTheme.colorScheme.onBackground,
         ),
         maxLines = 3,
@@ -702,34 +560,13 @@ private fun MangaHeaderTitles(
         textAlign = textAlign,
     )
 
-    MangaHeaderCredits(
-        author = author,
-        artist = artist,
-        year = year,
-        doSearch = doSearch,
-        textAlign = textAlign,
-    )
-}
-
-@Composable
-private fun MangaHeaderCredits(
-    author: String?,
-    artist: String?,
-    year: String?,
-    doSearch: (query: String, global: Boolean) -> Unit,
-    textAlign: TextAlign? = null,
-) {
-    val context = LocalContext.current
-    val resolvedAuthor = author?.takeIf { it.isNotBlank() }
-    val resolvedArtist = artist?.takeIf { it.isNotBlank() }
-    val showSeparateArtist = resolvedArtist != null && resolvedAuthor != resolvedArtist
-
-    if (!showSeparateArtist) {
+    if (creditsLine.isNotBlank()) {
         Text(
-            text = resolvedAuthor ?: stringResource(MR.strings.unknown_author),
+            text = creditsLine,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                fontFeatureSettings = "tnum",
+                color = MaterialTheme.colorScheme.subtle,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -743,198 +580,160 @@ private fun MangaHeaderCredits(
                     onClick = { if (resolvedAuthor != null) doSearch(resolvedAuthor, true) },
                 ),
         )
-    } else {
-        MangaCreditLine(
-            label = if (resolvedAuthor != null) stringResource(MR.strings.author) else null,
-            value = resolvedAuthor ?: stringResource(MR.strings.unknown_author),
-            isSearchable = resolvedAuthor != null,
-            doSearch = doSearch,
-            textAlign = textAlign,
-        )
-        MangaCreditLine(
-            label = stringResource(MR.strings.artist),
-            value = resolvedArtist,
-            isSearchable = true,
-            doSearch = doSearch,
-            textAlign = textAlign,
-        )
     }
-    if (!year.isNullOrBlank()) {
-        MangaCreditLine(
-            label = stringResource(MR.strings.year),
-            value = year,
-            isSearchable = false,
-            doSearch = doSearch,
-            textAlign = textAlign,
-        )
-    }
-}
 
-@Composable
-private fun MangaCreditLine(
-    label: String?,
-    value: String,
-    isSearchable: Boolean,
-    doSearch: (query: String, global: Boolean) -> Unit,
-    textAlign: TextAlign? = null,
-) {
-    val context = LocalContext.current
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-    val valueColor = MaterialTheme.colorScheme.onSurfaceVariant
-    Text(
-        text = buildAnnotatedString {
-            if (label != null) {
-                withStyle(SpanStyle(color = labelColor, fontSize = 10.5.sp)) {
-                    append(label)
-                    append("  ")
-                }
-            }
-            withStyle(SpanStyle(color = valueColor, fontSize = 12.sp)) {
-                append(value)
-            }
-        },
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = textAlign,
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (isSearchable) {
-                    Modifier.clickableNoIndication(
-                        onLongClick = { context.copyToClipboard(value, value) },
-                        onClick = { doSearch(value, true) },
-                    )
-                } else {
-                    Modifier
-                },
+    if (isStubSource) {
+        Text(
+            text = stringResource(MR.strings.source_not_installed, sourceName),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.crimson,
             ),
-    )
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = textAlign,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickableNoIndication {
+                    doSearch(source.query(), false)
+                },
+        )
+    }
 }
 
 @Composable
-private fun MangaChapterProgressFooter(
-    progress: ChapterProgress,
+private fun MangaHeroActions(
+    hasChapters: Boolean,
+    hasReadChapters: Boolean,
+    onContinueReading: (() -> Unit)?,
+    favorite: Boolean,
+    onAddToLibraryClicked: (() -> Unit)?,
+    onEditCategory: (() -> Unit)?,
+    trackingCount: Int,
+    onTrackingClicked: (() -> Unit)?,
+    onEditNotesClicked: (() -> Unit)?,
+    onWebViewClicked: (() -> Unit)?,
+    onWebViewLongClicked: (() -> Unit)?,
     modifier: Modifier = Modifier,
     centered: Boolean = false,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.borderHairline),
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-            horizontalArrangement = if (centered && !progress.showProgressBar) {
-                Arrangement.Center
-            } else {
-                Arrangement.SpaceBetween
-            },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val totalColor = MaterialTheme.colorScheme.onBackground
-            val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
-            val totalLabel = pluralStringResource(
-                MR.plurals.manga_num_chapters,
-                count = progress.total,
-                progress.total,
-            )
-            val unreadLabel = if (progress.showUnreadRemaining) {
-                pluralStringResource(
-                    MR.plurals.chapters_unread_count,
-                    count = progress.unread,
-                    progress.unread,
-                )
-            } else {
-                null
-            }
-            Text(
-                text = buildAnnotatedString {
-                    val totalText = progress.total.toString()
-                    val numberStart = totalLabel.indexOf(totalText)
-                    if (numberStart >= 0) {
-                        append(totalLabel.substring(0, numberStart))
-                        withStyle(SpanStyle(color = totalColor, fontWeight = FontWeight.SemiBold)) {
-                            append(totalText)
+    val rowArrangement = if (centered) {
+        Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
+    } else {
+        Arrangement.spacedBy(14.dp)
+    }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if ((hasChapters && onContinueReading != null) || onAddToLibraryClicked != null) {
+            Row(
+                horizontalArrangement = rowArrangement,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (hasChapters && onContinueReading != null) {
+                    Surface(
+                        onClick = onContinueReading,
+                        shape = PrimaryActionShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 0.dp,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (hasReadChapters) MR.strings.action_resume else MR.strings.action_start,
+                                ),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                maxLines = 1,
+                            )
                         }
-                        append(totalLabel.substring(numberStart + totalText.length))
-                    } else {
-                        append(totalLabel)
                     }
-                    if (unreadLabel != null) {
-                        append(" · ")
-                        append(unreadLabel)
-                    }
-                },
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    fontFeatureSettings = "tnum",
-                    color = mutedColor,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .padding(end = if (progress.showProgressBar) 8.dp else 0.dp),
-            )
+                }
+                if (onAddToLibraryClicked != null) {
+                    HeroTextAction(
+                        text = stringResource(
+                            if (favorite) MR.strings.in_library else MR.strings.add_to_library,
+                        ),
+                        highlighted = favorite,
+                        onClick = onAddToLibraryClicked,
+                        onLongClick = onEditCategory,
+                    )
+                }
+            }
+        }
 
-            if (progress.showProgressBar) {
-                LedgerProgressRow(
-                    fraction = progress.fraction,
-                    cellSize = 6.dp,
-                    cellSpacing = 2.5.dp,
-                    unreadColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f),
-                )
+        if (onTrackingClicked != null || onEditNotesClicked != null || onWebViewClicked != null) {
+            FlowRow(
+                horizontalArrangement = rowArrangement,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (onTrackingClicked != null) {
+                    HeroTextAction(
+                        text = if (trackingCount == 0) {
+                            stringResource(MR.strings.manga_tracking_tab)
+                        } else {
+                            pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
+                        },
+                        highlighted = trackingCount > 0,
+                        onClick = onTrackingClicked,
+                    )
+                }
+                if (onEditNotesClicked != null) {
+                    HeroTextAction(
+                        text = stringResource(MR.strings.action_notes),
+                        onClick = onEditNotesClicked,
+                    )
+                }
+                if (onWebViewClicked != null) {
+                    HeroTextAction(
+                        text = stringResource(MR.strings.action_web_view),
+                        onClick = onWebViewClicked,
+                        onLongClick = onWebViewLongClicked,
+                    )
+                }
             }
         }
     }
 }
 
-private data class StatusConfig(
-    val text: String,
-    val color: Color,
-)
-
 @Composable
-private fun rememberStatusConfig(status: Long): StatusConfig {
-    val emerald = MaterialTheme.colorScheme.emerald
-    val amber = MaterialTheme.colorScheme.amber
-    val crimson = MaterialTheme.colorScheme.crimson
-    val steelBlue = MaterialTheme.colorScheme.steelBlue
-    val subtle = MaterialTheme.colorScheme.subtle
-
-    val text = when (status) {
-        SManga.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
-        SManga.COMPLETED.toLong() -> stringResource(MR.strings.completed)
-        SManga.LICENSED.toLong() -> stringResource(MR.strings.licensed)
-        SManga.PUBLISHING_FINISHED.toLong() -> stringResource(MR.strings.publishing_finished)
-        SManga.CANCELLED.toLong() -> stringResource(MR.strings.cancelled)
-        SManga.ON_HIATUS.toLong() -> stringResource(MR.strings.on_hiatus)
-        else -> stringResource(MR.strings.unknown)
+private fun HeroTextAction(
+    text: String,
+    onClick: () -> Unit,
+    highlighted: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val color = if (highlighted) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.subtle
     }
-
-    val color = when (status) {
-        SManga.COMPLETED.toLong(),
-        SManga.PUBLISHING_FINISHED.toLong(),
-        -> emerald
-
-        SManga.ONGOING.toLong(),
-        SManga.ON_HIATUS.toLong(),
-        -> amber
-
-        SManga.CANCELLED.toLong() -> crimson
-
-        SManga.LICENSED.toLong() -> steelBlue
-
-        else -> subtle
-    }
-
-    return remember(status, text, color) {
-        StatusConfig(text, color)
-    }
+    Text(
+        text = text,
+        maxLines = 1,
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontSize = 12.sp,
+            fontWeight = if (highlighted) FontWeight.Medium else FontWeight.Normal,
+            fontFeatureSettings = "tnum",
+            color = color,
+        ),
+        modifier = Modifier
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(vertical = 4.dp),
+    )
 }
 
 private fun Source.query(): String = """src:"$name" lang:$lang""".takeIf { name.isNotBlank() } ?: "srcid:$id"
@@ -1233,144 +1032,6 @@ internal fun splitLeadingMetadataLines(description: String?): MangaSynopsisSplit
     return MangaSynopsisSplit(body = description, leadingMetadata = null, year = null)
 }
 
-@Composable
-private fun MangaSummary(
-    description: String,
-    leadingMetadata: String?,
-    notes: String,
-    expanded: Boolean,
-    onEditNotesClicked: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val preferences = remember { context.appGraph.uiPreferences }
-    val loadImages = remember { preferences.imagesInDescription.get() }
-    val animProgress by animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "summary",
-    )
-    var infoHeight by remember { mutableIntStateOf(0) }
-    Layout(
-        modifier = modifier.clipToBounds(),
-        contents = listOf(
-            {
-                Text(
-                    // Shows at least 3 lines if no notes
-                    // when there are notes show 6
-                    text = if (notes.isBlank()) "\n\n" else "\n\n\n\n\n",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            },
-            {
-                Column(
-                    modifier = Modifier.onSizeChanged { size ->
-                        infoHeight = size.height
-                    },
-                ) {
-                    MangaNotesSection(
-                        content = notes,
-                        expanded = expanded,
-                        onEditNotes = onEditNotesClicked,
-                    )
-                    SelectionContainer {
-                        MarkdownRender(
-                            content = description,
-                            modifier = Modifier.secondaryItemAlpha(),
-                            annotator = descriptionAnnotator(
-                                loadImages = loadImages,
-                                linkStyle = getMarkdownLinkStyle().toSpanStyle(),
-                            ),
-                            loadImages = loadImages,
-                        )
-                    }
-                    if (!leadingMetadata.isNullOrBlank() && (expanded || animProgress > 0f)) {
-                        Text(
-                            text = leadingMetadata,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.sp,
-                                lineHeight = 15.sp,
-                                fontFeatureSettings = "tnum",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            ),
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .alpha(animProgress),
-                        )
-                    }
-                }
-            },
-            {
-                val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
-                Box(
-                    modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val image = AnimatedImageVector.animatedVectorResource(R.drawable.animated_caret_flip)
-                    Icon(
-                        painter = rememberAnimatedVectorPainter(image, !expanded),
-                        contentDescription = stringResource(
-                            if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand,
-                        ),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.background(Brush.radialGradient(colors = colors.asReversed())),
-                    )
-                }
-            },
-        ),
-    ) { (shrunk, actual, scrim), constraints ->
-        val shrunkHeight = shrunk.single()
-            .measure(constraints)
-            .height
-        val heightDelta = infoHeight - shrunkHeight
-        val scrimHeight = 24.dp.roundToPx()
-
-        val actualPlaceable = actual.single()
-            .measure(constraints)
-        val scrimPlaceable = scrim.single()
-            .measure(Constraints.fixed(width = constraints.maxWidth, height = scrimHeight))
-
-        val currentHeight = shrunkHeight + ((heightDelta + scrimHeight) * animProgress).roundToInt()
-        layout(constraints.maxWidth, currentHeight) {
-            actualPlaceable.place(0, 0)
-
-            val scrimY = currentHeight - scrimHeight
-            scrimPlaceable.place(0, scrimY)
-        }
-    }
-}
-
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
-
-@Composable
-private fun TagsChip(
-    text: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
-        SuggestionChip(
-            modifier = modifier,
-            onClick = onClick,
-            label = {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 11.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
-            },
-            shape = RoundedCornerShape(6.dp),
-            colors = SuggestionChipDefaults.suggestionChipColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
-            border = null,
-        )
-    }
-}
-
 internal enum class ActionButtonColorRole {
     EMERALD,
     SURFACE_CONTAINER_HIGH,
@@ -1410,84 +1071,5 @@ internal fun resolveActionButtonStyleTokens(
             borderRole = ActionButtonColorRole.BORDER_HAIRLINE,
             borderAlpha = enabledFactor,
         )
-    }
-}
-
-@Composable
-private fun ActionButtonColorRole.toColor(): Color = when (this) {
-    ActionButtonColorRole.EMERALD -> MaterialTheme.colorScheme.emerald
-    ActionButtonColorRole.SURFACE_CONTAINER_HIGH -> MaterialTheme.colorScheme.surfaceContainerHigh
-    ActionButtonColorRole.ON_SURFACE -> MaterialTheme.colorScheme.onSurface
-    ActionButtonColorRole.BORDER_HAIRLINE -> MaterialTheme.colorScheme.borderHairline
-}
-
-@Composable
-private fun RowScope.MangaActionButton(
-    title: String,
-    icon: ImageVector,
-    active: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.95f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "pill_scale",
-    )
-
-    val styleTokens = remember(active, enabled) {
-        resolveActionButtonStyleTokens(isActive = active, isEnabled = enabled)
-    }
-    val baseContainerColor = styleTokens.containerRole.toColor()
-    val baseContentColor = styleTokens.contentRole.toColor()
-    val baseBorderColor = styleTokens.borderRole.toColor()
-
-    val containerColor = baseContainerColor.copy(alpha = baseContainerColor.alpha * styleTokens.containerAlpha)
-    val contentColor = baseContentColor.copy(alpha = baseContentColor.alpha * styleTokens.contentAlpha)
-    val borderColor = baseBorderColor.copy(alpha = baseBorderColor.alpha * styleTokens.borderAlpha)
-
-    TachiyomiSurface(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        modifier = Modifier
-            .weight(1f)
-            .height(44.dp)
-            .scale(scale),
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = title,
-                color = contentColor,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }

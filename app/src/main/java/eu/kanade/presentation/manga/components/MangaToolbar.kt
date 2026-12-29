@@ -1,22 +1,21 @@
 package eu.kanade.presentation.manga.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,9 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.DownloadDropdownMenu
@@ -89,172 +90,179 @@ fun MangaToolbar(
         return
     }
 
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-        shadowElevation = 8.dp,
+    val scrolledAlpha = titleAlphaProvider()
+    val showDivider = isActionMode || scrolledAlpha > 0.01f
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.statusBars),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (isActionMode) {
-                        IconButton(onClick = onCancelActionMode) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Close,
-                                contentDescription = stringResource(MR.strings.action_cancel),
-                            )
-                        }
-                        Text(
-                            text = actionModeCounter.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    } else {
-                        IconButton(onClick = navigateUp) {
-                            UpIcon()
-                        }
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    var downloadExpanded by remember { mutableStateOf(false) }
-                    if (onClickDownload != null) {
-                        val onDismissRequest = { downloadExpanded = false }
-                        DownloadDropdownMenu(
-                            expanded = downloadExpanded,
-                            onDismissRequest = onDismissRequest,
-                            onDownloadClicked = onClickDownload,
+                if (isActionMode) {
+                    IconButton(onClick = onCancelActionMode) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_cancel),
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
-
-                    val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
-                    AppBarActions(
-                        actions = buildList {
-                            if (isActionMode) {
-                                add(
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.action_select_all),
-                                        icon = MaterialSymbols.Rounded.SelectAll,
-                                        onClick = onSelectAll,
-                                    ),
-                                )
-                                add(
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.action_select_inverse),
-                                        icon = MaterialSymbols.Rounded.FlipToBack,
-                                        onClick = onInvertSelection,
-                                    ),
-                                )
-                                return@buildList
-                            }
-                            if (onClickDownload != null) {
-                                add(
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.manga_download),
-                                        icon = MaterialSymbols.Rounded.Download,
-                                        onClick = { downloadExpanded = !downloadExpanded },
-                                    ),
-                                )
-                            }
-                            if (onSearchQueryChange != null) {
-                                add(
-                                    AppBar.Action(
-                                        title = stringResource(MR.strings.action_search),
-                                        icon = MaterialSymbols.Rounded.Search,
-                                        onClick = { onSearchQueryChange("") },
-                                    ),
-                                )
-                            }
-                            add(
-                                AppBar.Action(
-                                    title = stringResource(MR.strings.action_filter),
-                                    icon = MaterialSymbols.Rounded.FilterList,
-                                    iconTint = filterTint,
-                                    onClick = onClickFilter,
-                                ),
-                            )
-                            add(
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_webview_refresh),
-                                    icon = MaterialSymbols.Rounded.Refresh,
-                                    onClick = onClickRefresh,
-                                    group = 0,
-                                ),
-                            )
-                            if (onClickEditCategory != null) {
-                                add(
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_edit_categories),
-                                        icon = MaterialSymbols.AutoMirroredRounded.Label,
-                                        onClick = onClickEditCategory,
-                                        group = 0,
-                                    ),
-                                )
-                            }
-                            if (onClickMigrate != null) {
-                                add(
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_migrate),
-                                        icon = MaterialSymbols.Rounded.SwapCalls,
-                                        onClick = onClickMigrate,
-                                        group = 0,
-                                    ),
-                                )
-                            }
-                            if (onClickShare != null) {
-                                add(
-                                    AppBar.OverflowAction(
-                                        title = stringResource(MR.strings.action_share),
-                                        icon = MaterialSymbols.Rounded.Share,
-                                        onClick = onClickShare,
-                                        group = 1,
-                                    ),
-                                )
-                            }
-                            add(
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_notes),
-                                    icon = MaterialSymbols.Rounded.EditNote,
-                                    onClick = onClickEditNotes,
-                                    group = 1,
-                                ),
-                            )
-                        },
+                    Text(
+                        text = actionModeCounter.toString(),
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                } else {
+                    IconButton(onClick = navigateUp) {
+                        UpIcon()
+                    }
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier
+                            .weight(1f)
+                            .graphicsLayer { alpha = scrolledAlpha }
+                            .basicMarquee()
+                            .padding(end = 8.dp),
                     )
                 }
             }
 
-            AnimatedVisibility(visible = !isActionMode && titleAlphaProvider() > 0.01f) {
-                Text(
-                    text = title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .basicMarquee()
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                var downloadExpanded by remember { mutableStateOf(false) }
+                if (onClickDownload != null) {
+                    val onDismissRequest = { downloadExpanded = false }
+                    DownloadDropdownMenu(
+                        expanded = downloadExpanded,
+                        onDismissRequest = onDismissRequest,
+                        onDownloadClicked = onClickDownload,
+                    )
+                }
+
+                val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
+                AppBarActions(
+                    actions = buildList {
+                        if (isActionMode) {
+                            add(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_select_all),
+                                    icon = MaterialSymbols.Rounded.SelectAll,
+                                    onClick = onSelectAll,
+                                ),
+                            )
+                            add(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_select_inverse),
+                                    icon = MaterialSymbols.Rounded.FlipToBack,
+                                    onClick = onInvertSelection,
+                                ),
+                            )
+                            return@buildList
+                        }
+                        if (onClickDownload != null) {
+                            add(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.manga_download),
+                                    icon = MaterialSymbols.Rounded.Download,
+                                    onClick = { downloadExpanded = !downloadExpanded },
+                                ),
+                            )
+                        }
+                        if (onSearchQueryChange != null) {
+                            add(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_search),
+                                    icon = MaterialSymbols.Rounded.Search,
+                                    onClick = { onSearchQueryChange("") },
+                                ),
+                            )
+                        }
+                        add(
+                            AppBar.Action(
+                                title = stringResource(MR.strings.action_filter),
+                                icon = MaterialSymbols.Rounded.FilterList,
+                                iconTint = filterTint,
+                                onClick = onClickFilter,
+                            ),
+                        )
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_webview_refresh),
+                                icon = MaterialSymbols.Rounded.Refresh,
+                                onClick = onClickRefresh,
+                                group = 0,
+                            ),
+                        )
+                        if (onClickEditCategory != null) {
+                            add(
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_edit_categories),
+                                    icon = MaterialSymbols.AutoMirroredRounded.Label,
+                                    onClick = onClickEditCategory,
+                                    group = 0,
+                                ),
+                            )
+                        }
+                        if (onClickMigrate != null) {
+                            add(
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_migrate),
+                                    icon = MaterialSymbols.Rounded.SwapCalls,
+                                    onClick = onClickMigrate,
+                                    group = 0,
+                                ),
+                            )
+                        }
+                        if (onClickShare != null) {
+                            add(
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_share),
+                                    icon = MaterialSymbols.Rounded.Share,
+                                    onClick = onClickShare,
+                                    group = 1,
+                                ),
+                            )
+                        }
+                        add(
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_notes),
+                                icon = MaterialSymbols.Rounded.EditNote,
+                                onClick = onClickEditNotes,
+                                group = 1,
+                            ),
+                        )
+                    },
                 )
             }
+        }
+
+        if (showDivider) {
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
         }
     }
 }
