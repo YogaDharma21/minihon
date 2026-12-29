@@ -3,6 +3,8 @@ package eu.kanade.presentation.browse
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.extractSourceHost
 import eu.kanade.presentation.browse.components.isHttpWebUrl
@@ -10,6 +12,7 @@ import eu.kanade.presentation.browse.components.ledgerRowRoundedShape
 import eu.kanade.presentation.browse.components.resolveMatteLedgerPalette
 import eu.kanade.presentation.theme.colorscheme.MinimalistDarkColorScheme
 import eu.kanade.presentation.theme.colorscheme.SlateColorScheme
+import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -104,9 +107,9 @@ class MatteLedgerHelpersTest {
         slateLight.surfaceInset shouldBe Color(0xFF171820).copy(alpha = 0.04f)
         slateLight.hairline shouldBe Color(0xFF171820).copy(alpha = 0.09f)
         slateLight.divider shouldBe Color(0xFF171820).copy(alpha = 0.06f)
-        slateLight.emerald shouldBe Color(0xFF4F7357)
-        slateLight.amber shouldBe Color(0xFF8A6B34)
-        slateLight.crimson shouldBe Color(0xFFA2544A)
+        slateLight.emerald shouldBe Color(0xFF4A6B51)
+        slateLight.amber shouldBe Color(0xFF7D602E)
+        slateLight.crimson shouldBe Color(0xFF984F45)
         slateLight.steelBlue shouldBe Color(0xFF506384)
 
         val charcoalDark = resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme(isDark = true))
@@ -131,9 +134,36 @@ class MatteLedgerHelpersTest {
         charcoalLight.surfaceInset shouldBe Color(0xFF151514).copy(alpha = 0.035f)
         charcoalLight.hairline shouldBe Color(0xFF151514).copy(alpha = 0.09f)
         charcoalLight.divider shouldBe Color(0xFF151514).copy(alpha = 0.06f)
-        charcoalLight.emerald shouldBe Color(0xFF4F7357)
-        charcoalLight.amber shouldBe Color(0xFF8A6B34)
-        charcoalLight.crimson shouldBe Color(0xFFA2544A)
-        charcoalLight.steelBlue shouldBe Color(0xFF5C6B7A)
+        charcoalLight.emerald shouldBe Color(0xFF4A6B51)
+        charcoalLight.amber shouldBe Color(0xFF7D602E)
+        charcoalLight.crimson shouldBe Color(0xFF984F45)
+        charcoalLight.steelBlue shouldBe Color(0xFF566573)
+    }
+
+    @Test
+    fun `light mode badge text meets WCAG AA contrast over cards`() {
+        val palettes = listOf(
+            resolveMatteLedgerPalette(SlateColorScheme.getColorScheme(isDark = false)),
+            resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme(isDark = false)),
+        )
+        for (palette in palettes) {
+            val tones = listOf(
+                palette.emerald to palette.emeraldBg,
+                palette.amber to palette.amberBg,
+                palette.crimson to palette.crimsonBg,
+                palette.steelBlue to palette.steelBlueBg,
+            )
+            for ((ink, tint) in tones) {
+                contrastRatio(ink, tint.compositeOver(palette.card)) shouldBeGreaterThanOrEqual 4.5
+            }
+        }
+    }
+
+    private fun contrastRatio(foreground: Color, background: Color): Double {
+        val fg = foreground.luminance().toDouble()
+        val bg = background.luminance().toDouble()
+        val lighter = maxOf(fg, bg)
+        val darker = minOf(fg, bg)
+        return (lighter + 0.05) / (darker + 0.05)
     }
 }

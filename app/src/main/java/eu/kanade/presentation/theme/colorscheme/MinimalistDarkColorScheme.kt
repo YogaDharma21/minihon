@@ -58,7 +58,7 @@ internal object SlateColorScheme : BaseColorScheme() {
         onSecondary = Color(0xFFFBFCFD),
         secondaryContainer = Color(0xFFE6E8EF),
         onSecondaryContainer = Color(0xFF171820),
-        tertiary = Color(0xFF4F7357),
+        tertiary = Color(0xFF4A6B51),
         onTertiary = Color(0xFFFBFCFD),
         tertiaryContainer = Color(0xFFE3ECE5),
         onTertiaryContainer = Color(0xFF171820),
@@ -71,7 +71,7 @@ internal object SlateColorScheme : BaseColorScheme() {
         surfaceTint = Color.Transparent,
         inverseSurface = Color(0xFF1C1C26),
         inverseOnSurface = Color(0xFFF2F2F5),
-        error = Color(0xFFA2544A),
+        error = Color(0xFF984F45),
         onError = Color(0xFFFBFCFD),
         errorContainer = Color(0xFFF4E6E4),
         onErrorContainer = Color(0xFF5A251F),
@@ -139,7 +139,7 @@ internal object MinimalistDarkColorScheme : BaseColorScheme() {
         onSecondary = Color(0xFFFAF9F6),
         secondaryContainer = Color(0xFFE8E6E0),
         onSecondaryContainer = Color(0xFF151514),
-        tertiary = Color(0xFF4F7357),
+        tertiary = Color(0xFF4A6B51),
         onTertiary = Color(0xFFFAF9F6),
         tertiaryContainer = Color(0xFFE2E8E2),
         onTertiaryContainer = Color(0xFF151514),
@@ -152,7 +152,7 @@ internal object MinimalistDarkColorScheme : BaseColorScheme() {
         surfaceTint = Color.Transparent,
         inverseSurface = Color(0xFF121316),
         inverseOnSurface = Color(0xFFF4F4F2),
-        error = Color(0xFFA2544A),
+        error = Color(0xFF984F45),
         onError = Color(0xFFFAF9F6),
         errorContainer = Color(0xFFF2E4E1),
         onErrorContainer = Color(0xFF5A251F),
@@ -208,9 +208,9 @@ private fun ColorScheme.applyMineralAccent(
 
     val lightAccent = when (accent) {
         AppAccent.STEEL -> Color(0xFF506384)
-        AppAccent.SAGE -> Color(0xFF4F7357)
-        AppAccent.AMBER -> Color(0xFF8A6B34)
-        AppAccent.CLAY -> Color(0xFFA2544A)
+        AppAccent.SAGE -> Color(0xFF4A6B51)
+        AppAccent.AMBER -> Color(0xFF7D602E)
+        AppAccent.CLAY -> Color(0xFF984F45)
     }
     return copy(
         primary = lightAccent,

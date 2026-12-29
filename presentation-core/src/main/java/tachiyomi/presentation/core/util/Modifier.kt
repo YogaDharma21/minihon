@@ -1,7 +1,6 @@
 package tachiyomi.presentation.core.util
 
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +17,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -29,7 +29,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 @Composable
 fun Modifier.selectedBackground(isSelected: Boolean): Modifier {
     if (!isSelected) return this
-    val alpha = if (isSystemInDarkTheme()) 0.16f else 0.22f
+    val alpha = if (MaterialTheme.colorScheme.surface.luminance() <= 0.5f) 0.16f else 0.22f
     val color = MaterialTheme.colorScheme.secondary.copy(alpha = alpha)
     return this.drawBehind { drawRect(color) }
 }

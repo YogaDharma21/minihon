@@ -1238,6 +1238,7 @@ private fun PageThumbnailItem(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
                     fontSize = 10.sp,
+                    fontFeatureSettings = "tnum",
                 ),
                 color = Color.White,
             )

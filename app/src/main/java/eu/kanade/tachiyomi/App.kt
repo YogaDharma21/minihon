@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import logcat.AndroidLogcatLogger
 import logcat.LogPriority
 import logcat.LogcatLogger
@@ -201,7 +202,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         setAppCompatDelegateThemeMode(uiPreferences.themeMode.get())
         uiPreferences.themeMode
             .changes()
-            .onEach(::setAppCompatDelegateThemeMode)
+            .onEach { withContext(Dispatchers.Main.immediate) { setAppCompatDelegateThemeMode(it) } }
             .launchIn(scope)
         androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(
             androidx.core.os.LocaleListCompat.forLanguageTags("en"),

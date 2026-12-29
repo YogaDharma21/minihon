@@ -23,21 +23,21 @@ val ColorScheme.signal: Color
 
 val ColorScheme.emerald: Color
     get() = when {
-        !isDarkPalette -> Color(0xFF4F7357)
+        !isDarkPalette -> Color(0xFF4A6B51)
         isSlatePalette -> Color(0xFF86BF96)
         else -> Color(0xFFA9BFA9)
     }
 
 val ColorScheme.crimson: Color
     get() = when {
-        !isDarkPalette -> Color(0xFFA2544A)
+        !isDarkPalette -> Color(0xFF984F45)
         isSlatePalette -> Color(0xFFE28D82)
         else -> Color(0xFFC99A90)
     }
 
 val ColorScheme.amber: Color
     get() = when {
-        !isDarkPalette -> Color(0xFF8A6B34)
+        !isDarkPalette -> Color(0xFF7D602E)
         isSlatePalette -> Color(0xFFDDB978)
         else -> Color(0xFFD2BD93)
     }
@@ -45,7 +45,7 @@ val ColorScheme.amber: Color
 val ColorScheme.steelBlue: Color
     get() = when {
         !isDarkPalette && isSlatePalette -> Color(0xFF506384)
-        !isDarkPalette -> Color(0xFF5C6B7A)
+        !isDarkPalette -> Color(0xFF566573)
         isSlatePalette -> Color(0xFF93ADD4)
         else -> Color(0xFFA6B0BD)
     }

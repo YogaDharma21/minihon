@@ -43,8 +43,8 @@ class MinimalistDarkColorSchemeTest {
         light.primary shouldBe Color(0xFF506384)
         light.onBackground shouldBe Color(0xFF171820)
         light.onSurfaceVariant shouldBe Color(0xFF5D606C)
-        light.error shouldBe Color(0xFFA2544A)
-        light.tertiary shouldBe Color(0xFF4F7357)
+        light.error shouldBe Color(0xFF984F45)
+        light.tertiary shouldBe Color(0xFF4A6B51)
     }
 
     @Test
@@ -83,9 +83,9 @@ class MinimalistDarkColorSchemeTest {
         slateDark.signal shouldBe Color(0xFF93ADD4)
 
         val slateLight = resolveAppColorScheme(AppPalette.SLATE, AppAccent.STEEL, isDark = false)
-        slateLight.emerald shouldBe Color(0xFF4F7357)
-        slateLight.crimson shouldBe Color(0xFFA2544A)
-        slateLight.amber shouldBe Color(0xFF8A6B34)
+        slateLight.emerald shouldBe Color(0xFF4A6B51)
+        slateLight.crimson shouldBe Color(0xFF984F45)
+        slateLight.amber shouldBe Color(0xFF7D602E)
         slateLight.steelBlue shouldBe Color(0xFF506384)
         slateLight.subtle shouldBe Color(0xFF656875)
         slateLight.borderHairline shouldBe Color(0xFF171820).copy(alpha = 0.09f)
@@ -103,10 +103,10 @@ class MinimalistDarkColorSchemeTest {
         charcoalDark.surfaceInset shouldBe Color(0x09FFFFFF)
 
         val charcoalLight = resolveAppColorScheme(AppPalette.CHARCOAL, AppAccent.STEEL, isDark = false)
-        charcoalLight.emerald shouldBe Color(0xFF4F7357)
-        charcoalLight.crimson shouldBe Color(0xFFA2544A)
-        charcoalLight.amber shouldBe Color(0xFF8A6B34)
-        charcoalLight.steelBlue shouldBe Color(0xFF5C6B7A)
+        charcoalLight.emerald shouldBe Color(0xFF4A6B51)
+        charcoalLight.crimson shouldBe Color(0xFF984F45)
+        charcoalLight.amber shouldBe Color(0xFF7D602E)
+        charcoalLight.steelBlue shouldBe Color(0xFF566573)
         charcoalLight.subtle shouldBe Color(0xFF686660)
         charcoalLight.borderHairline shouldBe Color(0xFF151514).copy(alpha = 0.09f)
         charcoalLight.surfaceInset shouldBe Color(0xFF151514).copy(alpha = 0.035f)
@@ -122,9 +122,9 @@ class MinimalistDarkColorSchemeTest {
         )
         val expectedLight = mapOf(
             AppAccent.STEEL to Color(0xFF506384),
-            AppAccent.SAGE to Color(0xFF4F7357),
-            AppAccent.AMBER to Color(0xFF8A6B34),
-            AppAccent.CLAY to Color(0xFFA2544A),
+            AppAccent.SAGE to Color(0xFF4A6B51),
+            AppAccent.AMBER to Color(0xFF7D602E),
+            AppAccent.CLAY to Color(0xFF984F45),
         )
 
         for (accent in AppAccent.entries) {
@@ -167,6 +167,13 @@ class MinimalistDarkColorSchemeTest {
                     contrastRatio(scheme.subtle, scheme.surfaceContainerHigh) shouldBeGreaterThanOrEqual 4.5
                     contrastRatio(scheme.onPrimary, scheme.primary) shouldBeGreaterThanOrEqual 4.5
                     contrastRatio(scheme.onSecondary, scheme.secondary) shouldBeGreaterThanOrEqual 4.5
+                    if (!isDark) {
+                        for (tone in listOf(scheme.emerald, scheme.amber, scheme.crimson, scheme.steelBlue)) {
+                            contrastRatio(tone, scheme.background) shouldBeGreaterThanOrEqual 4.5
+                            contrastRatio(tone, scheme.surfaceContainer) shouldBeGreaterThanOrEqual 4.5
+                            contrastRatio(tone, scheme.surfaceContainerHigh) shouldBeGreaterThanOrEqual 4.5
+                        }
+                    }
                 }
             }
         }
