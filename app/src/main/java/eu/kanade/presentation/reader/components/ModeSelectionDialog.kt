@@ -1,29 +1,27 @@
 package eu.kanade.presentation.reader.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun ModeSelectionDialog(
@@ -31,37 +29,44 @@ fun ModeSelectionDialog(
     onUseDefault: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(modifier = Modifier.padding(vertical = 16.dp)) {
-        Column {
-            content()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+    ) {
+        content()
 
-            Row(
-                modifier = Modifier.padding(
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
                     horizontal = SettingsItemsPaddings.Horizontal,
+                    vertical = 8.dp,
                 ),
-            ) {
-                onUseDefault?.let {
-                    OutlinedButton(onClick = it) {
-                        Text(text = stringResource(MR.strings.action_revert_to_default))
-                    }
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            onUseDefault?.let {
+                TextButton(onClick = it) {
+                    Text(
+                        text = stringResource(MR.strings.action_revert_to_default),
+                        color = MaterialTheme.colorScheme.subtle,
+                    )
                 }
+            }
 
-                Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
 
-                FilledTonalButton(
-                    onClick = onApply,
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.Rounded.Check,
-                            contentDescription = null,
-                        )
-                        Text(text = stringResource(MR.strings.action_apply))
-                    }
-                }
+            TextButton(onClick = onApply) {
+                Text(
+                    text = stringResource(MR.strings.action_apply),
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }

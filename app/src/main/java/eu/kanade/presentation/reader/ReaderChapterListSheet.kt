@@ -3,25 +3,18 @@ package eu.kanade.presentation.reader
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,15 +32,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,39 +49,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.transformations
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterGroupHeader
-import eu.kanade.presentation.manga.components.ChapterThumbnailDotState
-import eu.kanade.presentation.manga.components.DotSeparatorText
-import eu.kanade.presentation.manga.components.computeChapterPreviewProgress
 import eu.kanade.presentation.manga.components.formatChapterPageProgress
-import eu.kanade.presentation.manga.components.formatScanlatorSummaryPill
 import eu.kanade.presentation.manga.components.formatVersionAge
-import eu.kanade.presentation.manga.components.resolveChapterThumbnailDotState
-import eu.kanade.presentation.manga.components.versionTitleAlpha
 import eu.kanade.presentation.util.formatChapterNumber
-import eu.kanade.tachiyomi.data.coil.ChapterPreview
-import eu.kanade.tachiyomi.data.coil.VerticalFocalWindowTransformation
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -108,27 +87,19 @@ import kotlinx.coroutines.withContext
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
 import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
-import mihon.icons.materialsymbols.rounded.Book
 import mihon.icons.materialsymbols.rounded.Bookmark
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
 import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.roundedfilled.Bookmark
-import mihon.icons.materialsymbols.roundedfilled.ViewModule
 import tachiyomi.domain.manga.model.Manga
-import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
-import kotlin.time.Instant
 
 data class ReaderChapterGroup(
     val primary: ReaderChapter,
@@ -362,99 +333,60 @@ fun ReaderChapterListSheet(
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+            shape = RectangleShape,
+            color = MaterialTheme.colorScheme.background,
+            shadowElevation = 0.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 8.dp),
+                    .padding(bottom = 8.dp),
             ) {
-                // Drag handle
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)),
+                        .width(32.dp)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(MaterialTheme.colorScheme.subtle.copy(alpha = 0.35f)),
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Header with segmented pill tabs and close button
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Segmented Tab Selector
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceInset,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            // Tab 0: Chapters
-                            SegmentedTabButton(
-                                selected = pagerState.currentPage == 0,
-                                icon = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
-                                contentDescription = stringResource(MR.strings.chapters),
-                                onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                            )
-
-                            // Tab 1: Pages Grid
-                            SegmentedTabButton(
-                                selected = pagerState.currentPage == 1,
-                                icon = MaterialSymbols.RoundedFilled.ViewModule,
-                                contentDescription = "Pages",
-                                onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    val headerTitle = when (pagerState.currentPage) {
-                        0 -> if (bookmarkedOnly) {
-                            stringResource(MR.strings.action_filter_bookmarked)
-                        } else {
-                            stringResource(MR.strings.chapters)
-                        }
-                        else -> "${pages.size} pages"
-                    }
                     Row(
                         modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
-                            text = headerTitle,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                letterSpacing = 0.5.sp,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
+                        SheetUnderlineTab(
+                            title = if (bookmarkedOnly) {
+                                stringResource(MR.strings.action_filter_bookmarked)
+                            } else {
+                                stringResource(MR.strings.chapters)
+                            },
+                            count = groupedChapters.size.toString(),
+                            selected = pagerState.currentPage == 0,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                         )
-                        if (pagerState.currentPage == 0) {
-                            Text(
-                                text = "${groupedChapters.size}",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
+                        SheetUnderlineTab(
+                            title = "Pages",
+                            count = pages.size.toString(),
+                            selected = pagerState.currentPage == 1,
+                            onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
+                        )
                     }
 
                     IconButton(
@@ -464,10 +396,18 @@ fun ReaderChapterListSheet(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_close),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = MaterialTheme.colorScheme.subtle,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -485,7 +425,7 @@ fun ReaderChapterListSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 20.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     ChapterSearchBar(
@@ -493,35 +433,24 @@ fun ReaderChapterListSheet(
                                         onQueryChange = { searchQuery = it },
                                         modifier = Modifier.weight(1f),
                                     )
-                                    BookmarkFilterPill(
+                                    BookmarkFilterToggle(
                                         bookmarkedOnly = bookmarkedOnly,
                                         bookmarkedCount = bookmarkedCount,
                                         onClick = { bookmarkedOnly = !bookmarkedOnly },
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(8.dp))
 
                                 if (readerDisplayEntries.isEmpty()) {
                                     val isBookmarkEmpty = bookmarkedOnly && searchQuery.isBlank()
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(240.dp),
+                                            .height(220.dp),
                                         verticalArrangement = Arrangement.Center,
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        Icon(
-                                            imageVector = if (isBookmarkEmpty) {
-                                                MaterialSymbols.Rounded.Bookmark
-                                            } else {
-                                                MaterialSymbols.Rounded.Search
-                                            },
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                            modifier = Modifier.size(40.dp),
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
                                         Text(
                                             text = if (isBookmarkEmpty) {
                                                 "No bookmarked chapters"
@@ -529,7 +458,7 @@ fun ReaderChapterListSheet(
                                                 "No matching chapters"
                                             },
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.subtle,
                                         )
                                     }
                                 } else {
@@ -538,8 +467,6 @@ fun ReaderChapterListSheet(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .heightIn(max = 420.dp),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
                                         items(
                                             items = readerDisplayEntries,
@@ -567,45 +494,34 @@ fun ReaderChapterListSheet(
                                                     )
                                                 }
                                                 is ReaderChapterDisplayEntry.SplitGroup -> {
-                                                    Surface(
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .padding(vertical = 4.dp),
-                                                        shape = RoundedCornerShape(16.dp),
-                                                        color = MaterialTheme.colorScheme.surfaceContainer,
-                                                        border = BorderStroke(
-                                                            1.dp,
-                                                            MaterialTheme.colorScheme.borderHairline,
-                                                        ),
-                                                    ) {
-                                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                                            ChapterGroupHeader(
-                                                                title = entry.header.label,
-                                                                partCount = entry.header.partCount,
+                                                    Column(modifier = Modifier.fillMaxWidth()) {
+                                                        ChapterGroupHeader(
+                                                            title = entry.header.label,
+                                                            partCount = entry.header.partCount,
+                                                        )
+                                                        HorizontalDivider(
+                                                            modifier = Modifier.padding(horizontal = 20.dp),
+                                                            thickness = 1.dp,
+                                                            color = MaterialTheme.colorScheme.borderHairline,
+                                                        )
+                                                        entry.items.forEach { childGroup ->
+                                                            val isGroupExpanded = childGroup.id in expandedGroupIds
+                                                            ReaderChapterRow(
+                                                                manga = manga,
+                                                                group = childGroup,
+                                                                currentChapterId = currentChapterId,
+                                                                bookmarkRevision = bookmarkRevision,
+                                                                isExpanded = isGroupExpanded,
+                                                                onToggleExpand = {
+                                                                    expandedGroupIds = if (isGroupExpanded) {
+                                                                        expandedGroupIds - childGroup.id
+                                                                    } else {
+                                                                        expandedGroupIds + childGroup.id
+                                                                    }
+                                                                },
+                                                                onChapterClicked = onChapterClicked,
+                                                                onToggleBookmark = onToggleBookmark,
                                                             )
-                                                            entry.items.forEach { childGroup ->
-                                                                HorizontalDivider(
-                                                                    thickness = 1.dp,
-                                                                    color = MaterialTheme.colorScheme.borderHairline,
-                                                                )
-                                                                val isGroupExpanded = childGroup.id in expandedGroupIds
-                                                                ReaderChapterRow(
-                                                                    manga = manga,
-                                                                    group = childGroup,
-                                                                    currentChapterId = currentChapterId,
-                                                                    bookmarkRevision = bookmarkRevision,
-                                                                    isExpanded = isGroupExpanded,
-                                                                    onToggleExpand = {
-                                                                        expandedGroupIds = if (isGroupExpanded) {
-                                                                            expandedGroupIds - childGroup.id
-                                                                        } else {
-                                                                            expandedGroupIds + childGroup.id
-                                                                        }
-                                                                    },
-                                                                    onChapterClicked = onChapterClicked,
-                                                                    onToggleBookmark = onToggleBookmark,
-                                                                )
-                                                            }
                                                         }
                                                     }
                                                 }
@@ -616,7 +532,6 @@ fun ReaderChapterListSheet(
                             }
                         }
                         1 -> {
-                            // Pages Scrub Preview with Chapter Switcher
                             val currChapter = chapters.firstOrNull { it.chapter.id == currentChapterId }
                             val (prevChapter, nextChapter) = remember(chapters, currChapter) {
                                 currChapter?.let { resolveAdjacentReaderChapters(chapters, it) } ?: (null to null)
@@ -628,7 +543,6 @@ fun ReaderChapterListSheet(
                                     .fillMaxWidth()
                                     .height(440.dp),
                             ) {
-                                // Chapter Switcher Controls
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -651,40 +565,36 @@ fun ReaderChapterListSheet(
                                             tint = if (prevChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                                                MaterialTheme.colorScheme.subtle.copy(alpha = 0.35f)
                                             },
                                         )
                                     }
 
                                     Box {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = MaterialTheme.colorScheme.surfaceInset,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                            onClick = { chapterPickerOpen = true },
+                                        Row(
+                                            modifier = Modifier
+                                                .clickable { chapterPickerOpen = true }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    text = currChapter?.chapter?.name ?: "Select Chapter",
-                                                    style = MaterialTheme.typography.labelMedium.copy(
-                                                        fontWeight = FontWeight.SemiBold,
-                                                    ),
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.widthIn(max = 200.dp),
-                                                )
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Icon(
-                                                    imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
+                                            Text(
+                                                text = currChapter?.chapter?.name ?: "Select Chapter",
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.widthIn(max = 200.dp),
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Icon(
+                                                imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.subtle,
+                                                modifier = Modifier.size(16.dp),
+                                            )
                                         }
 
                                         if (chapterPickerOpen) {
@@ -716,7 +626,7 @@ fun ReaderChapterListSheet(
                                             tint = if (nextChapter != null) {
                                                 MaterialTheme.colorScheme.onSurface
                                             } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+                                                MaterialTheme.colorScheme.subtle.copy(alpha = 0.35f)
                                             },
                                         )
                                     }
@@ -724,7 +634,6 @@ fun ReaderChapterListSheet(
 
                                 Spacer(modifier = Modifier.height(6.dp))
 
-                                // Pages Thumbnail Grid
                                 if (pages.isEmpty()) {
                                     Box(
                                         modifier = Modifier
@@ -735,7 +644,7 @@ fun ReaderChapterListSheet(
                                         Text(
                                             text = stringResource(MR.strings.information_no_recent),
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            color = MaterialTheme.colorScheme.subtle,
                                         )
                                     }
                                 } else {
@@ -743,7 +652,7 @@ fun ReaderChapterListSheet(
                                         state = gridState,
                                         columns = GridCells.Adaptive(minSize = 92.dp),
                                         modifier = Modifier.fillMaxSize(),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
@@ -773,73 +682,74 @@ fun ReaderChapterListSheet(
 }
 
 @Composable
-private fun SegmentedTabButton(
+private fun SheetUnderlineTab(
+    title: String,
+    count: String,
     selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    contentDescription: String,
     onClick: () -> Unit,
 ) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-        label = "tabBackground",
-    )
-    val iconTint by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-        label = "tabIconTint",
-    )
-    Box(
+    Column(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(backgroundColor)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Tab, onClick = onClick),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = iconTint,
-            modifier = Modifier.size(18.dp),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                ),
+                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.subtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = count,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+                maxLines = 1,
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Box(
+            modifier = Modifier
+                .width(28.dp)
+                .height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent),
         )
     }
 }
 
 @Composable
-private fun BookmarkFilterPill(
+private fun BookmarkFilterToggle(
     bookmarkedOnly: Boolean,
     bookmarkedCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor = if (bookmarkedOnly) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
     val contentColor = if (bookmarkedOnly) {
-        MaterialTheme.colorScheme.onPrimary
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val border = if (bookmarkedOnly) {
-        null
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
+        MaterialTheme.colorScheme.subtle
     }
 
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(SEARCH_BAR_HEIGHT),
-        shape = CircleShape,
-        color = containerColor,
-        border = border,
+    Column(
+        modifier = modifier
+            .semantics { selected = bookmarkedOnly }
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
                 imageVector = if (bookmarkedOnly) {
@@ -854,13 +764,21 @@ private fun BookmarkFilterPill(
             Text(
                 text = "$bookmarkedCount",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    fontWeight = if (bookmarkedOnly) FontWeight.Medium else FontWeight.Normal,
                     fontFeatureSettings = "tnum",
                 ),
                 color = contentColor,
                 maxLines = 1,
             )
         }
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .width(28.dp)
+                .height(2.dp)
+                .background(if (bookmarkedOnly) MaterialTheme.colorScheme.onSurface else Color.Transparent),
+        )
     }
 }
 
@@ -884,24 +802,6 @@ private fun ReaderChapterRow(
     val isBookmarked = remember(chapter.id, chapter.bookmark, bookmarkRevision) {
         chapter.bookmark
     }
-    val fallbackPreviewData = remember(
-        manga?.id,
-        manga?.source,
-        manga?.favorite,
-        manga?.thumbnailUrl,
-        manga?.coverLastModified,
-    ) {
-        manga?.asMangaCover()
-    }
-    val dotState = resolveChapterThumbnailDotState(
-        read = isRead,
-        lastPageRead = chapter.lastPageRead,
-    )
-    val progressFraction = computeChapterPreviewProgress(
-        read = isRead,
-        lastPageRead = chapter.lastPageRead,
-        totalPages = readerChapter.pages?.size ?: 0,
-    )
     val progressLabel = formatChapterPageProgress(
         read = isRead,
         lastPageRead = chapter.lastPageRead,
@@ -915,214 +815,202 @@ private fun ReaderChapterRow(
         chapter.name
     }
     val dateText = relativeDateText(chapter.dateUpload)
-    val hasDate = dateText.isNotBlank()
     val hasMultiVersions = group.versions.size > 1
     val singleScanlator = chapter.scanlator?.takeIf { !hasMultiVersions && it.isNotBlank() }
-
-    val bodyMedium = MaterialTheme.typography.bodyMedium
-    val titleStyle = remember(bodyMedium) {
-        bodyMedium.copy(
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            fontFeatureSettings = "tnum",
-        )
+    val metaText = remember(singleScanlator, dateText, isCurrent) {
+        if (isCurrent) {
+            "Current"
+        } else {
+            listOfNotNull(
+                singleScanlator,
+                dateText.takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+        }
     }
-    val bodySmall = MaterialTheme.typography.bodySmall
-    val contentColor = LocalContentColor.current
-    val subtitleStyle = remember(bodySmall, contentColor, isDimmed) {
-        bodySmall
-            .merge(
-                color = contentColor.copy(
-                    alpha = if (isDimmed) DISABLED_ALPHA else SECONDARY_ALPHA,
-                ),
-            )
-            .copy(fontFeatureSettings = "tnum")
+    val titleColor = when {
+        isCurrent -> MaterialTheme.colorScheme.onSurface
+        isDimmed -> MaterialTheme.colorScheme.subtle
+        else -> MaterialTheme.colorScheme.onSurface
     }
-
-    val rowShape = RoundedCornerShape(14.dp)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(rowShape)
-                .then(
-                    if (isCurrent) {
-                        Modifier
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
-                            .border(1.dp, MaterialTheme.colorScheme.borderHairline, rowShape)
-                    } else {
-                        Modifier
-                    },
-                )
                 .clickable { onChapterClicked(readerChapter) }
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ChapterPreviewThumbnail(
-                previewData = manga?.let { ChapterPreview(manga = it, chapter = chapter) },
-                fallbackPreviewData = fallbackPreviewData,
-                read = isDimmed,
-                dotState = dotState,
-                progressFraction = progressFraction,
-            )
-
-            Column(
+            Row(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (isBookmarked) {
-                        Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.Bookmark,
-                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    Text(
-                        text = title,
-                        style = titleStyle,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        color = contentColor.copy(
-                            alpha = if (isDimmed) DISABLED_ALPHA else 1f,
-                        ),
-                        modifier = Modifier.weight(1f, fill = false),
+                if (isBookmarked) {
+                    Icon(
+                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                        contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                        modifier = Modifier.size(13.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
                     )
-                    if (isCurrent) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.amber.copy(alpha = 0.14f),
-                        ) {
-                            Text(
-                                text = "READING",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    letterSpacing = 0.08.em,
-                                ),
-                                color = MaterialTheme.colorScheme.amber,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
                 }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ProvideTextStyle(value = subtitleStyle) {
-                        if (hasDate) {
-                            Text(
-                                text = dateText,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (progressLabel != null || singleScanlator != null) {
-                                DotSeparatorText()
-                            }
-                        }
-                        if (progressLabel != null) {
-                            Text(
-                                text = progressLabel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.amber,
-                            )
-                            if (singleScanlator != null) {
-                                DotSeparatorText()
-                            }
-                        }
-                        if (singleScanlator != null) {
-                            Text(
-                                text = singleScanlator,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                    }
-
-                    if (hasMultiVersions) {
-                        if (hasDate || progressLabel != null) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
-                        val summaryText = formatScanlatorSummaryPill(
-                            primaryScanlator = chapter.scanlator ?: group.versions.firstOrNull()?.chapter?.scanlator,
-                            versionCount = group.versions.size,
-                            fallbackScanlator = stringResource(MR.strings.unknown),
-                        )
-                        ScanlatorSummaryPill(
-                            text = summaryText,
-                            isExpanded = isExpanded,
-                            read = isDimmed,
-                            onClick = onToggleExpand,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                    }
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = titleColor,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (hasMultiVersions) {
+                    Text(
+                        text = "+${group.versions.size - 1}",
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.subtle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        modifier = Modifier
+                            .clickable(onClick = onToggleExpand)
+                            .padding(horizontal = 2.dp),
+                    )
                 }
             }
 
-            IconButton(
-                onClick = { onToggleBookmark(readerChapter) },
-                modifier = Modifier.size(32.dp),
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = if (isBookmarked) {
-                        MaterialSymbols.RoundedFilled.Bookmark
-                    } else {
-                        MaterialSymbols.Rounded.Bookmark
-                    },
-                    contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                    tint = if (isBookmarked) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-                    },
-                    modifier = Modifier.size(18.dp),
-                )
+                if (progressLabel != null) {
+                    Text(
+                        text = progressLabel,
+                        maxLines = 1,
+                        color = MaterialTheme.colorScheme.subtle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                }
+                if (metaText.isNotBlank()) {
+                    Text(
+                        text = metaText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.subtle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                }
+                IconButton(
+                    onClick = { onToggleBookmark(readerChapter) },
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        imageVector = if (isBookmarked) {
+                            MaterialSymbols.RoundedFilled.Bookmark
+                        } else {
+                            MaterialSymbols.Rounded.Bookmark
+                        },
+                        contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                        tint = if (isBookmarked) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.subtle.copy(alpha = 0.4f)
+                        },
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
 
         if (isExpanded && group.versions.size > 1) {
-            val primaryVersionId = group.versions.firstOrNull()?.chapter?.id
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                group.versions.forEach { version ->
-                    val versionIsCurrent = version.chapter.id == currentChapterId
-                    val versionBookmarked = remember(
-                        version.chapter.id,
-                        version.chapter.bookmark,
-                        bookmarkRevision,
+            group.versions.forEach { version ->
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 36.dp, end = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
+                val versionIsCurrent = version.chapter.id == currentChapterId
+                val versionBookmarked = remember(
+                    version.chapter.id,
+                    version.chapter.bookmark,
+                    bookmarkRevision,
+                ) {
+                    version.chapter.bookmark
+                }
+                val scanlatorText = version.chapter.scanlator.takeIf { !it.isNullOrBlank() }
+                    ?: stringResource(MR.strings.unknown)
+                val ageText = remember(version.chapter.dateUpload) {
+                    formatVersionAge(version.chapter.dateUpload)
+                }
+                val versionColor = when {
+                    versionIsCurrent -> MaterialTheme.colorScheme.onSurface
+                    shouldDimReaderVersion(group.isStoryRead, versionIsCurrent) -> MaterialTheme.colorScheme.subtle
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectedBackground(versionIsCurrent)
+                        .clickable { onChapterClicked(version) }
+                        .padding(start = 36.dp, end = 20.dp, top = 11.dp, bottom = 11.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        version.chapter.bookmark
+                        if (versionBookmarked) {
+                            Icon(
+                                imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                                contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        Text(
+                            text = scanlatorText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                fontWeight = if (versionIsCurrent) FontWeight.Medium else FontWeight.Normal,
+                                color = versionColor,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    ScanlatorVersionPill(
-                        scanlator = version.chapter.scanlator,
-                        dateUpload = version.chapter.dateUpload,
-                        bookmark = versionBookmarked,
-                        selected = versionIsCurrent,
-                        isStoryRead = shouldDimReaderVersion(
-                            isStoryRead = group.isStoryRead,
-                            isCurrent = versionIsCurrent,
-                        ),
-                        isPrimary = version.chapter.id == primaryVersionId,
-                        onClick = { onChapterClicked(version) },
-                    )
+                    if (ageText.isNotBlank()) {
+                        Text(
+                            text = ageText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontFeatureSettings = "tnum",
+                                color = MaterialTheme.colorScheme.subtle,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
+
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
 
@@ -1204,13 +1092,13 @@ private fun PageThumbnailItem(
     Box(
         modifier = Modifier
             .aspectRatio(3f / 4.2f)
-            .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clip(RoundedCornerShape(6.dp))
+            .background(MaterialTheme.colorScheme.surfaceInset)
             .then(
                 if (isCurrent) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    Modifier.border(1.5.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(6.dp))
                 } else {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, RoundedCornerShape(8.dp))
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, RoundedCornerShape(6.dp))
                 },
             )
             .clickable(onClick = onClick),
@@ -1416,24 +1304,18 @@ private fun ChapterSearchBar(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(SEARCH_BAR_HEIGHT),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceInset,
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .fillMaxWidth()
+                .height(SEARCH_BAR_HEIGHT),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.Search,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.subtle,
+                modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             BasicTextField(
@@ -1441,18 +1323,17 @@ private fun ChapterSearchBar(
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                 singleLine = true,
                 decorationBox = { innerTextField ->
                     if (query.isEmpty()) {
                         Text(
                             text = stringResource(MR.strings.action_search_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = 0.6f,
-                            ),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                            color = MaterialTheme.colorScheme.subtle,
                         )
                     }
                     innerTextField()
@@ -1466,12 +1347,16 @@ private fun ChapterSearchBar(
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Close,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.subtle,
                         modifier = Modifier.size(16.dp),
                     )
                 }
             }
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
 
@@ -1494,9 +1379,9 @@ private fun ChapterPickerDialog(
 
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.background,
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
@@ -1508,14 +1393,17 @@ private fun ChapterPickerDialog(
             ) {
                 Text(
                     text = stringResource(MR.strings.chapters),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
                 ChapterSearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
-                    modifier = Modifier.padding(bottom = 10.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
                 )
                 val pickerInitialIndex = remember(groupedChapters, currentChapterId) {
                     groupedChapters.indexOfFirst { group ->
@@ -1538,7 +1426,6 @@ private fun ChapterPickerDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = 340.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     items(
                         items = groupedChapters,
@@ -1553,423 +1440,143 @@ private fun ChapterPickerDialog(
                         }
 
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (isPrimarySelected) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
-                                },
-                                onClick = {
-                                    onDismissRequest()
-                                    onSelectChapter(group.primary)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onDismissRequest()
+                                        onSelectChapter(group.primary)
+                                    }
+                                    .padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = group.primary.chapter.name,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontWeight = if (isPrimarySelected) {
-                                                    FontWeight.Bold
-                                                } else {
-                                                    FontWeight.Normal
-                                                },
-                                            ),
-                                            color = if (isPrimarySelected) {
-                                                MaterialTheme.colorScheme.primary
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = group.primary.chapter.name,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontSize = 14.sp,
+                                            fontWeight = if (isPrimarySelected) {
+                                                FontWeight.Medium
                                             } else {
-                                                MaterialTheme.colorScheme.onSurface
+                                                FontWeight.Normal
                                             },
+                                        ),
+                                        color = if (isPrimarySelected) {
+                                            MaterialTheme.colorScheme.onSurface
+                                        } else {
+                                            MaterialTheme.colorScheme.subtle
+                                        },
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (!group.primary.chapter.scanlator.isNullOrBlank()) {
+                                        Text(
+                                            text = group.primary.chapter.scanlator.orEmpty(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.subtle,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
-                                        if (!group.primary.chapter.scanlator.isNullOrBlank()) {
-                                            Text(
-                                                text = group.primary.chapter.scanlator.orEmpty(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    .copy(alpha = 0.6f),
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
                                     }
+                                }
 
-                                    if (group.versions.size > 1) {
-                                        Surface(
-                                            shape = RoundedCornerShape(9999.dp),
-                                            color = MaterialTheme.colorScheme.surfaceInset,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                            modifier = Modifier
-                                                .padding(end = 6.dp)
-                                                .clickable {
-                                                    pickerExpandedGroupIds = if (isGroupExpanded) {
-                                                        pickerExpandedGroupIds - group.id
-                                                    } else {
-                                                        pickerExpandedGroupIds + group.id
-                                                    }
-                                                },
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                Text(
-                                                    text = "${group.versions.size} versions",
-                                                    style = MaterialTheme.typography.labelSmall
-                                                        .copy(fontFeatureSettings = "tnum"),
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                                Spacer(modifier = Modifier.width(2.dp))
-                                                Icon(
-                                                    imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.size(14.dp),
-                                                )
+                                if (group.versions.size > 1) {
+                                    Text(
+                                        text = "+${group.versions.size - 1}",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 11.sp,
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = MaterialTheme.colorScheme.subtle,
+                                        modifier = Modifier
+                                            .clickable {
+                                                pickerExpandedGroupIds = if (isGroupExpanded) {
+                                                    pickerExpandedGroupIds - group.id
+                                                } else {
+                                                    pickerExpandedGroupIds + group.id
+                                                }
                                             }
-                                        }
-                                    }
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
 
-                                    if (isPrimarySelected) {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Check,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
+                                if (isPrimarySelected) {
+                                    Icon(
+                                        imageVector = MaterialSymbols.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(16.dp),
+                                    )
                                 }
                             }
 
                             if (isGroupExpanded && group.versions.size > 1) {
-                                Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 2.dp),
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = MaterialTheme.colorScheme.surfaceInset,
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth()) {
-                                        group.versions.forEach { version ->
-                                            val isVersionSelected = version.chapter.id == currentChapterId
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (isVersionSelected) {
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                                } else {
-                                                    Color.Transparent
-                                                },
-                                                onClick = {
-                                                    onDismissRequest()
-                                                    onSelectChapter(version)
-                                                },
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    Column(modifier = Modifier.weight(1f)) {
-                                                        Text(
-                                                            text = version.chapter.name,
-                                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                                fontWeight = if (isVersionSelected) {
-                                                                    FontWeight.Bold
-                                                                } else {
-                                                                    FontWeight.Normal
-                                                                },
-                                                            ),
-                                                            color = if (isVersionSelected) {
-                                                                MaterialTheme.colorScheme.primary
-                                                            } else {
-                                                                MaterialTheme.colorScheme.onSurface
-                                                            },
-                                                            maxLines = 1,
-                                                            overflow = TextOverflow.Ellipsis,
-                                                        )
-                                                        if (!version.chapter.scanlator.isNullOrBlank()) {
-                                                            Text(
-                                                                text = version.chapter.scanlator.orEmpty(),
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                                    .copy(alpha = 0.6f),
-                                                                maxLines = 1,
-                                                                overflow = TextOverflow.Ellipsis,
-                                                            )
-                                                        }
-                                                    }
-
-                                                    if (isVersionSelected) {
-                                                        Icon(
-                                                            imageVector = MaterialSymbols.Rounded.Check,
-                                                            contentDescription = null,
-                                                            tint = MaterialTheme.colorScheme.primary,
-                                                            modifier = Modifier.size(16.dp),
-                                                        )
-                                                    }
-                                                }
+                                group.versions.forEach { version ->
+                                    val isVersionSelected = version.chapter.id == currentChapterId
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(start = 16.dp),
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.borderHairline,
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                onDismissRequest()
+                                                onSelectChapter(version)
                                             }
+                                            .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = version.chapter.name,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontSize = 13.sp,
+                                                    fontWeight = if (isVersionSelected) {
+                                                        FontWeight.Medium
+                                                    } else {
+                                                        FontWeight.Normal
+                                                    },
+                                                ),
+                                                color = if (isVersionSelected) {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                } else {
+                                                    MaterialTheme.colorScheme.subtle
+                                                },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (!version.chapter.scanlator.isNullOrBlank()) {
+                                                Text(
+                                                    text = version.chapter.scanlator.orEmpty(),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.subtle,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            }
+                                        }
+
+                                        if (isVersionSelected) {
+                                            Icon(
+                                                imageVector = MaterialSymbols.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(16.dp),
+                                            )
                                         }
                                     }
                                 }
                             }
+
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.borderHairline,
+                            )
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-private val ReaderPreviewWidth = 76.dp
-private val ReaderPreviewHeight = 108.dp
-private val ReaderPreviewThumbnailShape = RoundedCornerShape(10.dp)
-private val ReaderPillShape = RoundedCornerShape(9999.dp)
-private const val READER_READ_THUMBNAIL_ALPHA = 0.44f
-
-@Composable
-private fun ChapterPreviewThumbnail(
-    previewData: Any?,
-    fallbackPreviewData: Any?,
-    read: Boolean,
-    dotState: ChapterThumbnailDotState,
-    progressFraction: Float,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val previewModel = remember(context, previewData) {
-        if (previewData == null || previewData is ImageRequest) {
-            previewData
-        } else {
-            ImageRequest.Builder(context)
-                .data(previewData)
-                .transformations(VerticalFocalWindowTransformation())
-                .build()
-        }
-    }
-    val resolvedFallbackData = fallbackPreviewData ?: (previewData as? ChapterPreview)?.manga?.asMangaCover()
-    var previewFailed by remember(previewData) { mutableStateOf(false) }
-    var fallbackFailed by remember(resolvedFallbackData) { mutableStateOf(false) }
-    val imageAlpha = if (read) READER_READ_THUMBNAIL_ALPHA else 1f
-    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val dotHaloColor = MaterialTheme.colorScheme.background.copy(alpha = 0.8f)
-
-    Box(
-        modifier = modifier
-            .size(width = ReaderPreviewWidth, height = ReaderPreviewHeight)
-            .clip(ReaderPreviewThumbnailShape)
-            .background(placeholderColor)
-            .border(1.dp, MaterialTheme.colorScheme.borderHairline, ReaderPreviewThumbnailShape),
-    ) {
-        when {
-            previewModel != null && !previewFailed -> {
-                AsyncImage(
-                    model = previewModel,
-                    placeholder = ColorPainter(placeholderColor),
-                    error = ColorPainter(placeholderColor),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { previewFailed = false },
-                    onError = { previewFailed = true },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha),
-                )
-            }
-            resolvedFallbackData != null && !fallbackFailed -> {
-                AsyncImage(
-                    model = resolvedFallbackData,
-                    placeholder = ColorPainter(placeholderColor),
-                    error = ColorPainter(placeholderColor),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    onSuccess = { fallbackFailed = false },
-                    onError = { fallbackFailed = true },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha * 0.72f),
-                )
-            }
-            else -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(imageAlpha),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Book,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.subtle,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-        }
-
-        if (dotState != ChapterThumbnailDotState.HIDDEN) {
-            val dotColor = when (dotState) {
-                ChapterThumbnailDotState.UNREAD -> MaterialTheme.colorScheme.primary
-                ChapterThumbnailDotState.IN_PROGRESS -> MaterialTheme.colorScheme.amber
-                ChapterThumbnailDotState.HIDDEN -> Color.Transparent
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .size(8.dp)
-                    .background(color = dotColor, shape = CircleShape)
-                    .border(1.dp, dotHaloColor, CircleShape),
-            )
-        }
-
-        if (!read && progressFraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .height(3.dp)
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(progressFraction.coerceIn(0f, 1f))
-                        .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.amber),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScanlatorSummaryPill(
-    text: String,
-    isExpanded: Boolean,
-    read: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerColor = if (isExpanded) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-    val textColor = if (isExpanded) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(
-            alpha = if (read) DISABLED_ALPHA else 1f,
-        )
-    }
-    val border = if (isExpanded) {
-        null
-    } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
-    }
-
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = ReaderPillShape,
-        color = containerColor,
-        border = border,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.Medium,
-            ),
-            color = textColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-    }
-}
-
-@Composable
-private fun ScanlatorVersionPill(
-    scanlator: String?,
-    dateUpload: Instant?,
-    bookmark: Boolean,
-    selected: Boolean,
-    isStoryRead: Boolean,
-    isPrimary: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val isHighlighted = selected || isPrimary
-    val scanlatorText = scanlator.takeIf { !it.isNullOrBlank() }
-        ?: stringResource(MR.strings.unknown)
-    val ageText = remember(dateUpload) {
-        formatVersionAge(dateUpload)
-    }
-    val borderColor = if (isHighlighted) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-    } else {
-        MaterialTheme.colorScheme.borderHairline
-    }
-    val textAlpha = versionTitleAlpha(isStoryRead)
-
-    Surface(
-        modifier = modifier,
-        shape = ReaderPillShape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Row(
-            modifier = Modifier
-                .selectedBackground(selected)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (bookmark) {
-                Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.Bookmark,
-                    contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                    modifier = Modifier.size(12.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-            Text(
-                text = scanlatorText,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = LocalContentColor.current.copy(alpha = textAlpha),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (ageText.isNotBlank()) {
-                Text(
-                    text = ageText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFeatureSettings = "tnum",
-                        color = if (isHighlighted) {
-                            MaterialTheme.colorScheme.amber.copy(alpha = textAlpha)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha)
-                        },
-                    ),
-                    maxLines = 1,
-                )
             }
         }
     }

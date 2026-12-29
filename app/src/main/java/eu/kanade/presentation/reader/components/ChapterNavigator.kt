@@ -1,8 +1,6 @@
 package eu.kanade.presentation.reader.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Box
@@ -12,9 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
@@ -36,9 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.isTabletUi
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -53,7 +49,7 @@ import mihon.icons.materialsymbols.rounded.SkipNext
 import mihon.icons.materialsymbols.rounded.SkipPrevious
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import kotlin.math.roundToInt
 
 enum class ChapterNavigatorType {
@@ -107,12 +103,12 @@ fun ChapterNavigator(
     val isTabletUi = isTabletUi()
     val mainAxisPadding = if (isTabletUi) 24.dp else 8.dp
 
-    val backgroundColor = MaterialTheme.colorScheme.surfaceContainer
-    val buttonColor = IconButtonDefaults.filledIconButtonColors(
-        containerColor = backgroundColor,
+    val backgroundColor = MaterialTheme.colorScheme.background
+    val buttonColor = IconButtonDefaults.iconButtonColors(
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        disabledContainerColor = backgroundColor,
-        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+        disabledContainerColor = Color.Transparent,
+        disabledContentColor = MaterialTheme.colorScheme.subtle.copy(alpha = 0.38f),
     )
 
     val onPageChange: (Int) -> Unit = { onPageIndexChange(it - 1) }
@@ -187,9 +183,9 @@ fun HorizontalChapterNavigator(
                         if (isRtl) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
                     ),
                     tint = if (if (isRtl) enabledNext else enabledPrevious) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.subtle
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        MaterialTheme.colorScheme.subtle.copy(alpha = 0.38f)
                     },
                 )
             }
@@ -205,14 +201,20 @@ fun HorizontalChapterNavigator(
                         Box(contentAlignment = Alignment.CenterEnd) {
                             Text(
                                 text = currentPage.toString(),
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = MaterialTheme.colorScheme.subtle,
                             )
                             // Taking up full length so the slider doesn't shift when 'currentPage' length changes
                             Text(
                                 text = totalPages.toString(),
                                 color = Color.Transparent,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontFeatureSettings = "tnum",
+                                ),
                             )
                         }
 
@@ -225,16 +227,19 @@ fun HorizontalChapterNavigator(
                             onValueChangeFinished = onPageChangeFinished,
                             interactionSource = interactionSource,
                             colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                                thumbColor = MaterialTheme.colorScheme.secondary,
+                                activeTrackColor = MaterialTheme.colorScheme.secondary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                             ),
                         )
 
                         Text(
                             text = totalPages.toString(),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = MaterialTheme.colorScheme.subtle,
                         )
                     }
                 }
@@ -252,9 +257,9 @@ fun HorizontalChapterNavigator(
                         if (isRtl) MR.strings.action_previous_chapter else MR.strings.action_next_chapter,
                     ),
                     tint = if (if (isRtl) enabledPrevious else enabledNext) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
+                        MaterialTheme.colorScheme.subtle
                     } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        MaterialTheme.colorScheme.subtle.copy(alpha = 0.38f)
                     },
                 )
             }
@@ -282,11 +287,11 @@ fun VerticalChapterNavigator(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .padding(vertical = mainAxisPadding),
+            .padding(vertical = mainAxisPadding)
+            .background(backgroundColor, RectangleShape),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        FilledIconButton(
-            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, CircleShape),
+        IconButton(
             enabled = enabledPrevious,
             onClick = onPreviousChapter,
             colors = buttonColor,
@@ -302,18 +307,16 @@ fun VerticalChapterNavigator(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(backgroundColor)
-                    .border(
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                        RoundedCornerShape(24.dp),
-                    )
-                    .padding(vertical = 16.dp),
+                    .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = currentPage.toString(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.subtle,
                 )
 
                 VerticalSlider(
@@ -325,23 +328,26 @@ fun VerticalChapterNavigator(
                     onValueChangeFinished = onPageChangeFinished,
                     interactionSource = interactionSource,
                     colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        thumbColor = MaterialTheme.colorScheme.secondary,
+                        activeTrackColor = MaterialTheme.colorScheme.secondary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
                     ),
                 )
 
                 Text(
                     text = totalPages.toString(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.subtle,
                 )
             }
         } else {
             Spacer(Modifier.weight(1f))
         }
 
-        FilledIconButton(
-            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, CircleShape),
+        IconButton(
             enabled = enabledNext,
             onClick = onNextChapter,
             colors = buttonColor,

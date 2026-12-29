@@ -1,19 +1,14 @@
 package eu.kanade.presentation.reader.appbars
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -23,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -39,6 +35,7 @@ import mihon.icons.materialsymbols.rounded.Share
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun ReaderBottomBar(
@@ -67,90 +64,54 @@ fun ReaderBottomBar(
         shareTitle = stringResource(MR.strings.action_share),
     )
 
-    if (chapterNavigatorType.isHorizontal()) {
-        Box(
-            modifier = modifier
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {},
+        shape = RectangleShape,
+        color = MaterialTheme.colorScheme.background,
+        shadowElevation = 0.dp,
+    ) {
+        Column(
+            modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
+                .windowInsetsPadding(WindowInsets.navigationBars),
         ) {
-            Surface(
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
+
+            if (chapterNavigatorType.isHorizontal()) {
+                ChapterNavigator(
+                    type = chapterNavigatorType,
+                    onNextChapter = onNextChapter,
+                    enabledNext = enabledNext,
+                    onPreviousChapter = onPreviousChapter,
+                    enabledPrevious = enabledPrevious,
+                    currentPage = currentPage,
+                    totalPages = totalPages,
+                    onPageIndexChange = onPageIndexChange,
+                    onPageIndexChangeFinished = onPageIndexChangeFinished,
+                )
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
+            }
+
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .pointerInput(Unit) {},
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                shadowElevation = 8.dp,
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp),
-                ) {
-                    ChapterNavigator(
-                        type = chapterNavigatorType,
-                        onNextChapter = onNextChapter,
-                        enabledNext = enabledNext,
-                        onPreviousChapter = onPreviousChapter,
-                        enabledPrevious = enabledPrevious,
-                        currentPage = currentPage,
-                        totalPages = totalPages,
-                        onPageIndexChange = onPageIndexChange,
-                        onPageIndexChangeFinished = onPageIndexChangeFinished,
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(MaterialTheme.colorScheme.borderHairline),
-                    )
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ReaderBottomBarActions(
-                            onClickChapterList = onClickChapterList,
-                            onClickSettings = onClickSettings,
-                            overflowActions = overflowActions,
-                        )
-                    }
-                }
-            }
-        }
-    } else {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.pointerInput(Unit) {},
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                shadowElevation = 8.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ReaderBottomBarActions(
-                        onClickChapterList = onClickChapterList,
-                        onClickSettings = onClickSettings,
-                        overflowActions = overflowActions,
-                    )
-                }
+                ReaderBottomBarActions(
+                    onClickChapterList = onClickChapterList,
+                    onClickSettings = onClickSettings,
+                    overflowActions = overflowActions,
+                )
             }
         }
     }
@@ -167,7 +128,7 @@ private fun ReaderBottomBarActions(
             Icon(
                 imageVector = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
                 contentDescription = stringResource(MR.strings.chapters),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.subtle,
             )
         }
     }
@@ -176,13 +137,13 @@ private fun ReaderBottomBarActions(
         Icon(
             imageVector = MaterialSymbols.Rounded.Settings,
             contentDescription = stringResource(MR.strings.action_settings),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.subtle,
         )
     }
 
     if (overflowActions.isNotEmpty()) {
         CompositionLocalProvider(
-            LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+            LocalContentColor provides MaterialTheme.colorScheme.subtle,
         ) {
             AppBarActions(
                 actions = overflowActions,

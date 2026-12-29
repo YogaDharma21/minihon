@@ -6,13 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,17 +32,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Schedule
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.steelBlue
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.theme.tabular
 import java.time.LocalDate
@@ -50,10 +51,10 @@ import java.time.format.FormatStyle
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
 
-private val HeatmapCellShape = RoundedCornerShape(2.dp)
-private val HeatmapInsetShape = RoundedCornerShape(12.dp)
-private val IntensityAlphas = floatArrayOf(0f, 0.22f, 0.45f, 0.72f, 1.0f)
+private val HeatmapCellShape = RoundedCornerShape(3.dp)
+private val IntensityAlphas = floatArrayOf(0f, 0.25f, 0.48f, 0.72f, 1.0f)
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReadingPulseCard(
     data: StatsData.ReadingPulse,
@@ -85,176 +86,141 @@ internal fun ReadingPulseCard(
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
     }
 
-    val emerald = MaterialTheme.colorScheme.emerald
+    val tileAccent = MaterialTheme.colorScheme.steelBlue
     val surfaceInset = MaterialTheme.colorScheme.surfaceInset
 
-    StatsMatteCard(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        cornerRadius = 24.dp,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StatsSectionHeader(
-            title = stringResource(MR.strings.label_read_duration),
-            icon = MaterialSymbols.Rounded.Schedule,
-            iconTint = emerald,
-            trailingContent = {
-                StatsLabeledPillBadge(
-                    label = stringResource(MR.strings.stats_streak),
-                    value = pluralStringResource(
-                        MR.plurals.stats_streak_days,
-                        data.currentStreakDays,
-                        data.currentStreakDays,
-                    ),
-                    accentColor = emerald,
-                )
-            },
+        Text(
+            text = totalDurationText,
+            style = MaterialTheme.typography.tabular.copy(
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Normal,
+                lineHeight = 48.sp,
+                letterSpacing = (-1.2).sp,
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = totalDurationText,
-                style = MaterialTheme.typography.tabular.copy(
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.8).sp,
+                text = pluralStringResource(
+                    MR.plurals.stats_chapters_read_count,
+                    data.chaptersRead,
+                    data.chaptersRead,
                 ),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.tabular.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+                color = MaterialTheme.colorScheme.subtle,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
             )
-
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = stringResource(MR.strings.stats_daily_avg),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-                Text(
-                    text = dailyAvgText,
-                    style = MaterialTheme.typography.tabular.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = pluralStringResource(
+                    MR.plurals.stats_streak_days,
+                    data.currentStreakDays,
+                    data.currentStreakDays,
+                ),
+                style = MaterialTheme.typography.tabular.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+                maxLines = 1,
+            )
+            Text(
+                text = "$dailyAvgText daily",
+                style = MaterialTheme.typography.tabular.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+                maxLines = 1,
+            )
         }
 
         if (data.heatmapDays.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
             val weeks = remember(data.heatmapDays) {
                 data.heatmapDays.takeLast(HEATMAP_DAY_COUNT).chunked(DAYS_PER_WEEK)
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                weeks.forEach { weekDays ->
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        weekDays.forEach { day ->
-                            val isSelected = activeDay?.date == day.date
-                            val cellColor = heatmapCellColor(
-                                intensityLevel = day.intensityLevel,
-                                emerald = emerald,
-                                emptyColor = surfaceInset,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(HeatmapCellShape)
-                                    .background(cellColor)
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.border(
-                                                width = 1.dp,
-                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                                shape = HeatmapCellShape,
-                                            )
-                                        } else {
-                                            Modifier
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    weeks.forEach { weekDays ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            weekDays.forEach { day ->
+                                val isSelected = activeDay?.date == day.date
+                                val cellColor = heatmapCellColor(
+                                    intensityLevel = day.intensityLevel,
+                                    accent = tileAccent,
+                                    emptyColor = surfaceInset,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(1f)
+                                        .clip(HeatmapCellShape)
+                                        .background(cellColor)
+                                        .then(
+                                            if (isSelected) {
+                                                Modifier.border(
+                                                    width = 1.dp,
+                                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+                                                    shape = HeatmapCellShape,
+                                                )
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
+                                        .semantics { selected = isSelected }
+                                        .clickable(role = Role.Button) {
+                                            selectedDate = day.date
                                         },
-                                    )
-                                    .semantics { selected = isSelected }
-                                    .clickable(role = Role.Button) {
-                                        selectedDate = day.date
-                                    },
-                            )
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = stringResource(MR.strings.stats_heatmap_last_12_weeks),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                HeatmapDaySummaryLine(
+                    day = activeDay,
+                    dateFormatter = dateFormatter,
+                    none = none,
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = stringResource(MR.strings.stats_heatmap_less),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    IntensityAlphas.indices.forEach { level ->
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(HeatmapCellShape)
-                                .background(
-                                    heatmapCellColor(
-                                        intensityLevel = level,
-                                        emerald = emerald,
-                                        emptyColor = surfaceInset,
-                                    ),
-                                ),
-                        )
-                    }
-                    Text(
-                        text = stringResource(MR.strings.stats_heatmap_more),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            HeatmapDaySummaryRow(
-                day = activeDay,
-                dateFormatter = dateFormatter,
-                none = none,
-            )
         }
     }
 }
 
 @Composable
-private fun HeatmapDaySummaryRow(
+private fun HeatmapDaySummaryLine(
     day: StatsData.HeatmapDay?,
     dateFormatter: DateTimeFormatter,
     none: String,
@@ -283,31 +249,25 @@ private fun HeatmapDaySummaryRow(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(HeatmapInsetShape)
-            .background(MaterialTheme.colorScheme.surfaceInset)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(
-            text = summaryText,
-            style = MaterialTheme.typography.tabular.copy(fontSize = 12.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    Text(
+        text = summaryText,
+        style = MaterialTheme.typography.tabular.copy(fontSize = 11.sp),
+        color = MaterialTheme.colorScheme.subtle,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 private fun heatmapCellColor(
     intensityLevel: Int,
-    emerald: Color,
+    accent: Color,
     emptyColor: Color,
 ): Color {
     if (intensityLevel <= 0) return emptyColor
     val alpha = IntensityAlphas[intensityLevel.coerceAtMost(IntensityAlphas.lastIndex)]
-    return emerald.copy(alpha = alpha)
+    return accent.copy(alpha = alpha)
 }
 
 private const val HEATMAP_DAY_COUNT = 84

@@ -24,6 +24,7 @@ fun ReaderTopBar(
         title = mangaTitle,
         subtitle = chapterTitle,
         navigateUp = navigateUp,
+        showBottomDivider = true,
         actions = {
             AppBarActions(
                 actions = listOf(
