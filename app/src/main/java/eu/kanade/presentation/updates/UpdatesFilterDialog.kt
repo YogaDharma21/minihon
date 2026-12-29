@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.category.visualName
@@ -36,6 +35,7 @@ import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
@@ -97,7 +97,7 @@ private fun ColumnScope.FilterSheet(
 
     HorizontalDivider(
         modifier = Modifier.padding(MaterialTheme.padding.small),
-        color = Color(0x12FFFFFF),
+        color = MaterialTheme.colorScheme.borderHairline,
     )
 
     val filterExcludedScanlators by viewModel.updatesPreferences.filterExcludedScanlators.collectAsState()
@@ -141,7 +141,7 @@ private fun ColumnScope.CategoryFilterSheet(
 
     HorizontalDivider(
         modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
-        color = Color(0x12FFFFFF),
+        color = MaterialTheme.colorScheme.borderHairline,
     )
 
     val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())

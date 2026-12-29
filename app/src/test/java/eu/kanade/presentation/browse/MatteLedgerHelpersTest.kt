@@ -1,7 +1,6 @@
 package eu.kanade.presentation.browse
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
@@ -10,6 +9,7 @@ import eu.kanade.presentation.browse.components.isHttpWebUrl
 import eu.kanade.presentation.browse.components.ledgerRowRoundedShape
 import eu.kanade.presentation.browse.components.resolveMatteLedgerPalette
 import eu.kanade.presentation.theme.colorscheme.MinimalistDarkColorScheme
+import eu.kanade.presentation.theme.colorscheme.SlateColorScheme
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 
@@ -78,39 +78,62 @@ class MatteLedgerHelpersTest {
     }
 
     @Test
-    fun `resolveMatteLedgerPalette derives dark and light tokens matching design system`() {
-        val dark = resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme())
-        dark.isLight shouldBe false
-        dark.canvas shouldBe Color(0xFF08090B)
-        dark.card shouldBe Color(0xFF121316)
-        dark.raised shouldBe Color(0xFF17181C)
-        dark.surfaceInset shouldBe Color.White.copy(alpha = 0.035f)
-        dark.hairline shouldBe Color.White.copy(alpha = 0.07f)
-        dark.divider shouldBe Color.White.copy(alpha = 0.045f)
-        dark.emerald shouldBe Color(0xFFA9BFA9)
-        dark.emeraldBg shouldBe Color(0xFFA9BFA9).copy(alpha = 0.12f)
-        dark.amber shouldBe Color(0xFFD2BD93)
-        dark.amberBg shouldBe Color(0xFFD2BD93).copy(alpha = 0.12f)
-        dark.crimson shouldBe Color(0xFFC99A90)
-        dark.crimsonBg shouldBe Color(0xFFC2857B).copy(alpha = 0.13f)
-        dark.steelBlue shouldBe Color(0xFFA6B0BD)
-        dark.steelBlueBg shouldBe Color(0xFFA6B0BD).copy(alpha = 0.12f)
+    fun `resolveMatteLedgerPalette derives dark and light tokens for slate and charcoal`() {
+        val slateDark = resolveMatteLedgerPalette(SlateColorScheme.getColorScheme(isDark = true))
+        slateDark.isLight shouldBe false
+        slateDark.canvas shouldBe Color(0xFF14141B)
+        slateDark.card shouldBe Color(0xFF1C1C26)
+        slateDark.raised shouldBe Color(0xFF242430)
+        slateDark.surfaceInset shouldBe Color(0xFF101016)
+        slateDark.hairline shouldBe Color.White.copy(alpha = 0.07f)
+        slateDark.divider shouldBe Color(0xFFF2F2F5).copy(alpha = 0.045f)
+        slateDark.emerald shouldBe Color(0xFF86BF96)
+        slateDark.emeraldBg shouldBe Color(0xFF86BF96).copy(alpha = 0.12f)
+        slateDark.amber shouldBe Color(0xFFDDB978)
+        slateDark.amberBg shouldBe Color(0xFFDDB978).copy(alpha = 0.12f)
+        slateDark.crimson shouldBe Color(0xFFE28D82)
+        slateDark.crimsonBg shouldBe Color(0xFFE28D82).copy(alpha = 0.13f)
+        slateDark.steelBlue shouldBe Color(0xFF93ADD4)
+        slateDark.steelBlueBg shouldBe Color(0xFF93ADD4).copy(alpha = 0.12f)
 
-        val light = resolveMatteLedgerPalette(lightColorScheme())
-        light.isLight shouldBe true
-        light.canvas shouldBe Color(0xFFF2F1ED)
-        light.card shouldBe Color(0xFFFAF9F6)
-        light.raised shouldBe Color(0xFFE8E6E0)
-        light.surfaceInset shouldBe Color(0xFF151514).copy(alpha = 0.035f)
-        light.hairline shouldBe Color(0xFF151514).copy(alpha = 0.09f)
-        light.divider shouldBe Color(0xFF151514).copy(alpha = 0.06f)
-        light.emerald shouldBe Color(0xFF4F7357)
-        light.emeraldBg shouldBe Color(0xFF4F7357).copy(alpha = 0.12f)
-        light.amber shouldBe Color(0xFF8A6B34)
-        light.amberBg shouldBe Color(0xFF8A6B34).copy(alpha = 0.12f)
-        light.crimson shouldBe Color(0xFFA2544A)
-        light.crimsonBg shouldBe Color(0xFFA2544A).copy(alpha = 0.13f)
-        light.steelBlue shouldBe Color(0xFF5C6B7A)
-        light.steelBlueBg shouldBe Color(0xFF5C6B7A).copy(alpha = 0.12f)
+        val slateLight = resolveMatteLedgerPalette(SlateColorScheme.getColorScheme(isDark = false))
+        slateLight.isLight shouldBe true
+        slateLight.canvas shouldBe Color(0xFFF3F4F7)
+        slateLight.card shouldBe Color(0xFFFBFCFD)
+        slateLight.raised shouldBe Color(0xFFE6E8EF)
+        slateLight.surfaceInset shouldBe Color(0xFF171820).copy(alpha = 0.04f)
+        slateLight.hairline shouldBe Color(0xFF171820).copy(alpha = 0.09f)
+        slateLight.divider shouldBe Color(0xFF171820).copy(alpha = 0.06f)
+        slateLight.emerald shouldBe Color(0xFF4F7357)
+        slateLight.amber shouldBe Color(0xFF8A6B34)
+        slateLight.crimson shouldBe Color(0xFFA2544A)
+        slateLight.steelBlue shouldBe Color(0xFF506384)
+
+        val charcoalDark = resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme(isDark = true))
+        charcoalDark.isLight shouldBe false
+        charcoalDark.canvas shouldBe Color(0xFF08090B)
+        charcoalDark.card shouldBe Color(0xFF121316)
+        charcoalDark.raised shouldBe Color(0xFF17181C)
+        charcoalDark.surfaceInset shouldBe Color(0x09FFFFFF)
+        charcoalDark.hairline shouldBe Color.White.copy(alpha = 0.07f)
+        charcoalDark.divider shouldBe Color(0xFFF4F4F2).copy(alpha = 0.045f)
+        charcoalDark.emerald shouldBe Color(0xFFA9BFA9)
+        charcoalDark.amber shouldBe Color(0xFFD2BD93)
+        charcoalDark.crimson shouldBe Color(0xFFC99A90)
+        charcoalDark.crimsonBg shouldBe Color(0xFFC99A90).copy(alpha = 0.13f)
+        charcoalDark.steelBlue shouldBe Color(0xFFA6B0BD)
+
+        val charcoalLight = resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme(isDark = false))
+        charcoalLight.isLight shouldBe true
+        charcoalLight.canvas shouldBe Color(0xFFF2F1ED)
+        charcoalLight.card shouldBe Color(0xFFFAF9F6)
+        charcoalLight.raised shouldBe Color(0xFFE8E6E0)
+        charcoalLight.surfaceInset shouldBe Color(0xFF151514).copy(alpha = 0.035f)
+        charcoalLight.hairline shouldBe Color(0xFF151514).copy(alpha = 0.09f)
+        charcoalLight.divider shouldBe Color(0xFF151514).copy(alpha = 0.06f)
+        charcoalLight.emerald shouldBe Color(0xFF4F7357)
+        charcoalLight.amber shouldBe Color(0xFF8A6B34)
+        charcoalLight.crimson shouldBe Color(0xFFA2544A)
+        charcoalLight.steelBlue shouldBe Color(0xFF5C6B7A)
     }
 }

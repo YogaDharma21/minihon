@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
+import tachiyomi.presentation.core.theme.borderHairline
 
 internal data class BrowseSourceGridStyle(
     val contentPadding: PaddingValues,
@@ -76,8 +78,8 @@ fun BrowseSourceComfortableGrid(
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
     modifier: Modifier = Modifier,
-    cardColor: Color = Color(0xFF121316),
-    cardBorder: BorderStroke = BorderStroke(1.dp, Color(0x12FFFFFF)),
+    cardColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+    cardBorder: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
     useBentoCard: Boolean = false,
     itemSpacing: Dp? = null,
 ) {

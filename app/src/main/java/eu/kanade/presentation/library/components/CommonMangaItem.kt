@@ -49,6 +49,8 @@ import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
 import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
 
@@ -107,14 +109,14 @@ private fun NotchedRibbonBookmark(
     Box(
         modifier = modifier
             .clip(DefaultNotchedRibbonShape)
-            .background(Color(0xFFC99A90))
+            .background(MaterialTheme.colorScheme.crimson)
             .padding(horizontal = 6.dp)
             .padding(top = 3.dp, bottom = 7.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = countText,
-            color = Color(0xFF08090B),
+            color = MaterialTheme.colorScheme.onError,
             fontWeight = FontWeight.Bold,
             fontSize = 10.sp,
             maxLines = 1,
@@ -137,15 +139,15 @@ private fun ReadingProgressPill(
     Box(
         modifier = modifier
             .clip(ProgressPillShape)
-            .background(Color(0xFF121316))
-            .border(1.dp, Color(0x1FFFFFFF), ProgressPillShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f))
+            .border(1.dp, MaterialTheme.colorScheme.borderHairline, ProgressPillShape)
             .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
         LedgerProgressRow(
             fraction = progress!!,
             cellSize = 5.dp,
             cellSpacing = 2.dp,
-            unreadColor = Color(0x12FFFFFF),
+            unreadColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
         )
     }
 }
@@ -239,7 +241,7 @@ private fun CompactPedestalShelf(
         modifier = Modifier
             .fillMaxWidth()
             .clip(PedestalBottomCornerShape)
-            .background(Color(0xFF121316)),
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
             modifier = Modifier
@@ -253,7 +255,7 @@ private fun CompactPedestalShelf(
                     .padding(end = if (onClickContinueReading != null) 4.dp else 0.dp),
                 title = title,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    color = Color(0xFFF4F4F2),
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium,
                 ),
                 minLines = 1,
@@ -287,7 +289,7 @@ fun MangaComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueReading: (() -> Unit)? = null,
-    cardColor: Color = Color(0xFF121316),
+    cardColor: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     GridItemSelectable(
         isSelected = isSelected,
@@ -338,7 +340,7 @@ fun MangaComfortableGridItem(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     title = title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFFF4F4F2),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium,
                     ),
                     minLines = 2,

@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -44,6 +43,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 
@@ -171,7 +171,7 @@ private fun HistoryScreenContent(
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 4.dp)
                             .cascadeItemMotion(index = group.startIndex + offset)

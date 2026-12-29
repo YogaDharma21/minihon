@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +36,9 @@ import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.signal
+import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
 fun BaseSourceItem(
@@ -135,7 +137,7 @@ private val defaultContent: @Composable RowScope.(Source, String?, String?) -> U
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium.copy(
-                color = Color(0xFFF4F4F2),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
             ),
         )
@@ -145,7 +147,7 @@ private val defaultContent: @Composable RowScope.(Source, String?, String?) -> U
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = Color(0xFF8A8C92),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -162,14 +164,14 @@ fun SourceLatestButton(
         onClick = onClick,
         modifier = modifier,
         shape = RoundedCornerShape(9999.dp),
-        color = Color(0x0AFFFFFF),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+        color = MaterialTheme.colorScheme.surfaceInset,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
     ) {
         Text(
             text = stringResource(MR.strings.latest),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelMedium.copy(
-                color = Color(0xFFF4F4F2),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Medium,
                 fontFeatureSettings = "tnum",
             ),
@@ -185,9 +187,9 @@ fun SourcePinButton(
 ) {
     val icon = if (isPinned) MaterialSymbols.RoundedFilled.Keep else MaterialSymbols.Rounded.Keep
     val tint = if (isPinned) {
-        Color(0xFFF2F1EC)
+        MaterialTheme.colorScheme.signal
     } else {
-        Color(0xFF8A8C92)
+        MaterialTheme.colorScheme.onSurfaceVariant
     }
     val description = if (isPinned) MR.strings.action_unpin else MR.strings.action_pin
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {

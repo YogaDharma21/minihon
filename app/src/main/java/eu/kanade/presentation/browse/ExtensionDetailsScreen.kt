@@ -115,27 +115,16 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.steelBlue
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.plus
 import java.util.Locale
 import kotlin.math.min
-
-private val ForegroundColor = Color(0xFFF4F4F2)
-private val MutedForegroundColor = Color(0xFF8A8C92)
-private val SubtleForegroundColor = Color(0xFF5F6065)
-private val InsetRowColor = Color(0x09FFFFFF)
-private val SubtleDividerColor = Color(0x0BFFFFFF)
-
-private val EmeraldColor = Color(0xFFA9BFA9)
-private val EmeraldBgColor = Color(0x1FA9BFA9)
-private val AmberColor = Color(0xFFD2BD93)
-private val AmberBgColor = Color(0x1FD2BD93)
-private val AmberBorderColor = Color(0x61D2BD93)
-private val CrimsonColor = Color(0xFFC99A90)
-private val CrimsonBgColor = Color(0x21C99A90)
-private val CrimsonBorderColor = Color(0x57C99A90)
-private val SteelBlueColor = Color(0xFFA6B0BD)
-private val SteelBlueBgColor = Color(0x1FA6B0BD)
 
 private val KpiCardShape = RoundedCornerShape(18.dp)
 private val AlertStripShape = RoundedCornerShape(13.dp)
@@ -211,7 +200,7 @@ fun ExtensionDetailsScreen(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Delete,
                             contentDescription = stringResource(MR.strings.ext_uninstall),
-                            tint = CrimsonColor,
+                            tint = MaterialTheme.colorScheme.crimson,
                         )
                     }
                 },
@@ -434,11 +423,13 @@ private fun ExtensionDetailsContent(
 private fun ObsoleteAlertStrip(
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val crimson = colorScheme.crimson
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AlertStripShape,
-        color = CrimsonBgColor,
-        border = BorderStroke(1.dp, CrimsonBorderColor),
+        color = crimson.copy(alpha = 0.13f),
+        border = BorderStroke(1.dp, crimson.copy(alpha = 0.34f)),
     ) {
         Row(
             modifier = Modifier
@@ -451,12 +442,12 @@ private fun ObsoleteAlertStrip(
                 imageVector = MaterialSymbols.RoundedFilled.Warning,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = CrimsonColor,
+                tint = crimson,
             )
             Text(
                 text = stringResource(MR.strings.obsolete_extension_message),
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = ForegroundColor,
+                    color = colorScheme.onSurface,
                     fontSize = 12.5.sp,
                 ),
             )
@@ -473,6 +464,9 @@ private fun UpdateAlertStrip(
     onClickCancelUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val amber = colorScheme.amber
+    val crimson = colorScheme.crimson
     val isUpdating = !installStep.isCompleted()
     val isError = installStep == InstallStep.Error
     val installedTag = formatExtensionVersion(installedVersion) ?: installedVersion
@@ -481,8 +475,8 @@ private fun UpdateAlertStrip(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = AlertStripShape,
-        color = AmberBgColor,
-        border = BorderStroke(1.dp, AmberBorderColor),
+        color = amber.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, amber.copy(alpha = 0.38f)),
     ) {
         Row(
             modifier = Modifier
@@ -500,14 +494,14 @@ private fun UpdateAlertStrip(
                     CircularProgressIndicator(
                         modifier = Modifier.size(15.dp),
                         strokeWidth = 2.dp,
-                        color = AmberColor,
+                        color = amber,
                     )
                     Text(
                         text = activeInstallStepLabel(installStep),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = ForegroundColor,
+                            color = colorScheme.onSurface,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -519,7 +513,7 @@ private fun UpdateAlertStrip(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = AmberColor,
+                            color = amber,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum",
@@ -531,8 +525,11 @@ private fun UpdateAlertStrip(
             Surface(
                 onClick = if (isUpdating) onClickCancelUpdate else onClickUpdate,
                 shape = RoundedCornerShape(10.dp),
-                color = if (isError) CrimsonBgColor else AmberBgColor,
-                border = BorderStroke(1.dp, if (isError) CrimsonBorderColor else AmberBorderColor),
+                color = if (isError) crimson.copy(alpha = 0.13f) else amber.copy(alpha = 0.12f),
+                border = BorderStroke(
+                    1.dp,
+                    if (isError) crimson.copy(alpha = 0.34f) else amber.copy(alpha = 0.38f),
+                ),
             ) {
                 Text(
                     text = when {
@@ -542,7 +539,7 @@ private fun UpdateAlertStrip(
                     },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = if (isError) CrimsonColor else AmberColor,
+                        color = if (isError) crimson else amber,
                         fontWeight = FontWeight.SemiBold,
                     ),
                 )
@@ -557,6 +554,7 @@ private fun ExtensionIdentityStrip(
     onCopyDebugInfo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -584,7 +582,7 @@ private fun ExtensionIdentityStrip(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        color = ForegroundColor,
+                        color = colorScheme.onSurface,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.5).sp,
@@ -593,8 +591,8 @@ private fun ExtensionIdentityStrip(
                 if (!extension.isShared) {
                     BentoSheetBadgePill(
                         text = stringResource(MR.strings.ext_installer_private),
-                        containerColor = InsetRowColor,
-                        contentColor = MutedForegroundColor,
+                        containerColor = colorScheme.surfaceInset,
+                        contentColor = colorScheme.onSurfaceVariant,
                         border = BentoCardDefaults.HairlineBorderColor,
                     )
                 }
@@ -614,7 +612,7 @@ private fun ExtensionIdentityStrip(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MutedForegroundColor,
+                        color = colorScheme.onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.sp,
                     ),
@@ -623,7 +621,7 @@ private fun ExtensionIdentityStrip(
                     imageVector = MaterialSymbols.Rounded.ContentCopy,
                     contentDescription = stringResource(MR.strings.action_copy_to_clipboard),
                     modifier = Modifier.size(13.dp),
-                    tint = MutedForegroundColor,
+                    tint = colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -645,6 +643,14 @@ private fun BentoKpiStage(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+    val onSurface = colorScheme.onSurface
+    val onSurfaceVariant = colorScheme.onSurfaceVariant
+    val surfaceInset = colorScheme.surfaceInset
+    val emerald = colorScheme.emerald
+    val amber = colorScheme.amber
+    val crimson = colorScheme.crimson
+    val steelBlue = colorScheme.steelBlue
     val isUpdating = !installStep.isCompleted()
     val versionDisplay = formatExtensionVersion(extension.versionName) ?: extension.versionName
     val nextVersionDisplay = availableUpdateVersion?.let { formatExtensionVersion(it) ?: it }
@@ -652,15 +658,11 @@ private fun BentoKpiStage(
 
     val advisoryTone = resolveExtensionAdvisoryTone(extension.contentWarning)
     val advisoryColor = when (advisoryTone) {
-        ExtensionAdvisoryTone.SAFE -> EmeraldColor
-        ExtensionAdvisoryTone.MIXED -> AmberColor
-        ExtensionAdvisoryTone.NSFW -> CrimsonColor
+        ExtensionAdvisoryTone.SAFE -> emerald
+        ExtensionAdvisoryTone.MIXED -> amber
+        ExtensionAdvisoryTone.NSFW -> crimson
     }
-    val advisoryBg = when (advisoryTone) {
-        ExtensionAdvisoryTone.SAFE -> EmeraldBgColor
-        ExtensionAdvisoryTone.MIXED -> AmberBgColor
-        ExtensionAdvisoryTone.NSFW -> CrimsonBgColor
-    }
+    val advisoryBg = advisoryColor.copy(alpha = 0.12f)
     val advisoryText = when (advisoryTone) {
         ExtensionAdvisoryTone.SAFE -> stringResource(MR.strings.ext_content_warning_safe)
         ExtensionAdvisoryTone.MIXED -> stringResource(MR.strings.ext_content_warning_mixed)
@@ -685,10 +687,10 @@ private fun BentoKpiStage(
                 } else {
                     MaterialSymbols.Rounded.Numbers
                 },
-                badgeTint = if (extension.hasUpdate) AmberColor else MutedForegroundColor,
-                badgeBackground = if (extension.hasUpdate) AmberBgColor else InsetRowColor,
+                badgeTint = if (extension.hasUpdate) amber else onSurfaceVariant,
+                badgeBackground = if (extension.hasUpdate) amber.copy(alpha = 0.12f) else surfaceInset,
                 border = if (extension.hasUpdate) {
-                    BorderStroke(1.dp, AmberBorderColor)
+                    BorderStroke(1.dp, amber.copy(alpha = 0.38f))
                 } else {
                     BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
                 },
@@ -706,7 +708,7 @@ private fun BentoKpiStage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            color = ForegroundColor,
+                            color = onSurface,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 21.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -727,7 +729,7 @@ private fun BentoKpiStage(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MutedForegroundColor,
+                                color = onSurfaceVariant,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.5.sp,
                                 fontFeatureSettings = "tnum",
@@ -739,7 +741,7 @@ private fun BentoKpiStage(
                                 text = "-> $nextVersionDisplay",
                                 maxLines = 1,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    color = AmberColor,
+                                    color = amber,
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -754,8 +756,8 @@ private fun BentoKpiStage(
             KpiCard(
                 label = stringResource(MR.strings.label_sources),
                 badgeIcon = MaterialSymbols.Rounded.Public,
-                badgeTint = EmeraldColor,
-                badgeBackground = EmeraldBgColor,
+                badgeTint = emerald,
+                badgeBackground = emerald.copy(alpha = 0.12f),
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
@@ -765,7 +767,7 @@ private fun BentoKpiStage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleLarge.copy(
-                            color = ForegroundColor,
+                            color = onSurface,
                             fontFamily = FontFamily.Monospace,
                             fontSize = 21.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -786,7 +788,7 @@ private fun BentoKpiStage(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MutedForegroundColor,
+                                color = onSurfaceVariant,
                                 fontSize = 11.5.sp,
                             ),
                         )
@@ -795,7 +797,7 @@ private fun BentoKpiStage(
                             text = "$totalSourceCount total",
                             maxLines = 1,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MutedForegroundColor,
+                                color = onSurfaceVariant,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.5.sp,
                                 fontFeatureSettings = "tnum",
@@ -815,8 +817,8 @@ private fun BentoKpiStage(
             KpiCard(
                 label = "Repository",
                 badgeIcon = MaterialSymbols.Rounded.Storage,
-                badgeTint = SteelBlueColor,
-                badgeBackground = SteelBlueBgColor,
+                badgeTint = steelBlue,
+                badgeBackground = steelBlue.copy(alpha = 0.12f),
                 onClick = onClickStore,
                 modifier = Modifier
                     .weight(1f)
@@ -827,7 +829,7 @@ private fun BentoKpiStage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            color = if (extension.store != null) SteelBlueColor else MutedForegroundColor,
+                            color = if (extension.store != null) steelBlue else onSurfaceVariant,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = (-0.3).sp,
@@ -850,7 +852,7 @@ private fun BentoKpiStage(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MutedForegroundColor,
+                                color = onSurfaceVariant,
                                 fontSize = 11.5.sp,
                             ),
                         )
@@ -859,7 +861,7 @@ private fun BentoKpiStage(
                                 imageVector = MaterialSymbols.Rounded.Public,
                                 contentDescription = null,
                                 modifier = Modifier.size(13.dp),
-                                tint = MutedForegroundColor,
+                                tint = onSurfaceVariant,
                             )
                         }
                     }
@@ -872,7 +874,7 @@ private fun BentoKpiStage(
                 badgeTint = advisoryColor,
                 badgeBackground = advisoryBg,
                 border = if (advisoryTone == ExtensionAdvisoryTone.NSFW) {
-                    BorderStroke(1.dp, CrimsonBorderColor)
+                    BorderStroke(1.dp, crimson.copy(alpha = 0.34f))
                 } else {
                     BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
                 },
@@ -899,7 +901,7 @@ private fun BentoKpiStage(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MutedForegroundColor,
+                            color = onSurfaceVariant,
                             fontSize = 11.5.sp,
                         ),
                     )
@@ -945,7 +947,7 @@ private fun BentoKpiStage(
                                     imageVector = MaterialSymbols.Rounded.Close,
                                     contentDescription = stringResource(MR.strings.action_close),
                                     modifier = Modifier.size(14.dp),
-                                    tint = MutedForegroundColor,
+                                    tint = onSurfaceVariant,
                                 )
                             }
                         }
@@ -955,7 +957,7 @@ private fun BentoKpiStage(
                         text = contentWarningLabel?.description?.let { stringResource(it) }
                             ?: "Extension contains standard catalog metadata with no adult advisory.",
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MutedForegroundColor,
+                            color = onSurfaceVariant,
                             fontSize = 13.sp,
                         ),
                     )
@@ -1007,7 +1009,7 @@ private fun KpiCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = MutedForegroundColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.6.sp,
@@ -1048,6 +1050,11 @@ private fun PrivacyAndCookiesCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+    val onSurface = colorScheme.onSurface
+    val onSurfaceVariant = colorScheme.onSurfaceVariant
+    val surfaceInset = colorScheme.surfaceInset
+    val emerald = colorScheme.emerald
     val canClearCookies = cookieCount > 0
 
     Surface(
@@ -1068,14 +1075,14 @@ private fun PrivacyAndCookiesCard(
                 Surface(
                     modifier = Modifier.size(28.dp),
                     shape = BadgeWellShape,
-                    color = if (incognitoMode) EmeraldBgColor else InsetRowColor,
+                    color = if (incognitoMode) emerald.copy(alpha = 0.12f) else surfaceInset,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Eyeglasses2,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp),
-                            tint = if (incognitoMode) EmeraldColor else MutedForegroundColor,
+                            tint = if (incognitoMode) emerald else onSurfaceVariant,
                         )
                     }
                 }
@@ -1087,7 +1094,7 @@ private fun PrivacyAndCookiesCard(
                     Text(
                         text = stringResource(MR.strings.pref_incognito_mode),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = ForegroundColor,
+                            color = onSurface,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -1097,7 +1104,7 @@ private fun PrivacyAndCookiesCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MutedForegroundColor,
+                            color = onSurfaceVariant,
                             fontSize = 11.5.sp,
                         ),
                     )
@@ -1111,7 +1118,7 @@ private fun PrivacyAndCookiesCard(
 
             HorizontalDivider(
                 thickness = 1.dp,
-                color = SubtleDividerColor,
+                color = colorScheme.borderHairline,
             )
 
             Row(
@@ -1131,14 +1138,14 @@ private fun PrivacyAndCookiesCard(
                 Surface(
                     modifier = Modifier.size(28.dp),
                     shape = BadgeWellShape,
-                    color = InsetRowColor,
+                    color = surfaceInset,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.DeleteSweep,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp),
-                            tint = MutedForegroundColor,
+                            tint = onSurfaceVariant,
                         )
                     }
                 }
@@ -1150,7 +1157,7 @@ private fun PrivacyAndCookiesCard(
                     Text(
                         text = stringResource(MR.strings.pref_clear_cookies),
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = if (canClearCookies) ForegroundColor else MutedForegroundColor,
+                            color = if (canClearCookies) onSurface else onSurfaceVariant,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -1161,7 +1168,7 @@ private fun PrivacyAndCookiesCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MutedForegroundColor,
+                                color = onSurfaceVariant,
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.5.sp,
                             ),
@@ -1171,14 +1178,14 @@ private fun PrivacyAndCookiesCard(
 
                 Surface(
                     shape = BentoCardDefaults.PillShape,
-                    color = InsetRowColor,
+                    color = surfaceInset,
                     border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                 ) {
                     Text(
                         text = cookieCount.toString(),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = MutedForegroundColor,
+                            color = onSurfaceVariant,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Medium,
                             fontFeatureSettings = "tnum",
@@ -1198,6 +1205,8 @@ private fun SourcesSectionHeader(
     onClickDisableAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1210,7 +1219,7 @@ private fun SourcesSectionHeader(
             Text(
                 text = stringResource(MR.strings.label_sources).uppercase(Locale.ROOT),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = MutedForegroundColor,
+                    color = onSurfaceVariant,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.6.sp,
@@ -1219,7 +1228,7 @@ private fun SourcesSectionHeader(
             Text(
                 text = formatCoverageCount(enabledCount, totalCount),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    color = ForegroundColor,
+                    color = onSurface,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1240,7 +1249,7 @@ private fun SourcesSectionHeader(
                         .clickable(onClick = onClickEnableAll)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        color = ForegroundColor,
+                        color = onSurface,
                         fontWeight = FontWeight.SemiBold,
                     ),
                 )
@@ -1253,7 +1262,7 @@ private fun SourcesSectionHeader(
                         .clickable(onClick = onClickDisableAll)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                     style = MaterialTheme.typography.labelMedium.copy(
-                        color = MutedForegroundColor,
+                        color = onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
                     ),
                 )
@@ -1269,6 +1278,7 @@ private fun SourceSearchPill(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     val searchFieldState = rememberTextFieldState(query)
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
 
@@ -1287,7 +1297,7 @@ private fun SourceSearchPill(
             .fillMaxWidth()
             .height(40.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceInset,
+        color = colorScheme.surfaceInset,
         border = null,
     ) {
         Row(
@@ -1299,7 +1309,7 @@ private fun SourceSearchPill(
             Icon(
                 imageVector = MaterialSymbols.Rounded.Search,
                 contentDescription = null,
-                tint = SubtleForegroundColor,
+                tint = colorScheme.subtle,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -1311,7 +1321,7 @@ private fun SourceSearchPill(
                     Text(
                         text = "Filter $totalCount sources...",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = SubtleForegroundColor,
+                            color = colorScheme.subtle,
                             fontSize = 13.sp,
                         ),
                         maxLines = 1,
@@ -1321,11 +1331,11 @@ private fun SourceSearchPill(
                     state = searchFieldState,
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = ForegroundColor,
+                        color = colorScheme.onSurface,
                         fontSize = 13.sp,
                     ),
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    cursorBrush = SolidColor(ForegroundColor),
+                    cursorBrush = SolidColor(colorScheme.onSurface),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 )
             }
@@ -1341,7 +1351,7 @@ private fun SourceSearchPill(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
-                            tint = SubtleForegroundColor,
+                            tint = colorScheme.subtle,
                             modifier = Modifier.size(15.dp),
                         )
                     }
@@ -1371,7 +1381,7 @@ private fun LazyListScope.sourcesLedgerItems(
                     text = stringResource(MR.strings.no_results_found),
                     modifier = Modifier.padding(15.dp),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MutedForegroundColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                 )
             }
@@ -1409,7 +1419,7 @@ private fun LazyListScope.sourcesLedgerItems(
             if (!isFirst) {
                 HorizontalDivider(
                     thickness = 1.dp,
-                    color = SubtleDividerColor,
+                    color = MaterialTheme.colorScheme.borderHairline,
                 )
             }
             SourceLedgerRow(
@@ -1543,7 +1553,7 @@ private fun SourceLedgerRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = ForegroundColor,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium,
                     ),
@@ -1552,7 +1562,7 @@ private fun SourceLedgerRow(
                     text = item.source.lang.uppercase(Locale.ROOT),
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = SubtleForegroundColor,
+                        color = MaterialTheme.colorScheme.subtle,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Medium,
@@ -1566,7 +1576,7 @@ private fun SourceLedgerRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MutedForegroundColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 11.5.sp,
                     ),
@@ -1583,7 +1593,7 @@ private fun SourceLedgerRow(
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Settings,
                         contentDescription = stringResource(MR.strings.label_settings),
-                        tint = MutedForegroundColor,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

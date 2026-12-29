@@ -50,22 +50,23 @@ import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
-
-private val CanvasColor = Color(0xFF08090B)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val PrimaryCtaColor = Color(0xFFF2F1EC)
-private val PrimaryCtaTextColor = Color(0xFF0A0A0B)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val DisabledButtonColor = Color(0xFF17181C)
-private val DisabledTextColor = Color(0xFF5F6065)
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun OnboardingScreen(
     onComplete: () -> Unit,
     onRestoreBackup: (Uri) -> Unit,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val canvasColor = colorScheme.background
+    val borderColor = colorScheme.borderHairline
+    val foregroundColor = colorScheme.onSurface
+    val mutedColor = colorScheme.onSurfaceVariant
+    val primaryColor = colorScheme.primary
+    val onPrimaryColor = colorScheme.onPrimary
+    val emeraldColor = colorScheme.emerald
     val slideDistance = rememberSlideDistance()
 
     var currentStep by rememberSaveable { mutableIntStateOf(0) }
@@ -84,15 +85,15 @@ fun OnboardingScreen(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = CanvasColor,
+        containerColor = canvasColor,
         bottomBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(CanvasColor)
+                    .background(canvasColor)
                     .drawBehind {
                         drawLine(
-                            color = CardBorderColor,
+                            color = borderColor,
                             start = Offset(0f, 0f),
                             end = Offset(size.width, 0f),
                             strokeWidth = 1.dp.toPx(),
@@ -107,10 +108,10 @@ fun OnboardingScreen(
                     OutlinedButton(
                         onClick = { currentStep-- },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, CardBorderColor),
+                        border = BorderStroke(1.dp, borderColor),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = Color.Transparent,
-                            contentColor = TextForegroundColor,
+                            contentColor = foregroundColor,
                         ),
                         modifier = Modifier.defaultMinSize(minWidth = 96.dp, minHeight = 48.dp),
                     ) {
@@ -134,10 +135,10 @@ fun OnboardingScreen(
                     enabled = steps[currentStep].isComplete,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryCtaColor,
-                        contentColor = PrimaryCtaTextColor,
-                        disabledContainerColor = DisabledButtonColor,
-                        disabledContentColor = DisabledTextColor,
+                        containerColor = primaryColor,
+                        contentColor = onPrimaryColor,
+                        disabledContainerColor = colorScheme.surfaceContainerHigh,
+                        disabledContentColor = colorScheme.subtle,
                     ),
                     modifier = Modifier.defaultMinSize(minWidth = 112.dp, minHeight = 48.dp),
                 ) {
@@ -176,7 +177,7 @@ fun OnboardingScreen(
                             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
                             label = "segment_progress_$i",
                         )
-                        val targetColor = if (i < currentStep) EmeraldAccentColor else PrimaryCtaColor
+                        val targetColor = if (i < currentStep) emeraldColor else primaryColor
                         val animatedColor by animateColorAsState(
                             targetValue = targetColor,
                             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
@@ -187,7 +188,7 @@ fun OnboardingScreen(
                                 .weight(1f)
                                 .height(4.dp)
                                 .clip(CircleShape)
-                                .background(Color(0x14FFFFFF)),
+                                .background(foregroundColor.copy(alpha = 0.10f)),
                         ) {
                             if (animatedProgress > 0f) {
                                 Box(
@@ -212,7 +213,7 @@ fun OnboardingScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontFeatureSettings = "tnum",
-                            color = TextMutedColor,
+                            color = mutedColor,
                             letterSpacing = 0.5.sp,
                             fontWeight = FontWeight.Medium,
                         ),
@@ -224,7 +225,7 @@ fun OnboardingScreen(
                             else -> "Guides & Restore"
                         },
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = TextForegroundColor,
+                            color = foregroundColor,
                             fontWeight = FontWeight.SemiBold,
                         ),
                     )

@@ -41,7 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -103,7 +102,13 @@ import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
 import tachiyomi.presentation.core.theme.header
+import tachiyomi.presentation.core.theme.steelBlue
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -498,15 +503,13 @@ internal fun resolveLiveExtensionItem(
     }
 }
 
-private val ExtensionUpdateBorder = BorderStroke(1.dp, Color(0x40D2BD93))
-private val ExtensionNsfwBorder = BorderStroke(1.dp, Color(0x40C99A90))
-
 @Composable
 private fun UpdateBanner(
     updatesCount: Int,
     onClickUpdateAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val amber = MaterialTheme.colorScheme.amber
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = BentoCardDefaults.Shape,
@@ -531,7 +534,7 @@ private fun UpdateBanner(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color(0xFFF4F4F2),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium,
                         fontFeatureSettings = "tnum",
                     ),
@@ -543,14 +546,14 @@ private fun UpdateBanner(
             Surface(
                 onClick = onClickUpdateAll,
                 shape = BentoCardDefaults.PillShape,
-                color = Color(0x1FD2BD93),
-                border = ExtensionUpdateBorder,
+                color = amber.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, amber.copy(alpha = 0.25f)),
             ) {
                 Text(
                     text = stringResource(MR.strings.ext_update_all),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = Color(0xFFD2BD93),
+                        color = amber,
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum",
                     ),
@@ -603,34 +606,43 @@ private fun BentoExtensionCard(
 
     val dotCount = extensionSourceDotCount(sourceCount)
 
+    val colorScheme = MaterialTheme.colorScheme
+    val onSurface = colorScheme.onSurface
+    val onSurfaceVariant = colorScheme.onSurfaceVariant
+    val steelBlue = colorScheme.steelBlue
+    val emerald = colorScheme.emerald
+    val amber = colorScheme.amber
+    val crimson = colorScheme.crimson
+    val updateBorder = remember(amber) { BorderStroke(1.dp, amber.copy(alpha = 0.25f)) }
+    val nsfwBorder = remember(crimson) { BorderStroke(1.dp, crimson.copy(alpha = 0.25f)) }
     val typography = MaterialTheme.typography
-    val titleStyle = remember(typography.bodyMedium) {
+    val titleStyle = remember(typography.bodyMedium, onSurface) {
         typography.bodyMedium.copy(
-            color = Color(0xFFF4F4F2),
+            color = onSurface,
             fontWeight = FontWeight.SemiBold,
         )
     }
-    val sublabelStyle = remember(typography.bodySmall) {
+    val sublabelStyle = remember(typography.bodySmall, onSurfaceVariant) {
         typography.bodySmall.copy(
-            color = Color(0xFF8A8C92),
+            color = onSurfaceVariant,
             fontFeatureSettings = "tnum",
         )
     }
-    val footerProvenanceStyle = remember(typography.labelSmall) {
+    val footerProvenanceStyle = remember(typography.labelSmall, steelBlue) {
         typography.labelSmall.copy(
-            color = Color(0xFFA6B0BD),
+            color = steelBlue,
             fontWeight = FontWeight.Medium,
         )
     }
-    val footerMetaStyle = remember(typography.labelSmall) {
+    val footerMetaStyle = remember(typography.labelSmall, onSurfaceVariant) {
         typography.labelSmall.copy(
-            color = Color(0xFF8A8C92),
+            color = onSurfaceVariant,
             fontFeatureSettings = "tnum",
         )
     }
-    val nsfwStyle = remember(typography.labelSmall) {
+    val nsfwStyle = remember(typography.labelSmall, crimson) {
         typography.labelSmall.copy(
-            color = Color(0xFFC99A90),
+            color = crimson,
             fontWeight = FontWeight.Bold,
             fontFeatureSettings = "tnum",
         )
@@ -654,19 +666,19 @@ private fun BentoExtensionCard(
                 !installStep.isCompleted() -> {
                     BentoCardActionContainer(
                         onClick = { onClickItemCancel(extension) },
-                        color = Color(0x1FD2BD93),
-                        border = ExtensionUpdateBorder,
+                        color = amber.copy(alpha = 0.12f),
+                        border = updateBorder,
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
                             strokeWidth = 1.75.dp,
-                            color = Color(0xFFD2BD93),
+                            color = amber,
                         )
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
                             modifier = Modifier.size(9.dp),
-                            tint = Color(0xFFF2F1EC),
+                            tint = onSurface,
                         )
                     }
                 }
@@ -680,9 +692,9 @@ private fun BentoExtensionCard(
                                 is Extension.Installed -> onUpdateExtension(extension)
                             }
                         },
-                        tint = Color(0xFFC99A90),
-                        containerColor = Color(0x21C99A90),
-                        border = ExtensionNsfwBorder,
+                        tint = crimson,
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        border = nsfwBorder,
                     )
                 }
                 hasUpdate -> {
@@ -694,9 +706,9 @@ private fun BentoExtensionCard(
                                 onUpdateExtension(extension)
                             }
                         },
-                        tint = Color(0xFFD2BD93),
-                        containerColor = Color(0x1FD2BD93),
-                        border = ExtensionUpdateBorder,
+                        tint = amber,
+                        containerColor = amber.copy(alpha = 0.12f),
+                        border = updateBorder,
                     )
                 }
                 extension is Extension.Loaded -> {
@@ -704,9 +716,9 @@ private fun BentoExtensionCard(
                         icon = MaterialSymbols.Rounded.Check,
                         contentDescription = stringResource(MR.strings.action_settings),
                         onClick = { onOpenExtension(extension) },
-                        tint = Color(0xFFA9BFA9),
-                        containerColor = Color(0x1FA9BFA9),
-                        border = BorderStroke(1.dp, Color(0x40A9BFA9)),
+                        tint = emerald,
+                        containerColor = emerald.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, emerald.copy(alpha = 0.25f)),
                     )
                 }
                 extension is Extension.NotLoaded -> {
@@ -714,9 +726,9 @@ private fun BentoExtensionCard(
                         icon = MaterialSymbols.RoundedFilled.Warning,
                         contentDescription = stringResource(MR.strings.ext_not_loaded_details),
                         onClick = { onClickCard(extension) },
-                        tint = Color(0xFFC99A90),
-                        containerColor = Color(0x21C99A90),
-                        border = ExtensionNsfwBorder,
+                        tint = crimson,
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        border = nsfwBorder,
                     )
                 }
                 extension is Extension.Available -> {
@@ -764,7 +776,7 @@ private fun BentoExtensionCard(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFFA6B0BD)),
+                                    .background(steelBlue),
                             )
                         }
                         Spacer(modifier = Modifier.width(2.dp))
@@ -778,8 +790,8 @@ private fun BentoExtensionCard(
                 extension.contentWarning == ContentWarning.NSFW -> {
                     Box(
                         modifier = Modifier
-                            .background(Color(0x21C99A90), BentoCardDefaults.PillShape)
-                            .border(ExtensionNsfwBorder, BentoCardDefaults.PillShape)
+                            .background(crimson.copy(alpha = 0.13f), BentoCardDefaults.PillShape)
+                            .border(nsfwBorder, BentoCardDefaults.PillShape)
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     ) {
                         Text(
@@ -1032,6 +1044,18 @@ private fun ExtensionDetailsSheet(
         null
     }
 
+    val colorScheme = MaterialTheme.colorScheme
+    val onSurface = colorScheme.onSurface
+    val onSurfaceVariant = colorScheme.onSurfaceVariant
+    val surfaceInset = colorScheme.surfaceInset
+    val surfaceRaised = colorScheme.surfaceContainerHigh
+    val emerald = colorScheme.emerald
+    val amber = colorScheme.amber
+    val crimson = colorScheme.crimson
+    val steelBlue = colorScheme.steelBlue
+    val updateBorder = remember(amber) { BorderStroke(1.dp, amber.copy(alpha = 0.25f)) }
+    val crimsonBorder = remember(crimson) { BorderStroke(1.dp, crimson.copy(alpha = 0.25f)) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1059,7 +1083,7 @@ private fun ExtensionDetailsSheet(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        color = Color(0xFFF4F4F2),
+                        color = onSurface,
                         fontWeight = FontWeight.SemiBold,
                     ),
                 )
@@ -1068,7 +1092,7 @@ private fun ExtensionDetailsSheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color(0xFF8A8C92),
+                        color = onSurfaceVariant,
                         fontFamily = FontFamily.Monospace,
                     ),
                 )
@@ -1081,72 +1105,72 @@ private fun ExtensionDetailsSheet(
         ) {
             BentoSheetBadgePill(
                 text = repoProvenance,
-                containerColor = Color(0x1FA6B0BD),
-                contentColor = Color(0xFFA6B0BD),
+                containerColor = steelBlue.copy(alpha = 0.12f),
+                contentColor = steelBlue,
             )
             if (langLabel != null) {
                 BentoSheetBadgePill(
                     text = langLabel,
-                    containerColor = Color(0x0AFFFFFF),
-                    contentColor = Color(0xFF8A8C92),
+                    containerColor = surfaceInset,
+                    contentColor = onSurfaceVariant,
                     border = BentoCardDefaults.HairlineBorderColor,
                 )
             }
             if (versionTag != null) {
                 BentoSheetBadgePill(
                     text = versionTag,
-                    containerColor = Color(0x0AFFFFFF),
-                    contentColor = Color(0xFF8A8C92),
+                    containerColor = surfaceInset,
+                    contentColor = onSurfaceVariant,
                     border = BentoCardDefaults.HairlineBorderColor,
                 )
             }
             if (extension.contentWarning == ContentWarning.NSFW) {
                 BentoSheetBadgePill(
                     text = "18+",
-                    containerColor = Color(0x21C99A90),
-                    contentColor = Color(0xFFC99A90),
-                    border = Color(0x40C99A90),
+                    containerColor = crimson.copy(alpha = 0.13f),
+                    contentColor = crimson,
+                    border = crimson.copy(alpha = 0.25f),
                 )
             }
             when {
                 activeInstallStepLabel != null -> {
                     BentoSheetBadgePill(
                         text = activeInstallStepLabel,
-                        containerColor = Color(0x1FD2BD93),
-                        contentColor = Color(0xFFD2BD93),
-                        border = Color(0x40D2BD93),
+                        containerColor = amber.copy(alpha = 0.12f),
+                        contentColor = amber,
+                        border = amber.copy(alpha = 0.25f),
                     )
                 }
                 installStep == InstallStep.Error -> {
                     BentoSheetBadgePill(
                         text = stringResource(MR.strings.action_retry),
-                        containerColor = Color(0x21C99A90),
-                        contentColor = Color(0xFFC99A90),
-                        border = Color(0x40C99A90),
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        contentColor = crimson,
+                        border = crimson.copy(alpha = 0.25f),
                     )
                 }
                 hasUpdate -> {
                     BentoSheetBadgePill(
                         text = stringResource(MR.strings.ext_update),
-                        containerColor = Color(0x1FD2BD93),
-                        contentColor = Color(0xFFD2BD93),
-                        border = Color(0x40D2BD93),
+                        containerColor = amber.copy(alpha = 0.12f),
+                        contentColor = amber,
+                        border = amber.copy(alpha = 0.25f),
                     )
                 }
                 extension is Extension.Loaded -> {
                     BentoSheetBadgePill(
                         text = stringResource(MR.strings.ext_installed),
-                        containerColor = Color(0x1FA9BFA9),
-                        contentColor = Color(0xFFA9BFA9),
-                        border = Color(0x40A9BFA9),
+                        containerColor = emerald.copy(alpha = 0.12f),
+                        contentColor = emerald,
+                        border = emerald.copy(alpha = 0.25f),
                     )
                 }
                 extension is Extension.NotLoaded -> {
                     BentoSheetBadgePill(
                         text = extension.reason.shortLabel(),
-                        containerColor = Color(0x21C99A90),
-                        contentColor = Color(0xFFC99A90),
-                        border = Color(0x40C99A90),
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        contentColor = crimson,
+                        border = crimson.copy(alpha = 0.25f),
                     )
                 }
             }
@@ -1155,7 +1179,7 @@ private fun ExtensionDetailsSheet(
         if (activeInstallStepLabel != null) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0x0AFFFFFF),
+                color = surfaceInset,
                 border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
             ) {
                 Row(
@@ -1168,12 +1192,12 @@ private fun ExtensionDetailsSheet(
                     CircularProgressIndicator(
                         modifier = Modifier.size(16.dp),
                         strokeWidth = 2.dp,
-                        color = Color(0xFFD2BD93),
+                        color = amber,
                     )
                     Text(
                         text = activeInstallStepLabel,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = Color(0xFFF4F4F2),
+                            color = onSurface,
                             fontWeight = FontWeight.Medium,
                         ),
                     )
@@ -1222,7 +1246,7 @@ private fun ExtensionDetailsSheet(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f),
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                color = Color(0xFFF4F4F2),
+                                                color = onSurface,
                                                 fontWeight = FontWeight.Medium,
                                             ),
                                         )
@@ -1231,7 +1255,7 @@ private fun ExtensionDetailsSheet(
                                             Text(
                                                 text = sourceLang,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    color = Color(0xFF8A8C92),
+                                                    color = onSurfaceVariant,
                                                 ),
                                             )
                                         }
@@ -1242,7 +1266,7 @@ private fun ExtensionDetailsSheet(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color(0xFF8A8C92),
+                                                color = onSurfaceVariant,
                                                 fontFamily = FontFamily.Monospace,
                                             ),
                                         )
@@ -1274,7 +1298,7 @@ private fun ExtensionDetailsSheet(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                color = Color(0xFFF4F4F2),
+                                                color = onSurface,
                                                 fontWeight = FontWeight.Medium,
                                             ),
                                         )
@@ -1284,7 +1308,7 @@ private fun ExtensionDetailsSheet(
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    color = Color(0xFF8A8C92),
+                                                    color = onSurfaceVariant,
                                                     fontFamily = FontFamily.Monospace,
                                                 ),
                                             )
@@ -1301,7 +1325,7 @@ private fun ExtensionDetailsSheet(
                                                     onOpenWebView(extension)
                                                 }
                                             },
-                                            tint = Color(0xFFA6B0BD),
+                                            tint = steelBlue,
                                         )
                                     }
                                 }
@@ -1312,14 +1336,14 @@ private fun ExtensionDetailsSheet(
                         Text(
                             text = stringResource(MR.strings.ext_not_loaded_dialog),
                             style = MaterialTheme.typography.labelSmall.copy(
-                                color = Color(0xFFC99A90),
+                                color = crimson,
                                 fontWeight = FontWeight.SemiBold,
                             ),
                         )
                         Text(
                             text = stringResource(extension.reason.descriptionRes),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color(0xFFF4F4F2),
+                                color = onSurface,
                             ),
                         )
                         if (extension.reason is Extension.NotLoaded.Reason.Failed) {
@@ -1327,7 +1351,7 @@ private fun ExtensionDetailsSheet(
                             Text(
                                 text = failed.message,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    color = Color(0xFF8A8C92),
+                                    color = onSurfaceVariant,
                                     fontFamily = FontFamily.Monospace,
                                 ),
                             )
@@ -1340,7 +1364,7 @@ private fun ExtensionDetailsSheet(
                                         )
                                     },
                                     shape = RoundedCornerShape(10.dp),
-                                    color = Color(0x0AFFFFFF),
+                                    color = surfaceInset,
                                     border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                                 ) {
                                     Row(
@@ -1352,12 +1376,12 @@ private fun ExtensionDetailsSheet(
                                             imageVector = MaterialSymbols.Rounded.ContentCopy,
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
-                                            tint = Color(0xFFA6B0BD),
+                                            tint = steelBlue,
                                         )
                                         Text(
                                             text = stringResource(MR.strings.ext_copy_stacktrace),
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color(0xFFA6B0BD),
+                                                color = steelBlue,
                                                 fontWeight = FontWeight.Medium,
                                             ),
                                         )
@@ -1380,16 +1404,16 @@ private fun ExtensionDetailsSheet(
                     BentoSheetButton(
                         text = stringResource(MR.strings.action_cancel),
                         onClick = { onClickItemCancel(extension) },
-                        containerColor = Color(0x21C99A90),
-                        contentColor = Color(0xFFC99A90),
-                        border = BorderStroke(1.dp, Color(0x40C99A90)),
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        contentColor = crimson,
+                        border = crimsonBorder,
                         modifier = Modifier.weight(1f),
                     )
                     BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
-                        containerColor = Color(0xFF17181C),
-                        contentColor = Color(0xFFF4F4F2),
+                        containerColor = surfaceRaised,
+                        contentColor = onSurface,
                         border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                         modifier = Modifier.weight(1f),
                     )
@@ -1398,8 +1422,8 @@ private fun ExtensionDetailsSheet(
                     BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
-                        containerColor = Color(0xFF17181C),
-                        contentColor = Color(0xFFF4F4F2),
+                        containerColor = surfaceRaised,
+                        contentColor = onSurface,
                         border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                         modifier = Modifier.weight(1f),
                     )
@@ -1411,8 +1435,8 @@ private fun ExtensionDetailsSheet(
                                 is Extension.Installed -> onUpdateExtension(extension)
                             }
                         },
-                        containerColor = Color(0xFFF2F1EC),
-                        contentColor = Color(0xFF0A0A0B),
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1420,16 +1444,16 @@ private fun ExtensionDetailsSheet(
                     BentoSheetButton(
                         text = "Done",
                         onClick = onDismiss,
-                        containerColor = Color(0xFF17181C),
-                        contentColor = Color(0xFFF4F4F2),
+                        containerColor = surfaceRaised,
+                        contentColor = onSurface,
                         border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                         modifier = Modifier.weight(1f),
                     )
                     BentoSheetButton(
                         text = stringResource(MR.strings.ext_install),
                         onClick = { onInstallExtension(extension) },
-                        containerColor = Color(0xFFF2F1EC),
-                        contentColor = Color(0xFF0A0A0B),
+                        containerColor = colorScheme.primary,
+                        contentColor = colorScheme.onPrimary,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1438,8 +1462,8 @@ private fun ExtensionDetailsSheet(
                         Surface(
                             onClick = { onUninstallExtension(extension) },
                             shape = RoundedCornerShape(12.dp),
-                            color = Color(0x21C99A90),
-                            border = BorderStroke(1.dp, Color(0x40C99A90)),
+                            color = crimson.copy(alpha = 0.13f),
+                            border = crimsonBorder,
                         ) {
                             Box(
                                 modifier = Modifier.padding(11.dp),
@@ -1449,40 +1473,40 @@ private fun ExtensionDetailsSheet(
                                     imageVector = MaterialSymbols.Rounded.Delete,
                                     contentDescription = stringResource(MR.strings.ext_uninstall),
                                     modifier = Modifier.size(18.dp),
-                                    tint = Color(0xFFC99A90),
+                                    tint = crimson,
                                 )
                             }
                         }
                         BentoSheetButton(
                             text = stringResource(MR.strings.action_settings),
                             onClick = { onOpenExtension(extension) },
-                            containerColor = Color(0xFF17181C),
-                            contentColor = Color(0xFFF4F4F2),
+                            containerColor = surfaceRaised,
+                            contentColor = onSurface,
                             border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                             modifier = Modifier.weight(1f),
                         )
                         BentoSheetButton(
                             text = stringResource(MR.strings.ext_update),
                             onClick = { onUpdateExtension(extension) },
-                            containerColor = Color(0x1FD2BD93),
-                            contentColor = Color(0xFFD2BD93),
-                            border = ExtensionUpdateBorder,
+                            containerColor = amber.copy(alpha = 0.12f),
+                            contentColor = amber,
+                            border = updateBorder,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
                         BentoSheetButton(
                             text = stringResource(MR.strings.ext_uninstall),
                             onClick = { onUninstallExtension(extension) },
-                            containerColor = Color(0x21C99A90),
-                            contentColor = Color(0xFFC99A90),
-                            border = BorderStroke(1.dp, Color(0x40C99A90)),
+                            containerColor = crimson.copy(alpha = 0.13f),
+                            contentColor = crimson,
+                            border = crimsonBorder,
                             modifier = Modifier.weight(1f),
                         )
                         BentoSheetButton(
                             text = stringResource(MR.strings.action_settings),
                             onClick = { onOpenExtension(extension) },
-                            containerColor = Color(0xFFF2F1EC),
-                            contentColor = Color(0xFF0A0A0B),
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -1491,9 +1515,9 @@ private fun ExtensionDetailsSheet(
                     BentoSheetButton(
                         text = stringResource(MR.strings.ext_uninstall),
                         onClick = { onUninstallExtension(extension) },
-                        containerColor = Color(0x21C99A90),
-                        contentColor = Color(0xFFC99A90),
-                        border = BorderStroke(1.dp, Color(0x40C99A90)),
+                        containerColor = crimson.copy(alpha = 0.13f),
+                        contentColor = crimson,
+                        border = crimsonBorder,
                         modifier = Modifier.weight(1f),
                     )
                     when {
@@ -1501,8 +1525,8 @@ private fun ExtensionDetailsSheet(
                             BentoSheetButton(
                                 text = stringResource(MR.strings.ext_trust),
                                 onClick = { onTrustExtension(extension) },
-                                containerColor = Color(0xFFF2F1EC),
-                                contentColor = Color(0xFF0A0A0B),
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary,
                                 leadingIcon = MaterialSymbols.Rounded.VerifiedUser,
                                 modifier = Modifier.weight(1f),
                             )
@@ -1511,9 +1535,9 @@ private fun ExtensionDetailsSheet(
                             BentoSheetButton(
                                 text = stringResource(MR.strings.ext_update),
                                 onClick = { onUpdateExtension(extension) },
-                                containerColor = Color(0x1FD2BD93),
-                                contentColor = Color(0xFFD2BD93),
-                                border = ExtensionUpdateBorder,
+                                containerColor = amber.copy(alpha = 0.12f),
+                                contentColor = amber,
+                                border = updateBorder,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -1521,8 +1545,8 @@ private fun ExtensionDetailsSheet(
                             BentoSheetButton(
                                 text = "Done",
                                 onClick = onDismiss,
-                                containerColor = Color(0xFF17181C),
-                                contentColor = Color(0xFFF4F4F2),
+                                containerColor = surfaceRaised,
+                                contentColor = onSurface,
                                 border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                                 modifier = Modifier.weight(1f),
                             )
@@ -1542,7 +1566,7 @@ private fun BundledSourcesSection(
     Text(
         text = "Bundled sources ($count)",
         style = MaterialTheme.typography.labelSmall.copy(
-            color = Color(0xFF8A8C92),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.SemiBold,
             fontFeatureSettings = "tnum",
         ),
@@ -1550,7 +1574,7 @@ private fun BundledSourcesSection(
     if (count == 0) {
         Text(
             text = "No sources bundled",
-            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF5F6065)),
+            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.subtle),
         )
     } else {
         content()
@@ -1573,7 +1597,7 @@ private fun ExtensionHeader(
                 .padding(vertical = 8.dp)
                 .weight(1f),
             style = MaterialTheme.typography.header.copy(
-                color = Color(0xFF8A8C92),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )
         action()

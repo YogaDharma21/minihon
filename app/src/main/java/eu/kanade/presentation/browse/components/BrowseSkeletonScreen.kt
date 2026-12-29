@@ -20,27 +20,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.theme.borderHairline
 
 object BrowseSkeletonDefaults {
     val MinAlpha: Float = 0.35f
     val MaxAlpha: Float = 0.75f
     val PulseDurationMillis: Int = 900
     val PulseEasing = FastOutSlowInEasing
-    val BasePlaceholderColor = Color(0xFF22242B)
 
-    val CardSurfaceColor = Color(0xFF121316)
-    val HairlineBorderColor = Color(0x12FFFFFF)
-    val CardBorder: BorderStroke = BorderStroke(1.dp, HairlineBorderColor)
     val CardShape = RoundedCornerShape(14.dp)
     val CardPadding: Dp = 12.dp
 
@@ -76,8 +71,6 @@ object BrowseSkeletonDefaults {
     val CatalogMetadataHeight: Dp = 10.dp
     val CatalogActionWidth: Dp = 52.dp
     val CatalogActionHeight: Dp = 28.dp
-
-    fun placeholderColor(alpha: Float): Color = BasePlaceholderColor.copy(alpha = alpha)
 }
 
 @Composable
@@ -85,11 +78,10 @@ fun BrowseSkeletonScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
-    val placeholderColor = remember {
-        BrowseSkeletonDefaults.placeholderColor(
-            (BrowseSkeletonDefaults.MinAlpha + BrowseSkeletonDefaults.MaxAlpha) / 2f,
-        )
-    }
+    val placeholderAlpha = (BrowseSkeletonDefaults.MinAlpha + BrowseSkeletonDefaults.MaxAlpha) / 2f
+    val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = placeholderAlpha)
+    val cardColor = MaterialTheme.colorScheme.surfaceContainer
+    val cardBorder = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
 
     Column(
         modifier = modifier
@@ -120,8 +112,8 @@ fun BrowseSkeletonScreen(
                 Surface(
                     modifier = Modifier.weight(1f),
                     shape = BrowseSkeletonDefaults.CardShape,
-                    color = BrowseSkeletonDefaults.CardSurfaceColor,
-                    border = BrowseSkeletonDefaults.CardBorder,
+                    color = cardColor,
+                    border = cardBorder,
                 ) {
                     Column(
                         modifier = Modifier.padding(BrowseSkeletonDefaults.CardPadding),
@@ -172,8 +164,8 @@ fun BrowseSkeletonScreen(
                         height = BrowseSkeletonDefaults.FilterChipHeight,
                     ),
                     shape = BrowseSkeletonDefaults.FilterChipShape,
-                    color = BrowseSkeletonDefaults.CardSurfaceColor,
-                    border = BrowseSkeletonDefaults.CardBorder,
+                    color = cardColor,
+                    border = cardBorder,
                 ) {
                     Box(
                         modifier = Modifier.fillMaxSize(),

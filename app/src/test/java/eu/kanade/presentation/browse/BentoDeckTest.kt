@@ -1,10 +1,7 @@
 package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.BentoCardDefaults
 import io.kotest.matchers.shouldBe
@@ -49,32 +46,12 @@ class BentoDeckTest {
     }
 
     @Test
-    fun `bento deck border highlight matches amber accent on update`() {
-        val normalBorder = BentoCardDefaults.border(hasUpdate = false)
-        val updateBorder = BentoCardDefaults.border(hasUpdate = true)
-
-        (normalBorder.brush as SolidColor).value shouldBe BentoCardDefaults.HairlineBorderColor
-        (updateBorder.brush as SolidColor).value shouldBe BentoCardDefaults.UpdateAccentBorderColor
-    }
-
-    @Test
     fun `bento card C1 chrome defaults match recessed well and circular action tokens`() {
-        BentoCardDefaults.SurfaceColor shouldBe Color(0xFF121316)
-        BentoCardDefaults.HairlineBorderColor shouldBe Color(0x12FFFFFF)
-        BentoCardDefaults.UpdateAccentBorderColor shouldBe Color(0x59D2BD93)
         BentoCardDefaults.Shape shouldBe RoundedCornerShape(12.dp)
-
-        BentoCardDefaults.IconWellColor shouldBe Color(0xFF17181C)
         BentoCardDefaults.IconSize shouldBe 36.dp
         BentoCardDefaults.IconShape shouldBe RoundedCornerShape(8.dp)
-        BentoCardDefaults.IconWellBorder shouldBe BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
-
         BentoCardDefaults.ActionContainerSize shouldBe 28.dp
         BentoCardDefaults.ActionContainerShape shouldBe CircleShape
-        BentoCardDefaults.ActionContainerColor shouldBe Color(0x0AFFFFFF)
-        BentoCardDefaults.ActionContainerBorder shouldBe BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
-
-        BentoCardDefaults.FooterDividerColor shouldBe Color(0x0AFFFFFF)
         BentoCardDefaults.FooterDividerThickness shouldBe 1.dp
     }
 }

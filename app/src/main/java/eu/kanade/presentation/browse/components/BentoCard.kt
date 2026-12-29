@@ -40,27 +40,39 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.surfaceInset
 
 object BentoCardDefaults {
-    val SurfaceColor = Color(0xFF121316)
-    val HairlineBorderColor = Color(0x12FFFFFF)
-    val UpdateAccentBorderColor = Color(0x59D2BD93)
+    val SurfaceColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+    val HairlineBorderColor: Color
+        @Composable get() = MaterialTheme.colorScheme.borderHairline
+    val UpdateAccentBorderColor: Color
+        @Composable get() = MaterialTheme.colorScheme.amber.copy(alpha = 0.35f)
     val Shape = RoundedCornerShape(12.dp)
 
-    val IconWellColor = Color(0xFF17181C)
+    val IconWellColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
     val IconSize = 36.dp
     val IconShape = RoundedCornerShape(8.dp)
-    val IconWellBorder = BorderStroke(1.dp, HairlineBorderColor)
+    val IconWellBorder: BorderStroke
+        @Composable get() = BorderStroke(1.dp, HairlineBorderColor)
 
     val ActionContainerSize = 28.dp
     val ActionContainerShape = CircleShape
-    val ActionContainerColor = Color(0x0AFFFFFF)
-    val ActionContainerBorder = BorderStroke(1.dp, HairlineBorderColor)
+    val ActionContainerColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceInset
+    val ActionContainerBorder: BorderStroke
+        @Composable get() = BorderStroke(1.dp, HairlineBorderColor)
 
-    val FooterDividerColor = Color(0x0AFFFFFF)
+    val FooterDividerColor: Color
+        @Composable get() = MaterialTheme.colorScheme.borderHairline
     val FooterDividerThickness = 1.dp
     val PillShape = RoundedCornerShape(9999.dp)
 
+    @Composable
     fun border(hasUpdate: Boolean): BorderStroke = BorderStroke(
         width = 1.dp,
         color = if (hasUpdate) UpdateAccentBorderColor else HairlineBorderColor,
@@ -191,7 +203,7 @@ fun BentoCircularActionButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tint: Color = Color(0xFFF2F1EC),
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     containerColor: Color = BentoCardDefaults.ActionContainerColor,
     border: BorderStroke? = BentoCardDefaults.ActionContainerBorder,
 ) {

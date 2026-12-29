@@ -78,10 +78,12 @@ import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.rememberStatusLineColors
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
-
-internal val UpdatesTrayContainerColor = Color(0xFF0D0E11)
 
 internal fun LazyListScope.updatesLastUpdatedItem(
     lastUpdated: Long,
@@ -171,7 +173,7 @@ internal fun LazyListScope.updatesUiItems(
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 4.dp)
                         .cascadeItemMotion(index = cardIndex)
@@ -288,7 +290,7 @@ private fun UpdatesCardHeaderRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall.copy(
-                color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
                 fontWeight = FontWeight.Medium,
                 lineHeight = 18.sp,
             ),
@@ -301,7 +303,7 @@ private fun UpdatesCardHeaderRow(
             style = MaterialTheme.typography.bodySmall.copy(
                 fontFeatureSettings = "tnum",
             ),
-            color = Color(0xFF8A8C92),
+            color = MaterialTheme.colorScheme.subtle,
         )
     }
 }
@@ -314,7 +316,7 @@ private fun UpdatesInsetContextDeck(
     Surface(
         color = MaterialTheme.colorScheme.surfaceInset,
         shape = RoundedCornerShape(11.dp),
-        border = BorderStroke(1.dp, Color(0x0BFFFFFF)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
@@ -389,7 +391,7 @@ private fun UpdatesMangaGroupCard(
                         )
                         if (index < previewChapters.lastIndex) {
                             HorizontalDivider(
-                                color = Color(0x0AFFFFFF),
+                                color = MaterialTheme.colorScheme.borderHairline,
                                 thickness = 0.5.dp,
                             )
                         }
@@ -397,7 +399,7 @@ private fun UpdatesMangaGroupCard(
 
                     if (overflowChapters.isNotEmpty()) {
                         HorizontalDivider(
-                            color = Color(0x0AFFFFFF),
+                            color = MaterialTheme.colorScheme.borderHairline,
                             thickness = 0.5.dp,
                         )
                         Row(
@@ -423,12 +425,16 @@ private fun UpdatesMangaGroupCard(
                                     fontFeatureSettings = "tnum",
                                     fontWeight = FontWeight.Medium,
                                 ),
-                                color = if (hasUnread) Color(0xFFA9BFA9) else Color(0xFF8A8C92),
+                                color = if (hasUnread) {
+                                    MaterialTheme.colorScheme.emerald
+                                } else {
+                                    MaterialTheme.colorScheme.subtle
+                                },
                             )
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
                                 contentDescription = null,
-                                tint = Color(0xFF8A8C92),
+                                tint = MaterialTheme.colorScheme.subtle,
                                 modifier = Modifier
                                     .size(16.dp)
                                     .rotate(rotation),
@@ -441,13 +447,13 @@ private fun UpdatesMangaGroupCard(
 
         if (!isCollapsed && overflowChapters.isNotEmpty()) {
             HorizontalDivider(
-                color = Color(0x12FFFFFF),
+                color = MaterialTheme.colorScheme.borderHairline,
                 thickness = 1.dp,
             )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(UpdatesTrayContainerColor),
+                    .background(MaterialTheme.colorScheme.surfaceInset),
             ) {
                 overflowChapters.forEachIndexed { index, updatesItem ->
                     UpdatesChapterUiItem(
@@ -464,7 +470,7 @@ private fun UpdatesMangaGroupCard(
                     )
                     if (index < overflowChapters.lastIndex) {
                         HorizontalDivider(
-                            color = Color(0x0AFFFFFF),
+                            color = MaterialTheme.colorScheme.borderHairline,
                             thickness = 0.5.dp,
                         )
                     }
@@ -529,7 +535,7 @@ private fun UpdatesChapterUiItem(
                     imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                     contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                     modifier = Modifier.size(13.dp),
-                    tint = Color(0xFFD2BD93),
+                    tint = MaterialTheme.colorScheme.amber,
                 )
                 Spacer(modifier = Modifier.width(4.dp))
             }
@@ -561,7 +567,7 @@ private fun UpdatesChapterUiItem(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .size(13.dp),
-                tint = Color(0xFFA9BFA9),
+                tint = MaterialTheme.colorScheme.emerald,
             )
         }
     }
@@ -650,7 +656,7 @@ private fun UpdatesUiItem(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                             modifier = Modifier.size(13.dp),
-                            tint = Color(0xFFD2BD93),
+                            tint = MaterialTheme.colorScheme.amber,
                         )
                     }
                     Text(
@@ -661,7 +667,7 @@ private fun UpdatesUiItem(
                             fontFeatureSettings = "tnum",
                             fontWeight = FontWeight.Medium,
                         ),
-                        color = Color(0xFFF4F4F2).copy(alpha = textAlpha),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
                         modifier = Modifier.weight(1f),
                     )
                     if (isDownloaded) {
@@ -669,13 +675,13 @@ private fun UpdatesUiItem(
                             imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
                             contentDescription = stringResource(MR.strings.label_downloaded),
                             modifier = Modifier.size(13.dp),
-                            tint = Color(0xFFA9BFA9),
+                            tint = MaterialTheme.colorScheme.emerald,
                         )
                     }
                 }
 
                 HorizontalDivider(
-                    color = Color(0x0AFFFFFF),
+                    color = MaterialTheme.colorScheme.borderHairline,
                     thickness = 0.5.dp,
                 )
 
@@ -686,7 +692,7 @@ private fun UpdatesUiItem(
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontFeatureSettings = "tnum",
                     ),
-                    color = Color(0xFF8A8C92),
+                    color = MaterialTheme.colorScheme.subtle,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }

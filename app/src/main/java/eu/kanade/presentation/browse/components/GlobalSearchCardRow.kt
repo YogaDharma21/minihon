@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontFamily
@@ -53,7 +52,6 @@ private val CarouselCardHeight = 252.dp
 private val ViewAllCardWidth = 124.dp
 private val CarouselCardShape = RoundedCornerShape(14.dp)
 private val CarouselCoverShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-private val InLibraryPillBackdrop = Color(0xE60A0A0B)
 
 data class SearchCarouselPreview(
     val visibleItems: List<Manga>,
@@ -170,7 +168,7 @@ internal fun BentoSearchMangaCard(
                             .align(Alignment.TopEnd)
                             .padding(6.dp),
                         shape = BentoCardDefaults.PillShape,
-                        color = InLibraryPillBackdrop,
+                        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.92f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.emerald),
                     ) {
                         Text(

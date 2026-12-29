@@ -29,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +67,12 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
 import tachiyomi.presentation.core.theme.header
+import tachiyomi.presentation.core.theme.steelBlue
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.isLocal
 import java.util.Locale
@@ -215,9 +219,6 @@ fun filterSources(
         else -> emptyList()
     }
 }
-
-private val SourcePinnedBorder = BorderStroke(1.dp, Color(0x40D2BD93))
-private val SourceDisableBorder = BorderStroke(1.dp, Color(0x40C99A90))
 
 enum class SourceStatusTone {
     Pinned,
@@ -484,7 +485,7 @@ private fun SourceHeader(
         modifier = modifier
             .padding(horizontal = 24.dp, vertical = MaterialTheme.padding.small),
         style = MaterialTheme.typography.header.copy(
-            color = Color(0xFF8A8C92),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     )
 }
@@ -524,28 +525,36 @@ private fun BentoSourceCard(
         isLastUsedSection = isLastUsedSection,
     )
 
+    val colorScheme = MaterialTheme.colorScheme
+    val onSurface = colorScheme.onSurface
+    val onSurfaceVariant = colorScheme.onSurfaceVariant
+    val amber = colorScheme.amber
+    val emerald = colorScheme.emerald
+    val steelBlue = colorScheme.steelBlue
+    val pinnedBorder = remember(amber) { BorderStroke(1.dp, amber.copy(alpha = 0.25f)) }
+
     val typography = MaterialTheme.typography
-    val titleStyle = remember(typography.bodyMedium) {
+    val titleStyle = remember(typography.bodyMedium, onSurface) {
         typography.bodyMedium.copy(
-            color = Color(0xFFF4F4F2),
+            color = onSurface,
             fontWeight = FontWeight.Bold,
         )
     }
-    val sublabelStyle = remember(typography.bodySmall) {
+    val sublabelStyle = remember(typography.bodySmall, onSurfaceVariant) {
         typography.bodySmall.copy(
-            color = Color(0xFF8A8C92),
+            color = onSurfaceVariant,
             fontFeatureSettings = "tnum",
         )
     }
-    val footerLangStyle = remember(typography.labelSmall) {
+    val footerLangStyle = remember(typography.labelSmall, steelBlue) {
         typography.labelSmall.copy(
-            color = Color(0xFFA6B0BD),
+            color = steelBlue,
             fontWeight = FontWeight.Medium,
         )
     }
-    val footerMetaStyle = remember(typography.labelSmall) {
+    val footerMetaStyle = remember(typography.labelSmall, onSurfaceVariant) {
         typography.labelSmall.copy(
-            color = Color(0xFF8A8C92),
+            color = onSurfaceVariant,
             fontFeatureSettings = "tnum",
         )
     }
@@ -583,9 +592,15 @@ private fun BentoSourceCard(
                         if (isPinned) MR.strings.action_unpin else MR.strings.action_pin,
                     ),
                     onClick = { onClickPin(source) },
-                    tint = if (isPinned) Color(0xFFD2BD93) else Color(0xFF8A8C92),
-                    containerColor = if (isPinned) Color(0x1FD2BD93) else BentoCardDefaults.ActionContainerColor,
-                    border = if (isPinned) SourcePinnedBorder else BentoCardDefaults.ActionContainerBorder,
+                    tint = if (isPinned) amber else onSurfaceVariant,
+                    containerColor = if (isPinned) {
+                        amber.copy(
+                            alpha = 0.12f,
+                        )
+                    } else {
+                        BentoCardDefaults.ActionContainerColor
+                    },
+                    border = if (isPinned) pinnedBorder else BentoCardDefaults.ActionContainerBorder,
                 )
             }
         },
@@ -634,8 +649,8 @@ private fun BentoSourceCard(
                     }
                     if (statusDotTone != null) {
                         val dotColor = when (statusDotTone) {
-                            SourceStatusTone.Pinned -> Color(0xFFD2BD93)
-                            SourceStatusTone.LastUsed -> Color(0xFFA9BFA9)
+                            SourceStatusTone.Pinned -> amber
+                            SourceStatusTone.LastUsed -> emerald
                         }
                         Box(
                             modifier = Modifier
@@ -686,6 +701,15 @@ fun SourceOptionsDialog(
     val versionTag = formatSourceVersion(resolvedVersion)
 
     AdaptiveSheet(onDismissRequest = onDismiss) {
+        val colorScheme = MaterialTheme.colorScheme
+        val onSurface = colorScheme.onSurface
+        val onSurfaceVariant = colorScheme.onSurfaceVariant
+        val surfaceRaised = colorScheme.surfaceContainerHigh
+        val amber = colorScheme.amber
+        val emerald = colorScheme.emerald
+        val crimson = colorScheme.crimson
+        val pinnedBorder = remember(amber) { BorderStroke(1.dp, amber.copy(alpha = 0.25f)) }
+        val disableBorder = remember(crimson) { BorderStroke(1.dp, crimson.copy(alpha = 0.25f)) }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -713,7 +737,7 @@ fun SourceOptionsDialog(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            color = Color(0xFFF4F4F2),
+                            color = onSurface,
                             fontWeight = FontWeight.SemiBold,
                         ),
                     )
@@ -728,7 +752,7 @@ fun SourceOptionsDialog(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = Color(0xFF8A8C92),
+                                color = onSurfaceVariant,
                             ),
                         )
                     }
@@ -743,33 +767,33 @@ fun SourceOptionsDialog(
                     if (langCode != null) {
                         BentoSheetBadgePill(
                             text = langCode,
-                            containerColor = Color(0x0AFFFFFF),
-                            contentColor = Color(0xFF8A8C92),
+                            containerColor = colorScheme.surfaceInset,
+                            contentColor = onSurfaceVariant,
                             border = BentoCardDefaults.HairlineBorderColor,
                         )
                     }
                     if (versionTag != null) {
                         BentoSheetBadgePill(
                             text = versionTag,
-                            containerColor = Color(0x0AFFFFFF),
-                            contentColor = Color(0xFF8A8C92),
+                            containerColor = colorScheme.surfaceInset,
+                            contentColor = onSurfaceVariant,
                             border = BentoCardDefaults.HairlineBorderColor,
                         )
                     }
                     if (isPinned) {
                         BentoSheetBadgePill(
                             text = stringResource(MR.strings.pinned_sources),
-                            containerColor = Color(0x1FD2BD93),
-                            contentColor = Color(0xFFD2BD93),
-                            border = Color(0x40D2BD93),
+                            containerColor = amber.copy(alpha = 0.12f),
+                            contentColor = amber,
+                            border = amber.copy(alpha = 0.25f),
                         )
                     }
                     if (source.isUsedLast) {
                         BentoSheetBadgePill(
                             text = stringResource(MR.strings.last_used_source),
-                            containerColor = Color(0x1FA9BFA9),
-                            contentColor = Color(0xFFA9BFA9),
-                            border = Color(0x40A9BFA9),
+                            containerColor = emerald.copy(alpha = 0.12f),
+                            contentColor = emerald,
+                            border = emerald.copy(alpha = 0.25f),
                         )
                     }
                 }
@@ -787,8 +811,8 @@ fun SourceOptionsDialog(
                             BentoSheetButton(
                                 text = "Browse Popular",
                                 onClick = onClickPopular,
-                                containerColor = Color(0xFFF2F1EC),
-                                contentColor = Color(0xFF0A0A0B),
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary,
                                 leadingIcon = MaterialSymbols.RoundedFilled.Favorite,
                                 modifier = Modifier.weight(1f),
                             )
@@ -797,8 +821,8 @@ fun SourceOptionsDialog(
                             BentoSheetButton(
                                 text = "Browse Latest",
                                 onClick = onClickLatest,
-                                containerColor = Color(0xFF17181C),
-                                contentColor = Color(0xFFF4F4F2),
+                                containerColor = surfaceRaised,
+                                contentColor = onSurface,
                                 border = BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor),
                                 leadingIcon = MaterialSymbols.Rounded.Verified,
                                 modifier = Modifier.weight(1f),
@@ -820,10 +844,10 @@ fun SourceOptionsDialog(
                     BentoSheetButton(
                         text = stringResource(if (isPinned) MR.strings.action_unpin else MR.strings.action_pin),
                         onClick = onClickPin,
-                        containerColor = if (isPinned) Color(0x1FD2BD93) else Color(0xFF17181C),
-                        contentColor = if (isPinned) Color(0xFFD2BD93) else Color(0xFFF4F4F2),
+                        containerColor = if (isPinned) amber.copy(alpha = 0.12f) else surfaceRaised,
+                        contentColor = if (isPinned) amber else onSurface,
                         border = if (isPinned) {
-                            SourcePinnedBorder
+                            pinnedBorder
                         } else {
                             BorderStroke(1.dp, BentoCardDefaults.HairlineBorderColor)
                         },
@@ -834,9 +858,9 @@ fun SourceOptionsDialog(
                         BentoSheetButton(
                             text = stringResource(MR.strings.action_disable),
                             onClick = onClickDisable,
-                            containerColor = Color(0x21C99A90),
-                            contentColor = Color(0xFFC99A90),
-                            border = SourceDisableBorder,
+                            containerColor = crimson.copy(alpha = 0.13f),
+                            contentColor = crimson,
+                            border = disableBorder,
                             leadingIcon = MaterialSymbols.RoundedFilled.VisibilityOff,
                             modifier = Modifier.weight(1f),
                         )

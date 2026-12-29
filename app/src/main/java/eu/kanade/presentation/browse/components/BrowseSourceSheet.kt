@@ -73,9 +73,6 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.source.local.LocalSource
 
-private val ActiveSegmentFillColor = Color(0xFFF2F1EC)
-private val ActiveSegmentContentColor = Color(0xFF0A0A0B)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowseSourceSheet(
@@ -447,12 +444,16 @@ private fun SegmentedListingButton(
     modifier: Modifier = Modifier,
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) ActiveSegmentFillColor else Color.Transparent,
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "listingBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) ActiveSegmentContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "listingContent",
     )
@@ -519,12 +520,12 @@ private fun BrowseSourceEmptyState(
             ) {
                 actions.forEach { action ->
                     val containerColor = if (action.isPrimary) {
-                        ActiveSegmentFillColor
+                        MaterialTheme.colorScheme.primary
                     } else {
                         BentoCardDefaults.IconWellColor
                     }
                     val contentColor = if (action.isPrimary) {
-                        ActiveSegmentContentColor
+                        MaterialTheme.colorScheme.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     }

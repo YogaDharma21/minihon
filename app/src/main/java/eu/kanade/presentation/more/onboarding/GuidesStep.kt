@@ -70,19 +70,10 @@ import mihon.icons.materialsymbols.rounded.RocketLaunch
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-
-private val CardSurfaceColor = Color(0xFF121316)
-private val SurfaceRaisedColor = Color(0xFF17181C)
-private val SurfaceInsetColor = Color(0x09FFFFFF)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val TextSubtleColor = Color(0xFF5F6065)
-private val PrimaryCtaColor = Color(0xFFF2F1EC)
-private val PrimaryCtaTextColor = Color(0xFF0A0A0B)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val EmeraldBgColor = Color(0x1FA9BFA9)
-private val EmeraldBorderColor = Color(0x59A9BFA9)
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 
 internal class GuidesStep(
     private val onRestoreBackup: (Uri) -> Unit,
@@ -92,6 +83,7 @@ internal class GuidesStep(
 
     @Composable
     override fun Content() {
+        val colorScheme = MaterialTheme.colorScheme
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val handler = LocalUriHandler.current
@@ -147,14 +139,14 @@ internal class GuidesStep(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceInsetColor)
-                        .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(14.dp)),
+                        .background(colorScheme.surfaceInset)
+                        .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.RocketLaunch,
                         contentDescription = null,
-                        tint = EmeraldAccentColor,
+                        tint = colorScheme.emerald,
                         modifier = Modifier.size(24.dp),
                     )
                 }
@@ -168,7 +160,7 @@ internal class GuidesStep(
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextForegroundColor,
+                            color = colorScheme.onSurface,
                             letterSpacing = (-0.02).sp,
                         ),
                     )
@@ -177,7 +169,7 @@ internal class GuidesStep(
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
-                            color = TextMutedColor,
+                            color = colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -216,8 +208,8 @@ internal class GuidesStep(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(SurfaceInsetColor)
-                    .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(14.dp))
+                    .background(colorScheme.surfaceInset)
+                    .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(14.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 Text(
@@ -225,7 +217,7 @@ internal class GuidesStep(
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
-                        color = TextSubtleColor,
+                        color = colorScheme.subtle,
                     ),
                 )
             }
@@ -251,6 +243,11 @@ private fun GuideChoiceCard(
     onCtaClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val emerald = colorScheme.emerald
+    val emeraldBg = emerald.copy(alpha = 0.12f)
+    val emeraldBorder = emerald.copy(alpha = 0.35f)
+    val cardBorder = colorScheme.borderHairline
     val scale by animateFloatAsState(
         targetValue = if (isSelected) 1.01f else 1f,
         animationSpec = spring(
@@ -260,22 +257,22 @@ private fun GuideChoiceCard(
         label = "choice_scale",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (isSelected) EmeraldAccentColor else CardBorderColor,
+        targetValue = if (isSelected) emerald else cardBorder,
         animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "choice_border",
     )
     val containerColor by animateColorAsState(
-        targetValue = if (isSelected) SurfaceRaisedColor else CardSurfaceColor,
+        targetValue = if (isSelected) colorScheme.surfaceContainerHigh else colorScheme.surfaceContainer,
         animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "choice_bg",
     )
     val iconBg by animateColorAsState(
-        targetValue = if (isSelected) EmeraldBgColor else Color(0x0AFFFFFF),
+        targetValue = if (isSelected) emeraldBg else colorScheme.surfaceInset,
         animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "choice_icon_bg",
     )
     val iconTint by animateColorAsState(
-        targetValue = if (isSelected) EmeraldAccentColor else TextMutedColor,
+        targetValue = if (isSelected) emerald else colorScheme.onSurfaceVariant,
         animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
         label = "choice_icon_tint",
     )
@@ -312,7 +309,7 @@ private fun GuideChoiceCard(
                         .clip(RoundedCornerShape(12.dp))
                         .background(iconBg)
                         .border(
-                            BorderStroke(1.dp, if (isSelected) EmeraldBorderColor else CardBorderColor),
+                            BorderStroke(1.dp, if (isSelected) emeraldBorder else cardBorder),
                             RoundedCornerShape(12.dp),
                         ),
                     contentAlignment = Alignment.Center,
@@ -336,7 +333,7 @@ private fun GuideChoiceCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
                             letterSpacing = 1.6.sp,
-                            color = if (isSelected) EmeraldAccentColor else TextSubtleColor,
+                            color = if (isSelected) emerald else colorScheme.subtle,
                         ),
                     )
                     Text(
@@ -345,7 +342,7 @@ private fun GuideChoiceCard(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp,
                             letterSpacing = (-0.015).sp,
-                            color = TextForegroundColor,
+                            color = colorScheme.onSurface,
                         ),
                     )
                 }
@@ -354,9 +351,12 @@ private fun GuideChoiceCard(
                     modifier = Modifier
                         .size(20.dp)
                         .clip(CircleShape)
-                        .background(if (isSelected) EmeraldBgColor else Color.Transparent)
+                        .background(if (isSelected) emeraldBg else Color.Transparent)
                         .border(
-                            BorderStroke(1.dp, if (isSelected) EmeraldAccentColor else Color(0x22FFFFFF)),
+                            BorderStroke(
+                                1.dp,
+                                if (isSelected) emerald else colorScheme.onSurface.copy(alpha = 0.16f),
+                            ),
                             CircleShape,
                         ),
                     contentAlignment = Alignment.Center,
@@ -365,7 +365,7 @@ private fun GuideChoiceCard(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Check,
                             contentDescription = null,
-                            tint = EmeraldAccentColor,
+                            tint = emerald,
                             modifier = Modifier.size(12.dp),
                         )
                     }
@@ -377,7 +377,7 @@ private fun GuideChoiceCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    color = TextMutedColor,
+                    color = colorScheme.onSurfaceVariant,
                 ),
             )
 
@@ -388,10 +388,10 @@ private fun GuideChoiceCard(
                 onClick = onCtaClick,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isSelected) PrimaryCtaColor else Color(0x14FFFFFF),
-                    contentColor = if (isSelected) PrimaryCtaTextColor else TextForegroundColor,
+                    containerColor = if (isSelected) colorScheme.primary else colorScheme.surfaceContainerHigh,
+                    contentColor = if (isSelected) colorScheme.onPrimary else colorScheme.onSurface,
                 ),
-                border = if (isSelected) null else BorderStroke(1.dp, CardBorderColor),
+                border = if (isSelected) null else BorderStroke(1.dp, cardBorder),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

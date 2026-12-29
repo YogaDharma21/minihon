@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -41,12 +41,7 @@ import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.Button
 import tachiyomi.presentation.core.components.material.ButtonDefaults
 import tachiyomi.presentation.core.i18n.stringResource
-
-private val FilterSurfaceColor = Color(0xFF121316)
-private val FilterMutedTextColor = Color(0xFF8A8C92)
-private val FilterPrimaryFillColor = Color(0xFFF2F1EC)
-private val FilterPrimaryTextColor = Color(0xFF0A0A0B)
-internal val FilterHairlineColor = Color(0x12FFFFFF)
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun SourceFilterActionRow(
@@ -58,7 +53,7 @@ fun SourceFilterActionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(FilterSurfaceColor)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -66,7 +61,7 @@ fun SourceFilterActionRow(
             Text(
                 text = stringResource(MR.strings.action_reset),
                 style = LocalTextStyle.current.copy(
-                    color = FilterMutedTextColor,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             )
         }
@@ -78,7 +73,7 @@ fun SourceFilterActionRow(
                 Text(
                     text = stringResource(MR.strings.action_cancel),
                     style = LocalTextStyle.current.copy(
-                        color = FilterMutedTextColor,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     ),
                 )
             }
@@ -88,8 +83,8 @@ fun SourceFilterActionRow(
         Button(
             onClick = onFilter,
             colors = ButtonDefaults.buttonColors(
-                containerColor = FilterPrimaryFillColor,
-                contentColor = FilterPrimaryTextColor,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
             Text(stringResource(MR.strings.action_filter))
@@ -123,7 +118,7 @@ fun SourceFilterListContent(
                 onFilter = onFilter,
                 onCancel = onCancel,
             )
-            HorizontalDivider(color = FilterHairlineColor)
+            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
         }
 
         items(filters) { filter ->
@@ -147,7 +142,7 @@ fun SourceFilterItem(
             HeadingItem(filter.name)
         }
         is Filter.Separator -> {
-            HorizontalDivider(color = FilterHairlineColor)
+            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
         }
         is Filter.CheckBox -> {
             CheckboxItem(

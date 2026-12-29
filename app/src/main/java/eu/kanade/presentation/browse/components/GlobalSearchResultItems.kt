@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,9 +51,6 @@ private val BentoSectionShape = RoundedCornerShape(18.dp)
 private val MonogramTileSize = 30.dp
 private val MonogramTileShape = RoundedCornerShape(9.dp)
 private val LangBadgeShape = RoundedCornerShape(4.dp)
-private val ErrorCardFillColor = Color(0x24C99A90)
-private val ErrorCardBorderColor = Color(0x52C99A90)
-private val ErrorRetryPillFillColor = Color(0x33C99A90)
 
 data class EmptySourcesSummary(
     val sources: List<Source>,
@@ -353,13 +349,14 @@ fun GlobalSearchErrorCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val crimson = MaterialTheme.colorScheme.crimson
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = BentoSectionShape,
-        color = ErrorCardFillColor,
-        border = BorderStroke(1.dp, ErrorCardBorderColor),
+        color = crimson.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, crimson.copy(alpha = 0.32f)),
     ) {
         Row(
             modifier = Modifier
@@ -401,8 +398,8 @@ fun GlobalSearchErrorCard(
             Surface(
                 onClick = onRetry,
                 shape = BentoCardDefaults.PillShape,
-                color = ErrorRetryPillFillColor,
-                border = BorderStroke(1.dp, ErrorCardBorderColor),
+                color = crimson.copy(alpha = 0.20f),
+                border = BorderStroke(1.dp, crimson.copy(alpha = 0.32f)),
             ) {
                 Text(
                     text = stringResource(MR.strings.action_retry),

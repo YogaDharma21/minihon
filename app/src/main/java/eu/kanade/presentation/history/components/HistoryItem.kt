@@ -54,6 +54,9 @@ import mihon.icons.materialsymbols.rounded.Favorite
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
 import java.time.format.DateTimeFormatter
@@ -168,7 +171,7 @@ fun HistoryItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        color = Color(0xFFF4F4F2),
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Medium,
                         lineHeight = 18.sp,
                     ),
@@ -182,7 +185,7 @@ fun HistoryItem(
                         Text(
                             text = readAt,
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = Color(0xFF8A8C92),
+                            color = MaterialTheme.colorScheme.subtle,
                             maxLines = 1,
                             modifier = Modifier.padding(end = 2.dp),
                         )
@@ -196,7 +199,7 @@ fun HistoryItem(
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Favorite,
                                 contentDescription = stringResource(MR.strings.add_to_library),
-                                tint = Color(0xFF8A8C92),
+                                tint = MaterialTheme.colorScheme.subtle,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -209,7 +212,7 @@ fun HistoryItem(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Delete,
                             contentDescription = stringResource(MR.strings.action_delete),
-                            tint = Color(0xFF8A8C92),
+                            tint = MaterialTheme.colorScheme.subtle,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -220,7 +223,7 @@ fun HistoryItem(
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceInset,
                     shape = RoundedCornerShape(11.dp),
-                    border = BorderStroke(1.dp, Color(0x0BFFFFFF)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(
@@ -249,7 +252,7 @@ fun HistoryItem(
                                                 fontFeatureSettings = "tnum",
                                                 fontWeight = FontWeight.Medium,
                                             ),
-                                            color = Color(0xFFF4F4F2),
+                                            color = MaterialTheme.colorScheme.onSurface,
                                         )
                                     } else {
                                         Spacer(modifier = Modifier.weight(1f))
@@ -261,7 +264,7 @@ fun HistoryItem(
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontFeatureSettings = "tnum",
                                             ),
-                                            color = Color(0xFFA9BFA9),
+                                            color = MaterialTheme.colorScheme.emerald,
                                         )
                                     }
                                 }
@@ -273,14 +276,14 @@ fun HistoryItem(
                                             .fillMaxWidth()
                                             .height(3.dp)
                                             .clip(RoundedCornerShape(9999.dp))
-                                            .background(Color(0x14FFFFFF)),
+                                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxHeight()
                                                 .fillMaxWidth(clampedProgress)
                                                 .clip(RoundedCornerShape(9999.dp))
-                                                .background(Color(0xFFA9BFA9)),
+                                                .background(MaterialTheme.colorScheme.emerald),
                                         )
                                     }
                                 }
@@ -290,7 +293,7 @@ fun HistoryItem(
                         if (contextText.isNotBlank()) {
                             if (hasPrimaryRow) {
                                 HorizontalDivider(
-                                    color = Color(0x0AFFFFFF),
+                                    color = MaterialTheme.colorScheme.borderHairline,
                                     thickness = 0.5.dp,
                                 )
                             }
@@ -301,7 +304,7 @@ fun HistoryItem(
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontFeatureSettings = "tnum",
                                 ),
-                                color = Color(0xFF8A8C92),
+                                color = MaterialTheme.colorScheme.subtle,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }

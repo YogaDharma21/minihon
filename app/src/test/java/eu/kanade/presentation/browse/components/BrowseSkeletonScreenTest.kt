@@ -2,8 +2,6 @@ package eu.kanade.presentation.browse.components
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
@@ -17,19 +15,10 @@ class BrowseSkeletonScreenTest {
         BrowseSkeletonDefaults.MaxAlpha shouldBe 0.75f
         BrowseSkeletonDefaults.PulseDurationMillis shouldBe 900
         BrowseSkeletonDefaults.PulseEasing shouldBe FastOutSlowInEasing
-        BrowseSkeletonDefaults.BasePlaceholderColor shouldBe Color(0xFF22242B)
-
-        val computed = BrowseSkeletonDefaults.placeholderColor(0.5f)
-        computed shouldBe Color(0xFF22242B).copy(alpha = 0.5f)
     }
 
     @Test
     fun `bento deck skeleton defaults match design specification`() {
-        BrowseSkeletonDefaults.CardSurfaceColor shouldBe Color(0xFF121316)
-        BrowseSkeletonDefaults.HairlineBorderColor shouldBe Color(0x12FFFFFF)
-        BrowseSkeletonDefaults.CardBorder.width shouldBe 1.dp
-        (BrowseSkeletonDefaults.CardBorder.brush as SolidColor).value shouldBe
-            BrowseSkeletonDefaults.HairlineBorderColor
         BrowseSkeletonDefaults.CardShape shouldBe RoundedCornerShape(14.dp)
         BrowseSkeletonDefaults.CardPadding shouldBe 12.dp
 

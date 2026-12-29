@@ -95,27 +95,12 @@ import mihon.icons.materialsymbols.roundedfilled.Warning
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
 import tachiyomi.presentation.core.i18n.stringResource
-
-private val CanvasColor = Color(0xFF08090B)
-private val CardSurfaceColor = Color(0xFF121316)
-private val SurfaceRaisedColor = Color(0xFF17181C)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val BorderSubtleColor = Color(0x0AFFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val TextSubtleColor = Color(0xFF5F6065)
-private val PrimaryCtaColor = Color(0xFFF2F1EC)
-private val PrimaryCtaTextColor = Color(0xFF0A0A0B)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val EmeraldBgColor = Color(0x1FA9BFA9)
-private val AmberAccentColor = Color(0xFFD2BD93)
-private val AmberBgColor = Color(0x1AD2BD93)
-private val AmberBorderColor = Color(0x40D2BD93)
-private val CrimsonAccentColor = Color(0xFFC99A90)
-private val CrimsonBgColor = Color(0x21C99A90)
-private val CrimsonBorderColor = Color(0x59C99A90)
-private val SteelBlueAccentColor = Color(0xFFA6B0BD)
-private val SteelBlueBgColor = Color(0x1FA6B0BD)
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.steelBlue
+import tachiyomi.presentation.core.theme.subtle
 
 class RestoreBackupScreen(
     private val uri: String,
@@ -123,6 +108,8 @@ class RestoreBackupScreen(
 
     @Composable
     override fun Content() {
+        val colorScheme = MaterialTheme.colorScheme
+        val canvasColor = colorScheme.background
         val navigator = LocalNavigator.currentOrThrow
         val viewModel =
             assistedMetroViewModel<RestoreBackupViewModel, RestoreBackupViewModel.Factory> { create(uri = uri) }
@@ -133,21 +120,21 @@ class RestoreBackupScreen(
                 AppBar(
                     title = stringResource(MR.strings.pref_restore_backup),
                     navigateUp = navigator::pop,
-                    backgroundColor = CanvasColor,
+                    backgroundColor = canvasColor,
                 )
             },
             bottomBar = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(CanvasColor)
+                        .background(canvasColor)
                         .windowInsetsPadding(WindowInsets.navigationBars),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(CardBorderColor),
+                            .background(colorScheme.borderHairline),
                     )
                     Box(
                         modifier = Modifier
@@ -165,10 +152,10 @@ class RestoreBackupScreen(
                             enabled = state.canRestore && state.options.canRestore(),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryCtaColor,
-                                contentColor = PrimaryCtaTextColor,
-                                disabledContainerColor = SurfaceRaisedColor,
-                                disabledContentColor = TextSubtleColor,
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary,
+                                disabledContainerColor = colorScheme.surfaceContainerHigh,
+                                disabledContentColor = colorScheme.subtle,
                             ),
                         ) {
                             Text(
@@ -180,7 +167,7 @@ class RestoreBackupScreen(
                     }
                 }
             },
-            containerColor = CanvasColor,
+            containerColor = canvasColor,
         ) { contentPadding ->
             val listState = rememberLazyListState()
             ObserveScrollChromeBoundary(state = listState)
@@ -211,7 +198,7 @@ class RestoreBackupScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
-                                color = EmeraldAccentColor,
+                                color = colorScheme.emerald,
                                 modifier = Modifier.size(32.dp),
                                 strokeWidth = 2.5.dp,
                             )
@@ -248,12 +235,14 @@ private fun OptionsCard(
     onToggle: ((RestoreOptions, Boolean) -> RestoreOptions, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val cardBorder = colorScheme.borderHairline
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(CardSurfaceColor)
-            .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(18.dp)),
+            .background(colorScheme.surfaceContainer)
+            .border(BorderStroke(1.dp, cardBorder), RoundedCornerShape(18.dp)),
     ) {
         Column {
             Row(
@@ -267,7 +256,7 @@ private fun OptionsCard(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextMutedColor,
+                        color = colorScheme.onSurfaceVariant,
                         letterSpacing = 1.2.sp,
                     ),
                 )
@@ -277,7 +266,7 @@ private fun OptionsCard(
                 if (index > 0) {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        color = BorderSubtleColor,
+                        color = cardBorder,
                         thickness = 1.dp,
                     )
                 }
@@ -299,8 +288,8 @@ private fun OptionsCard(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(SurfaceRaisedColor)
-                            .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(10.dp)),
+                            .background(colorScheme.surfaceContainerHigh)
+                            .border(BorderStroke(1.dp, cardBorder), RoundedCornerShape(10.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(
@@ -324,7 +313,7 @@ private fun OptionsCard(
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextForegroundColor,
+                            color = colorScheme.onSurface,
                         ),
                         modifier = Modifier.weight(1f),
                     )
@@ -333,12 +322,12 @@ private fun OptionsCard(
                         checked = isChecked,
                         onCheckedChange = null,
                         colors = SwitchDefaults.colors(
-                            checkedThumbColor = PrimaryCtaTextColor,
-                            checkedTrackColor = PrimaryCtaColor,
+                            checkedThumbColor = colorScheme.onPrimary,
+                            checkedTrackColor = colorScheme.primary,
                             checkedBorderColor = Color.Transparent,
-                            uncheckedThumbColor = TextSubtleColor,
-                            uncheckedTrackColor = SurfaceRaisedColor,
-                            uncheckedBorderColor = CardBorderColor,
+                            uncheckedThumbColor = colorScheme.subtle,
+                            uncheckedTrackColor = colorScheme.surfaceContainerHigh,
+                            uncheckedBorderColor = cardBorder,
                         ),
                     )
                 }
@@ -354,6 +343,10 @@ private fun MissingComponentsCard(
     error: MissingRestoreComponents,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val amber = colorScheme.amber
+    val steelBlue = colorScheme.steelBlue
+    val emerald = colorScheme.emerald
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     val totalCount = error.sources.size + error.trackers.size
     val isLongList = totalCount > 6
@@ -362,8 +355,8 @@ private fun MissingComponentsCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(CardSurfaceColor)
-            .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(18.dp))
+            .background(colorScheme.surfaceContainer)
+            .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(18.dp))
             .padding(16.dp),
     ) {
         Column(
@@ -377,14 +370,14 @@ private fun MissingComponentsCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(AmberBgColor)
-                        .border(BorderStroke(1.dp, AmberBorderColor), RoundedCornerShape(10.dp)),
+                        .background(amber.copy(alpha = 0.12f))
+                        .border(BorderStroke(1.dp, amber.copy(alpha = 0.25f)), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Warning,
                         contentDescription = null,
-                        tint = AmberAccentColor,
+                        tint = amber,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -394,7 +387,7 @@ private fun MissingComponentsCard(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextForegroundColor,
+                        color = colorScheme.onSurface,
                     ),
                 )
             }
@@ -404,7 +397,7 @@ private fun MissingComponentsCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    color = TextMutedColor,
+                    color = colorScheme.onSurfaceVariant,
                 ),
             )
 
@@ -421,7 +414,7 @@ private fun MissingComponentsCard(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = SteelBlueAccentColor,
+                            color = steelBlue,
                             letterSpacing = 1.2.sp,
                         ),
                     )
@@ -433,7 +426,7 @@ private fun MissingComponentsCard(
                         visibleSources.forEach { sourceName ->
                             MineralBadgeChip(
                                 text = sourceName,
-                                tintColor = SteelBlueAccentColor,
+                                tintColor = steelBlue,
                             )
                         }
                     }
@@ -460,7 +453,7 @@ private fun MissingComponentsCard(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = EmeraldAccentColor,
+                                color = emerald,
                                 letterSpacing = 1.2.sp,
                             ),
                         )
@@ -472,7 +465,7 @@ private fun MissingComponentsCard(
                             visibleTrackers.forEach { trackerName ->
                                 MineralBadgeChip(
                                     text = trackerName,
-                                    tintColor = EmeraldAccentColor,
+                                    tintColor = emerald,
                                 )
                             }
                         }
@@ -498,7 +491,7 @@ private fun MissingComponentsCard(
                         style = MaterialTheme.typography.labelMedium.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = AmberAccentColor,
+                            color = amber,
                         ),
                     )
                     Icon(
@@ -508,7 +501,7 @@ private fun MissingComponentsCard(
                             MaterialSymbols.Rounded.KeyboardArrowDown
                         },
                         contentDescription = null,
-                        tint = AmberAccentColor,
+                        tint = amber,
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -523,11 +516,12 @@ private fun MineralBadgeChip(
     tintColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(SurfaceRaisedColor)
-            .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(8.dp))
+            .background(colorScheme.surfaceContainerHigh)
+            .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(8.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
         Row(
@@ -558,12 +552,16 @@ private fun InvalidRestoreCard(
     error: InvalidRestore,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val crimson = colorScheme.crimson
+    val crimsonBg = crimson.copy(alpha = 0.13f)
+    val crimsonBorder = crimson.copy(alpha = 0.34f)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(CardSurfaceColor)
-            .border(BorderStroke(1.dp, CrimsonBorderColor), RoundedCornerShape(18.dp))
+            .background(colorScheme.surfaceContainer)
+            .border(BorderStroke(1.dp, crimsonBorder), RoundedCornerShape(18.dp))
             .padding(16.dp),
     ) {
         Column(
@@ -577,14 +575,14 @@ private fun InvalidRestoreCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(CrimsonBgColor)
-                        .border(BorderStroke(1.dp, CrimsonBorderColor), RoundedCornerShape(10.dp)),
+                        .background(crimsonBg)
+                        .border(BorderStroke(1.dp, crimsonBorder), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.RoundedFilled.Error,
                         contentDescription = null,
-                        tint = CrimsonAccentColor,
+                        tint = crimson,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -594,7 +592,7 @@ private fun InvalidRestoreCard(
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextForegroundColor,
+                        color = colorScheme.onSurface,
                     ),
                 )
             }
@@ -606,7 +604,7 @@ private fun InvalidRestoreCard(
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
-                            color = TextMutedColor,
+                            color = colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -616,7 +614,7 @@ private fun InvalidRestoreCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(CrimsonBgColor)
+                    .background(crimsonBg)
                     .padding(12.dp),
             ) {
                 SelectionContainer {
@@ -625,7 +623,7 @@ private fun InvalidRestoreCard(
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp,
-                            color = CrimsonAccentColor,
+                            color = crimson,
                         ),
                     )
                 }
@@ -639,12 +637,14 @@ private fun GenericErrorCard(
     error: Any?,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val crimson = colorScheme.crimson
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(CardSurfaceColor)
-            .border(BorderStroke(1.dp, CrimsonBorderColor), RoundedCornerShape(18.dp))
+            .background(colorScheme.surfaceContainer)
+            .border(BorderStroke(1.dp, crimson.copy(alpha = 0.34f)), RoundedCornerShape(18.dp))
             .padding(16.dp),
     ) {
         SelectionContainer {
@@ -653,7 +653,7 @@ private fun GenericErrorCard(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 12.sp,
-                    color = CrimsonAccentColor,
+                    color = crimson,
                 ),
             )
         }
@@ -666,37 +666,42 @@ private data class OptionVisuals(
     val iconBg: Color,
 )
 
+@Composable
 private fun getOptionVisuals(option: RestoreOptions.Entry): OptionVisuals {
+    val colorScheme = MaterialTheme.colorScheme
+    val emerald = colorScheme.emerald
+    val amber = colorScheme.amber
+    val steelBlue = colorScheme.steelBlue
     return when (option.label) {
         MR.strings.label_library -> OptionVisuals(
             icon = MaterialSymbols.Rounded.CollectionsBookmark,
-            iconTint = EmeraldAccentColor,
-            iconBg = EmeraldBgColor,
+            iconTint = emerald,
+            iconBg = emerald.copy(alpha = 0.12f),
         )
         MR.strings.categories -> OptionVisuals(
             icon = MaterialSymbols.AutoMirroredRounded.Label,
-            iconTint = AmberAccentColor,
-            iconBg = AmberBgColor,
+            iconTint = amber,
+            iconBg = amber.copy(alpha = 0.12f),
         )
         MR.strings.app_settings -> OptionVisuals(
             icon = MaterialSymbols.Rounded.Settings,
-            iconTint = SteelBlueAccentColor,
-            iconBg = SteelBlueBgColor,
+            iconTint = steelBlue,
+            iconBg = steelBlue.copy(alpha = 0.12f),
         )
         MR.strings.extensionStores -> OptionVisuals(
             icon = MaterialSymbols.RoundedFilled.Extension,
-            iconTint = EmeraldAccentColor,
-            iconBg = EmeraldBgColor,
+            iconTint = emerald,
+            iconBg = emerald.copy(alpha = 0.12f),
         )
         MR.strings.source_settings -> OptionVisuals(
             icon = MaterialSymbols.Rounded.Public,
-            iconTint = SteelBlueAccentColor,
-            iconBg = SteelBlueBgColor,
+            iconTint = steelBlue,
+            iconBg = steelBlue.copy(alpha = 0.12f),
         )
         else -> OptionVisuals(
             icon = MaterialSymbols.Rounded.Settings,
-            iconTint = SteelBlueAccentColor,
-            iconBg = SteelBlueBgColor,
+            iconTint = steelBlue,
+            iconBg = steelBlue.copy(alpha = 0.12f),
         )
     }
 }

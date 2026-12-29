@@ -72,7 +72,13 @@ import tachiyomi.presentation.core.components.StatusLineIndicator
 import tachiyomi.presentation.core.components.rememberStatusLineColors
 import tachiyomi.presentation.core.components.resolveStatusLineColors
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.steelBlue
 import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import java.util.Locale
 import kotlin.math.min
 
@@ -115,64 +121,34 @@ data class MatteLedgerPalette(
 fun resolveMatteLedgerPalette(colorScheme: ColorScheme): MatteLedgerPalette {
     val isLight = colorScheme.surface.luminance() > 0.5f
     val statusColors = resolveStatusLineColors(colorScheme)
-    return if (isLight) {
-        val ink = Color(0xFF151514)
-        MatteLedgerPalette(
-            isLight = true,
-            canvas = Color(0xFFF2F1ED),
-            card = Color(0xFFFAF9F6),
-            raised = Color(0xFFE8E6E0),
-            surfaceInset = ink.copy(alpha = 0.035f),
-            hairline = ink.copy(alpha = 0.09f),
-            divider = ink.copy(alpha = 0.06f),
-            foreground = colorScheme.onSurface,
-            muted = colorScheme.onSurfaceVariant,
-            subtle = Color(0xFF9A9890),
-            primary = colorScheme.primary,
-            onPrimary = colorScheme.onPrimary,
-            inactiveBar = statusColors.inactiveBar,
-            emerald = statusColors.emerald,
-            emeraldBg = statusColors.emerald.copy(alpha = 0.12f),
-            emeraldBorder = statusColors.emerald.copy(alpha = 0.25f),
-            amber = statusColors.amber,
-            amberBg = statusColors.amber.copy(alpha = 0.12f),
-            amberBorder = statusColors.amber.copy(alpha = 0.35f),
-            crimson = statusColors.crimson,
-            crimsonBg = statusColors.crimson.copy(alpha = 0.13f),
-            crimsonBorder = statusColors.crimson.copy(alpha = 0.34f),
-            steelBlue = statusColors.steelBlue,
-            steelBlueBg = statusColors.steelBlue.copy(alpha = 0.12f),
-            steelBlueBorder = statusColors.steelBlue.copy(alpha = 0.24f),
-        )
-    } else {
-        MatteLedgerPalette(
-            isLight = false,
-            canvas = Color(0xFF08090B),
-            card = Color(0xFF121316),
-            raised = Color(0xFF17181C),
-            surfaceInset = Color.White.copy(alpha = 0.035f),
-            hairline = Color.White.copy(alpha = 0.07f),
-            divider = Color.White.copy(alpha = 0.045f),
-            foreground = colorScheme.onSurface,
-            muted = colorScheme.onSurfaceVariant,
-            subtle = colorScheme.subtle,
-            primary = colorScheme.primary,
-            onPrimary = colorScheme.onPrimary,
-            inactiveBar = statusColors.inactiveBar,
-            emerald = statusColors.emerald,
-            emeraldBg = statusColors.emerald.copy(alpha = 0.12f),
-            emeraldBorder = statusColors.emerald.copy(alpha = 0.25f),
-            amber = statusColors.amber,
-            amberBg = statusColors.amber.copy(alpha = 0.12f),
-            amberBorder = statusColors.amber.copy(alpha = 0.35f),
-            crimson = statusColors.crimson,
-            crimsonBg = Color(0xFFC2857B).copy(alpha = 0.13f),
-            crimsonBorder = statusColors.crimson.copy(alpha = 0.34f),
-            steelBlue = statusColors.steelBlue,
-            steelBlueBg = statusColors.steelBlue.copy(alpha = 0.12f),
-            steelBlueBorder = statusColors.steelBlue.copy(alpha = 0.24f),
-        )
-    }
+    val dividerAlpha = if (isLight) 0.06f else 0.045f
+    return MatteLedgerPalette(
+        isLight = isLight,
+        canvas = colorScheme.background,
+        card = colorScheme.surfaceContainer,
+        raised = colorScheme.surfaceContainerHigh,
+        surfaceInset = colorScheme.surfaceInset,
+        hairline = colorScheme.borderHairline,
+        divider = colorScheme.onSurface.copy(alpha = dividerAlpha),
+        foreground = colorScheme.onSurface,
+        muted = colorScheme.onSurfaceVariant,
+        subtle = colorScheme.subtle,
+        primary = colorScheme.primary,
+        onPrimary = colorScheme.onPrimary,
+        inactiveBar = statusColors.inactiveBar,
+        emerald = colorScheme.emerald,
+        emeraldBg = colorScheme.emerald.copy(alpha = 0.12f),
+        emeraldBorder = colorScheme.emerald.copy(alpha = 0.25f),
+        amber = colorScheme.amber,
+        amberBg = colorScheme.amber.copy(alpha = 0.12f),
+        amberBorder = colorScheme.amber.copy(alpha = 0.35f),
+        crimson = colorScheme.crimson,
+        crimsonBg = colorScheme.crimson.copy(alpha = 0.13f),
+        crimsonBorder = colorScheme.crimson.copy(alpha = 0.34f),
+        steelBlue = colorScheme.steelBlue,
+        steelBlueBg = colorScheme.steelBlue.copy(alpha = 0.12f),
+        steelBlueBorder = colorScheme.steelBlue.copy(alpha = 0.24f),
+    )
 }
 
 @Composable

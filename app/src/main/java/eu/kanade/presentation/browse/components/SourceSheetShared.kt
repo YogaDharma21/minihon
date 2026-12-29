@@ -76,8 +76,6 @@ import java.util.Locale
 import tachiyomi.domain.source.model.Source as DomainSource
 
 private val SheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-private val ActiveFilterTriggerFillColor = Color(0xFFF2F1EC)
-private val ActiveFilterTriggerIconColor = Color(0xFF0A0A0B)
 
 internal val SourceDrawerGridContentPadding = PaddingValues(
     start = 16.dp,
@@ -420,12 +418,12 @@ fun SourceSheetSearchPill(
 
                 if (showFilterButton) {
                     val filterSurfaceColor = if (hasActiveFilters) {
-                        ActiveFilterTriggerFillColor
+                        MaterialTheme.colorScheme.primary
                     } else {
                         Color.Transparent
                     }
                     val filterTint = if (hasActiveFilters) {
-                        ActiveFilterTriggerIconColor
+                        MaterialTheme.colorScheme.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }

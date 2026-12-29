@@ -1,6 +1,5 @@
 package eu.kanade.presentation.updates
 
-import androidx.compose.ui.graphics.Color
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import io.kotest.matchers.shouldBe
@@ -30,11 +29,6 @@ class UpdatesUiItemTest {
             downloadStateProvider = { Download.State.NOT_DOWNLOADED },
             downloadProgressProvider = { 0 },
         )
-    }
-
-    @Test
-    fun `updates tray container constants match specification`() {
-        UpdatesTrayContainerColor shouldBe Color(0xFF0D0E11)
     }
 
     @Test

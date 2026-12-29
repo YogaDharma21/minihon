@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.theme.borderHairline
 
 enum class CatalogRowPosition {
     Single,
@@ -131,9 +133,9 @@ private fun Path.addRowFill(position: CatalogRowPosition, w: Float, h: Float, ra
 fun Modifier.drawCatalogRowBorder(
     position: CatalogRowPosition,
     strokeWidth: Dp = 1.dp,
-    color: Color = CatalogContainerDefaults.HairlineBorderColor,
+    color: Color = Color.Unspecified,
     cornerRadius: Dp = 14.dp,
-    fillColor: Color = CatalogContainerDefaults.SurfaceColor,
+    fillColor: Color = Color.Unspecified,
 ): Modifier = drawWithContent {
     val w = size.width
     val h = size.height
@@ -148,10 +150,14 @@ fun Modifier.drawCatalogRowBorder(
     val cornerOffset = halfStroke + arcRadius
     val path = reusableRowPath.get()
 
-    path.addRowFill(position, w, h, r)
-    drawPath(path = path, color = fillColor)
+    if (fillColor != Color.Unspecified) {
+        path.addRowFill(position, w, h, r)
+        drawPath(path = path, color = fillColor)
+    }
 
     drawContent()
+
+    if (color == Color.Unspecified || stroke <= 0f) return@drawWithContent
 
     when (position) {
         CatalogRowPosition.Single -> {
@@ -236,13 +242,17 @@ fun Modifier.drawCatalogRowBorder(
 }
 
 object CatalogContainerDefaults {
-    val SurfaceColor = Color(0xFF121316)
-    val HairlineBorderColor = Color(0x12FFFFFF)
-    val DividerColor = Color(0x0AFFFFFF)
+    val SurfaceColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+    val HairlineBorderColor: Color
+        @Composable get() = MaterialTheme.colorScheme.borderHairline
+    val DividerColor: Color
+        @Composable get() = MaterialTheme.colorScheme.borderHairline
     val Shape = RoundedCornerShape(14.dp)
     val DividerStartIndent: Dp = 58.dp
     val DividerThickness: Dp = 1.dp
-    val Border: BorderStroke = BorderStroke(1.dp, HairlineBorderColor)
+    val Border: BorderStroke
+        @Composable get() = BorderStroke(1.dp, HairlineBorderColor)
 
     @Composable
     fun Divider(
@@ -283,7 +293,11 @@ fun CatalogRowContainer(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .drawCatalogRowBorder(position)
+            .drawCatalogRowBorder(
+                position = position,
+                color = CatalogContainerDefaults.HairlineBorderColor,
+                fillColor = CatalogContainerDefaults.SurfaceColor,
+            )
             .clip(shape)
             .then(clickableModifier),
         content = content,

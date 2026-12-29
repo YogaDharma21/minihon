@@ -57,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -83,19 +82,11 @@ import mihon.icons.materialsymbols.rounded.Security
 import mihon.icons.materialsymbols.roundedfilled.Extension
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.collectAsState
-
-private val CardSurfaceColor = Color(0xFF121316)
-private val SurfaceInsetColor = Color(0x09FFFFFF)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val TextSubtleColor = Color(0xFF5F6065)
-private val PrimaryCtaColor = Color(0xFFF2F1EC)
-private val PrimaryCtaTextColor = Color(0xFF0A0A0B)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val EmeraldBgColor = Color(0x1FA9BFA9)
-private val EmeraldBorderColor = Color(0x59A9BFA9)
 
 internal class PermissionStep : OnboardingStep {
 
@@ -106,6 +97,14 @@ internal class PermissionStep : OnboardingStep {
 
     @Composable
     override fun Content() {
+        val colorScheme = MaterialTheme.colorScheme
+        val emerald = colorScheme.emerald
+        val emeraldBg = emerald.copy(alpha = 0.12f)
+        val emeraldBorder = emerald.copy(alpha = 0.35f)
+        val cardSurface = colorScheme.surfaceContainer
+        val cardBorder = colorScheme.borderHairline
+        val foreground = colorScheme.onSurface
+        val muted = colorScheme.onSurfaceVariant
         val context = LocalContext.current
         val privacyPreferences = remember { context.appGraph.privacyPreferences }
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -146,17 +145,17 @@ internal class PermissionStep : OnboardingStep {
             batteryGranted
 
         val avatarBg by animateColorAsState(
-            targetValue = if (allPermissionsGranted) EmeraldBgColor else SurfaceInsetColor,
+            targetValue = if (allPermissionsGranted) emeraldBg else colorScheme.surfaceInset,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarBg",
         )
         val avatarBorder by animateColorAsState(
-            targetValue = if (allPermissionsGranted) EmeraldBorderColor else CardBorderColor,
+            targetValue = if (allPermissionsGranted) emeraldBorder else cardBorder,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarBorder",
         )
         val avatarTint by animateColorAsState(
-            targetValue = if (allPermissionsGranted) EmeraldAccentColor else TextMutedColor,
+            targetValue = if (allPermissionsGranted) emerald else muted,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarTint",
         )
@@ -209,7 +208,7 @@ internal class PermissionStep : OnboardingStep {
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextForegroundColor,
+                            color = foreground,
                             letterSpacing = (-0.02).sp,
                         ),
                     )
@@ -218,7 +217,7 @@ internal class PermissionStep : OnboardingStep {
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
-                            color = TextMutedColor,
+                            color = muted,
                         ),
                     )
                 }
@@ -259,8 +258,8 @@ internal class PermissionStep : OnboardingStep {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = CardSurfaceColor,
-                border = BorderStroke(1.dp, CardBorderColor),
+                color = cardSurface,
+                border = BorderStroke(1.dp, cardBorder),
             ) {
                 Column(
                     modifier = Modifier
@@ -275,7 +274,7 @@ internal class PermissionStep : OnboardingStep {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Security,
                             contentDescription = null,
-                            tint = EmeraldAccentColor,
+                            tint = emerald,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
@@ -285,7 +284,7 @@ internal class PermissionStep : OnboardingStep {
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 1.2.sp,
-                                color = EmeraldAccentColor,
+                                color = emerald,
                             ),
                         )
                     }
@@ -297,7 +296,7 @@ internal class PermissionStep : OnboardingStep {
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
-                            color = TextMutedColor,
+                            color = muted,
                         ),
                     )
                 }
@@ -307,8 +306,8 @@ internal class PermissionStep : OnboardingStep {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    color = CardSurfaceColor,
-                    border = BorderStroke(1.dp, CardBorderColor),
+                    color = cardSurface,
+                    border = BorderStroke(1.dp, cardBorder),
                 ) {
                     Column(
                         modifier = Modifier
@@ -323,7 +322,7 @@ internal class PermissionStep : OnboardingStep {
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 1.2.sp,
-                                color = TextSubtleColor,
+                                color = colorScheme.subtle,
                             ),
                         )
 
@@ -342,7 +341,7 @@ internal class PermissionStep : OnboardingStep {
                         )
 
                         HorizontalDivider(
-                            color = CardBorderColor,
+                            color = cardBorder,
                             thickness = 1.dp,
                         )
 
@@ -368,18 +367,23 @@ internal class PermissionStep : OnboardingStep {
         onActionClick: () -> Unit,
         modifier: Modifier = Modifier,
     ) {
+        val colorScheme = MaterialTheme.colorScheme
+        val emerald = colorScheme.emerald
+        val emeraldBg = emerald.copy(alpha = 0.12f)
+        val emeraldBorder = emerald.copy(alpha = 0.35f)
+        val cardBorder = colorScheme.borderHairline
         val iconBubbleBg by animateColorAsState(
-            targetValue = if (granted) EmeraldBgColor else Color(0xFF17181C),
+            targetValue = if (granted) emeraldBg else colorScheme.surfaceContainerHigh,
             animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
             label = "iconBubbleBg",
         )
         val iconBubbleBorder by animateColorAsState(
-            targetValue = if (granted) EmeraldBorderColor else CardBorderColor,
+            targetValue = if (granted) emeraldBorder else cardBorder,
             animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
             label = "iconBubbleBorder",
         )
         val iconTint by animateColorAsState(
-            targetValue = if (granted) EmeraldAccentColor else TextMutedColor,
+            targetValue = if (granted) emerald else colorScheme.onSurfaceVariant,
             animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
             label = "iconTint",
         )
@@ -387,8 +391,8 @@ internal class PermissionStep : OnboardingStep {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            color = CardSurfaceColor,
-            border = BorderStroke(1.dp, CardBorderColor),
+            color = colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, cardBorder),
         ) {
             Row(
                 modifier = Modifier
@@ -426,7 +430,7 @@ internal class PermissionStep : OnboardingStep {
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextForegroundColor,
+                            color = colorScheme.onSurface,
                         ),
                     )
                     Text(
@@ -434,7 +438,7 @@ internal class PermissionStep : OnboardingStep {
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = TextMutedColor,
+                            color = colorScheme.onSurfaceVariant,
                         ),
                     )
                 }
@@ -457,8 +461,8 @@ internal class PermissionStep : OnboardingStep {
                         Row(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(EmeraldBgColor)
-                                .border(BorderStroke(1.dp, EmeraldBorderColor), RoundedCornerShape(10.dp))
+                                .background(emeraldBg)
+                                .border(BorderStroke(1.dp, emeraldBorder), RoundedCornerShape(10.dp))
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -466,7 +470,7 @@ internal class PermissionStep : OnboardingStep {
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Check,
                                 contentDescription = null,
-                                tint = EmeraldAccentColor,
+                                tint = emerald,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
@@ -474,7 +478,7 @@ internal class PermissionStep : OnboardingStep {
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = EmeraldAccentColor,
+                                    color = emerald,
                                 ),
                             )
                         }
@@ -483,8 +487,8 @@ internal class PermissionStep : OnboardingStep {
                             onClick = onActionClick,
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = PrimaryCtaColor,
-                                contentColor = PrimaryCtaTextColor,
+                                containerColor = colorScheme.primary,
+                                contentColor = colorScheme.onPrimary,
                             ),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             modifier = Modifier.height(34.dp),
@@ -512,6 +516,9 @@ internal class PermissionStep : OnboardingStep {
         onCheckedChange: (Boolean) -> Unit,
         modifier: Modifier = Modifier,
     ) {
+        val colorScheme = MaterialTheme.colorScheme
+        val emerald = colorScheme.emerald
+        val muted = colorScheme.onSurfaceVariant
         Row(
             modifier = modifier
                 .fillMaxWidth()
@@ -529,14 +536,14 @@ internal class PermissionStep : OnboardingStep {
                 modifier = Modifier
                     .size(32.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF17181C))
-                    .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(8.dp)),
+                    .background(colorScheme.surfaceContainerHigh)
+                    .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = if (checked) EmeraldAccentColor else TextMutedColor,
+                    tint = if (checked) emerald else muted,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -550,7 +557,7 @@ internal class PermissionStep : OnboardingStep {
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextForegroundColor,
+                        color = colorScheme.onSurface,
                     ),
                 )
                 Text(
@@ -558,7 +565,7 @@ internal class PermissionStep : OnboardingStep {
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
-                        color = TextMutedColor,
+                        color = muted,
                     ),
                 )
             }
@@ -567,12 +574,12 @@ internal class PermissionStep : OnboardingStep {
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 colors = SwitchDefaults.colors(
-                    checkedThumbColor = Color(0xFF0A0A0B),
-                    checkedTrackColor = EmeraldAccentColor,
-                    checkedBorderColor = EmeraldAccentColor,
-                    uncheckedThumbColor = TextMutedColor,
-                    uncheckedTrackColor = Color(0xFF1E2025),
-                    uncheckedBorderColor = Color(0x26FFFFFF),
+                    checkedThumbColor = colorScheme.onTertiary,
+                    checkedTrackColor = emerald,
+                    checkedBorderColor = emerald,
+                    uncheckedThumbColor = muted,
+                    uncheckedTrackColor = colorScheme.surfaceContainerHigh,
+                    uncheckedBorderColor = colorScheme.borderHairline,
                 ),
                 modifier = Modifier.scale(0.85f),
             )

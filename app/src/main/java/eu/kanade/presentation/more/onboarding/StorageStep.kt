@@ -68,23 +68,12 @@ import mihon.icons.materialsymbols.rounded.Save
 import mihon.icons.materialsymbols.roundedfilled.Extension
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.collectAsState
-
-private val CardSurfaceColor = Color(0xFF121316)
-private val SurfaceRaisedColor = Color(0xFF17181C)
-private val SurfaceInsetColor = Color(0x09FFFFFF)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val TextSubtleColor = Color(0xFF5F6065)
-private val PrimaryCtaColor = Color(0xFFF2F1EC)
-private val PrimaryCtaTextColor = Color(0xFF0A0A0B)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val EmeraldBgColor = Color(0x1FA9BFA9)
-private val EmeraldBorderColor = Color(0x59A9BFA9)
-private val AmberAccentColor = Color(0xFFD2BD93)
-private val AmberBgColor = Color(0x1AD2BD93)
-private val AmberBorderColor = Color(0x40D2BD93)
 
 internal class StorageStep : OnboardingStep {
 
@@ -95,6 +84,19 @@ internal class StorageStep : OnboardingStep {
 
     @Composable
     override fun Content() {
+        val colorScheme = MaterialTheme.colorScheme
+        val cardSurface = colorScheme.surfaceContainer
+        val surfaceInset = colorScheme.surfaceInset
+        val cardBorder = colorScheme.borderHairline
+        val foreground = colorScheme.onSurface
+        val muted = colorScheme.onSurfaceVariant
+        val subtle = colorScheme.subtle
+        val emerald = colorScheme.emerald
+        val emeraldBg = emerald.copy(alpha = 0.12f)
+        val emeraldBorder = emerald.copy(alpha = 0.35f)
+        val amber = colorScheme.amber
+        val amberBg = amber.copy(alpha = 0.12f)
+        val amberBorder = amber.copy(alpha = 0.25f)
         val context = LocalContext.current
         val handler = LocalUriHandler.current
 
@@ -114,38 +116,38 @@ internal class StorageStep : OnboardingStep {
         }
 
         val avatarBg by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBgColor else SurfaceInsetColor,
+            targetValue = if (isLinked) emeraldBg else surfaceInset,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarBg",
         )
         val avatarBorder by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBorderColor else CardBorderColor,
+            targetValue = if (isLinked) emeraldBorder else cardBorder,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarBorder",
         )
         val avatarTint by animateColorAsState(
-            targetValue = if (isLinked) EmeraldAccentColor else TextMutedColor,
+            targetValue = if (isLinked) emerald else muted,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "avatarTint",
         )
 
         val animatedBaseBg by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBgColor else Color(0xFF1E2025),
+            targetValue = if (isLinked) emeraldBg else colorScheme.surfaceContainerHigh,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultBaseBg",
         )
         val animatedBaseBorder by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBorderColor else Color(0x1AFFFFFF),
+            targetValue = if (isLinked) emeraldBorder else cardBorder,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultBaseBorder",
         )
         val animatedTabBg by animateColorAsState(
-            targetValue = if (isLinked) Color(0x2AA9BFA9) else Color(0xFF252830),
+            targetValue = if (isLinked) emerald.copy(alpha = 0.16f) else colorScheme.surfaceContainerHighest,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultTabBg",
         )
         val animatedTabBorder by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBorderColor else Color(0x1AFFFFFF),
+            targetValue = if (isLinked) emeraldBorder else cardBorder,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultTabBorder",
         )
@@ -165,17 +167,17 @@ internal class StorageStep : OnboardingStep {
             label = "vaultPageScale",
         )
         val animatedPageBg by animateColorAsState(
-            targetValue = if (isLinked) Color(0x28A9BFA9) else Color(0x0AFFFFFF),
+            targetValue = if (isLinked) emerald.copy(alpha = 0.16f) else surfaceInset,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultPageBg",
         )
         val animatedPageBorder by animateColorAsState(
-            targetValue = if (isLinked) EmeraldAccentColor else Color(0x33FFFFFF),
+            targetValue = if (isLinked) emerald else colorScheme.outline,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultPageBorder",
         )
         val animatedPageTextColor by animateColorAsState(
-            targetValue = if (isLinked) EmeraldAccentColor else TextMutedColor,
+            targetValue = if (isLinked) emerald else muted,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "vaultPageTextColor",
         )
@@ -186,22 +188,22 @@ internal class StorageStep : OnboardingStep {
         )
 
         val statusBadgeBg by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBgColor else AmberBgColor,
+            targetValue = if (isLinked) emeraldBg else amberBg,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "statusBadgeBg",
         )
         val statusBadgeBorder by animateColorAsState(
-            targetValue = if (isLinked) EmeraldBorderColor else AmberBorderColor,
+            targetValue = if (isLinked) emeraldBorder else amberBorder,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "statusBadgeBorder",
         )
         val statusBadgeIconTint by animateColorAsState(
-            targetValue = if (isLinked) EmeraldAccentColor else AmberAccentColor,
+            targetValue = if (isLinked) emerald else amber,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "statusBadgeIconTint",
         )
         val statusBadgeTextColor by animateColorAsState(
-            targetValue = if (isLinked) TextForegroundColor else TextMutedColor,
+            targetValue = if (isLinked) foreground else muted,
             animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing),
             label = "statusBadgeTextColor",
         )
@@ -243,7 +245,7 @@ internal class StorageStep : OnboardingStep {
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TextForegroundColor,
+                            color = foreground,
                             letterSpacing = (-0.02).sp,
                         ),
                     )
@@ -252,7 +254,7 @@ internal class StorageStep : OnboardingStep {
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
-                            color = TextMutedColor,
+                            color = muted,
                         ),
                     )
                 }
@@ -261,10 +263,10 @@ internal class StorageStep : OnboardingStep {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = CardSurfaceColor,
+                color = cardSurface,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (isLinked) Color(0x33A9BFA9) else CardBorderColor,
+                    color = if (isLinked) emerald.copy(alpha = 0.25f) else cardBorder,
                 ),
             ) {
                 Column(
@@ -394,7 +396,7 @@ internal class StorageStep : OnboardingStep {
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Check,
                                 contentDescription = null,
-                                tint = EmeraldAccentColor,
+                                tint = emerald,
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -407,8 +409,8 @@ internal class StorageStep : OnboardingStep {
                         onClick = launchPicker,
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = PrimaryCtaColor,
-                            contentColor = PrimaryCtaTextColor,
+                            containerColor = colorScheme.primary,
+                            contentColor = colorScheme.onPrimary,
                         ),
                     ) {
                         Text(
@@ -427,16 +429,16 @@ internal class StorageStep : OnboardingStep {
                             .height(44.dp),
                         onClick = { handler.openUri(SettingsDataScreen.HELP_URL) },
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, CardBorderColor),
+                        border = BorderStroke(1.dp, cardBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
                             containerColor = Color.Transparent,
-                            contentColor = TextForegroundColor,
+                            contentColor = foreground,
                         ),
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.AutoMirroredRounded.Help,
                             contentDescription = null,
-                            tint = TextMutedColor,
+                            tint = muted,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -444,7 +446,7 @@ internal class StorageStep : OnboardingStep {
                             text = stringResource(MR.strings.onboarding_storage_help_action),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontWeight = FontWeight.Medium,
-                                color = TextForegroundColor,
+                                color = foreground,
                             ),
                         )
                     }
@@ -453,7 +455,7 @@ internal class StorageStep : OnboardingStep {
                         text = "Android 11+ scoped storage requires dedicated directory selection.",
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 11.sp,
-                            color = TextSubtleColor,
+                            color = subtle,
                             textAlign = TextAlign.Center,
                         ),
                         modifier = Modifier.fillMaxWidth(),
@@ -464,8 +466,8 @@ internal class StorageStep : OnboardingStep {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = CardSurfaceColor,
-                border = BorderStroke(1.dp, CardBorderColor),
+                color = cardSurface,
+                border = BorderStroke(1.dp, cardBorder),
             ) {
                 Column(
                     modifier = Modifier
@@ -480,7 +482,7 @@ internal class StorageStep : OnboardingStep {
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.2.sp,
-                            color = TextSubtleColor,
+                            color = subtle,
                         ),
                     )
 
@@ -522,6 +524,7 @@ private fun StorageFeatureRow(
     description: String,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -531,14 +534,14 @@ private fun StorageFeatureRow(
             modifier = Modifier
                 .size(32.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(SurfaceInsetColor)
-                .border(BorderStroke(1.dp, CardBorderColor), RoundedCornerShape(8.dp)),
+                .background(colorScheme.surfaceInset)
+                .border(BorderStroke(1.dp, colorScheme.borderHairline), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = EmeraldAccentColor,
+                tint = colorScheme.emerald,
                 modifier = Modifier.size(16.dp),
             )
         }
@@ -552,7 +555,7 @@ private fun StorageFeatureRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
-                    color = TextForegroundColor,
+                    color = colorScheme.onSurface,
                 ),
             )
             Text(
@@ -560,7 +563,7 @@ private fun StorageFeatureRow(
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
-                    color = TextMutedColor,
+                    color = colorScheme.onSurfaceVariant,
                 ),
             )
         }

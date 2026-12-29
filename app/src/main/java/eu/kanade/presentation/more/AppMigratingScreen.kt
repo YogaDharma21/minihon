@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
@@ -44,19 +44,12 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.R
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-
-private val CanvasColor = Color(0xFF08090B)
-private val CardSurfaceColor = Color(0xFF121316)
-private val CardBorderColor = Color(0x12FFFFFF)
-private val TextForegroundColor = Color(0xFFF4F4F2)
-private val TextMutedColor = Color(0xFF8A8C92)
-private val EmeraldAccentColor = Color(0xFFA9BFA9)
-private val EmeraldTintColor = Color(0x1FA9BFA9)
-private val RingTrackColor = Color(0x0FFFFFFF)
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.emerald
 
 /**
  * Animated splash readiness and migration screen.
- * Follows DESIGN.md charcoal canvas, solid matte surfaces, and muted emerald accents.
+ * Follows DESIGN.md matte surfaces and muted emerald accents.
  */
 @Composable
 fun AppMigratingScreen(
@@ -118,10 +111,13 @@ fun SplashReadinessIndicator(
         label = "DotAlpha",
     )
 
+    val colorScheme = MaterialTheme.colorScheme
+    val emerald = colorScheme.emerald
+    val ringTrackColor = colorScheme.borderHairline
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(CanvasColor),
+            .background(colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -138,11 +134,11 @@ fun SplashReadinessIndicator(
                 Canvas(modifier = Modifier.size(148.dp)) {
                     val strokeWidth = 3.5.dp.toPx()
                     drawCircle(
-                        color = RingTrackColor,
+                        color = ringTrackColor,
                         style = Stroke(width = strokeWidth),
                     )
                     drawArc(
-                        color = EmeraldAccentColor,
+                        color = emerald,
                         startAngle = rotation,
                         sweepAngle = 110f,
                         useCenter = false,
@@ -155,14 +151,14 @@ fun SplashReadinessIndicator(
                         .size(96.dp)
                         .scale(logoScale)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(CardSurfaceColor)
-                        .border(1.dp, CardBorderColor, RoundedCornerShape(24.dp)),
+                        .background(colorScheme.surfaceContainer)
+                        .border(1.dp, colorScheme.borderHairline, RoundedCornerShape(24.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mihon),
                         contentDescription = null,
-                        tint = TextForegroundColor,
+                        tint = colorScheme.onSurface,
                         modifier = Modifier.size(50.dp),
                     )
                 }
@@ -173,8 +169,8 @@ fun SplashReadinessIndicator(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(9999.dp))
-                    .background(EmeraldTintColor)
-                    .border(BorderStroke(1.dp, Color(0x33A9BFA9)), RoundedCornerShape(9999.dp))
+                    .background(emerald.copy(alpha = 0.12f))
+                    .border(BorderStroke(1.dp, emerald.copy(alpha = 0.25f)), RoundedCornerShape(9999.dp))
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -183,11 +179,11 @@ fun SplashReadinessIndicator(
                     modifier = Modifier
                         .size(6.dp)
                         .clip(CircleShape)
-                        .background(EmeraldAccentColor.copy(alpha = dotAlpha)),
+                        .background(emerald.copy(alpha = dotAlpha)),
                 )
                 Text(
                     text = stage,
-                    color = EmeraldAccentColor,
+                    color = emerald,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = FontFamily.Monospace,
@@ -199,7 +195,7 @@ fun SplashReadinessIndicator(
 
             Text(
                 text = title,
-                color = TextForegroundColor,
+                color = colorScheme.onSurface,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -209,7 +205,7 @@ fun SplashReadinessIndicator(
 
             Text(
                 text = summary,
-                color = TextMutedColor,
+                color = colorScheme.onSurfaceVariant,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
                 textAlign = TextAlign.Center,

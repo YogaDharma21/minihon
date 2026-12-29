@@ -37,19 +37,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.BentoSheetButton
 import eu.kanade.presentation.browse.components.MatteLedgerPalette
-import eu.kanade.presentation.browse.components.resolveMatteLedgerPalette
+import eu.kanade.presentation.browse.components.rememberMatteLedgerPalette
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.more.settings.screen.browse.StoreUrlValidation
 import eu.kanade.presentation.more.settings.screen.browse.validateStoreUrlInput
-import eu.kanade.presentation.theme.colorscheme.MinimalistDarkColorScheme
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
-private fun rememberSheetPalette(): MatteLedgerPalette {
-    // AdaptiveSheetImpl always renders on #121316 regardless of app theme.
-    return remember { resolveMatteLedgerPalette(MinimalistDarkColorScheme.getColorScheme()) }
-}
+private fun rememberSheetPalette(): MatteLedgerPalette = rememberMatteLedgerPalette()
 
 @Composable
 fun ExtensionStoreCreateDialog(

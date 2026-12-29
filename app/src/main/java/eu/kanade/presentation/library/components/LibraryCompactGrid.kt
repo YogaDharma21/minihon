@@ -9,15 +9,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.util.cascadeItemMotion
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
+import tachiyomi.presentation.core.theme.borderHairline
 
 private val ItemShape = RoundedCornerShape(16.dp)
-private val NormalBorder = BorderStroke(1.dp, Color(0x12FFFFFF))
 
 @Composable
 internal fun LibraryCompactGrid(
@@ -54,11 +53,11 @@ internal fun LibraryCompactGrid(
             Surface(
                 modifier = Modifier.cascadeItemMotion(index = index),
                 shape = ItemShape,
-                color = Color(0xFF121316),
+                color = MaterialTheme.colorScheme.surfaceContainer,
                 border = if (isSelected) {
                     BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                 } else {
-                    NormalBorder
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
                 },
             ) {
                 MangaCompactGridItem(
