@@ -1,47 +1,46 @@
 package eu.kanade.presentation.more
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.ScrollChromeScaffold
 import eu.kanade.presentation.more.settings.DownloadQueueTone
-import eu.kanade.presentation.more.settings.MatteGroupedCard
 import eu.kanade.presentation.more.settings.MoreHubEntry
 import eu.kanade.presentation.more.settings.MoreResourceItem
 import eu.kanade.presentation.more.settings.MoreUtilityItem
 import eu.kanade.presentation.more.settings.SettingsHubRow
 import eu.kanade.presentation.more.settings.SettingsMainDestination
+import eu.kanade.presentation.more.settings.SettingsSectionList
 import eu.kanade.presentation.more.settings.asString
 import eu.kanade.presentation.more.settings.partitionMoreHubSections
 import eu.kanade.presentation.more.settings.resolveDownloadQueuePresentation
-import eu.kanade.presentation.more.settings.subtitleText
+import eu.kanade.presentation.more.settings.screen.about.AboutScreen
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.CloudOff
-import mihon.icons.materialsymbols.rounded.Eyeglasses2
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.core.common.Constants
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.LocalFloatingDockBottomPadding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.emerald
-import tachiyomi.presentation.core.theme.surfaceInset
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.tabular
 
 @Composable
@@ -101,20 +100,16 @@ fun MoreScreen(
                 PreferenceGroupHeader(title = stringResource(MR.strings.pref_section_quick_access))
             }
             item(key = "card_quick_toggles") {
-                MatteGroupedCard(items = listOf(0, 1)) { index ->
+                SettingsSectionList(items = listOf(0, 1)) { index ->
                     if (index == 0) {
                         SwitchPreferenceWidget(
                             title = stringResource(MR.strings.label_downloaded_only),
-                            subtitle = stringResource(MR.strings.downloaded_only_summary),
-                            icon = MaterialSymbols.Rounded.CloudOff,
                             checked = downloadedOnly,
                             onCheckedChanged = onToggleDownloadedOnly,
                         )
                     } else {
                         SwitchPreferenceWidget(
                             title = stringResource(MR.strings.pref_incognito_mode),
-                            subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
-                            icon = MaterialSymbols.Rounded.Eyeglasses2,
                             checked = incognitoMode,
                             onCheckedChanged = onToggleIncognitoMode,
                         )
@@ -122,10 +117,10 @@ fun MoreScreen(
                 }
             }
             item(key = "spacer_quick_toggles") {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
             item(key = "card_quick_access") {
-                MatteGroupedCard(items = MoreUtilityItem.entries) { item ->
+                SettingsSectionList(items = MoreUtilityItem.entries) { item ->
                     when (item) {
                         MoreUtilityItem.DownloadQueue -> {
                             DownloadQueueUtilityRow(
@@ -138,8 +133,6 @@ fun MoreScreen(
                         -> {
                             SettingsHubRow(
                                 title = stringResource(item.titleRes),
-                                subtitle = item.subtitleRes?.let { stringResource(it) },
-                                icon = item.icon,
                                 onClick = if (item == MoreUtilityItem.Categories) {
                                     onClickCategories
                                 } else {
@@ -151,7 +144,7 @@ fun MoreScreen(
                 }
             }
             item(key = "spacer_quick_access") {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             sections.fastForEachIndexed { index, group ->
@@ -159,7 +152,7 @@ fun MoreScreen(
                     PreferenceGroupHeader(title = stringResource(group.section.titleRes))
                 }
                 item(key = "card_${group.section.name}") {
-                    MatteGroupedCard(items = group.items) { entry ->
+                    SettingsSectionList(items = group.items) { entry ->
                         when (entry) {
                             is MoreHubEntry.Settings -> {
                                 val destination = entry.destination
@@ -175,10 +168,28 @@ fun MoreScreen(
                                     SettingsMainDestination.Advanced -> onClickAdvanced
                                     SettingsMainDestination.About -> onClickAbout
                                 }
+                                val versionLabel = if (destination == SettingsMainDestination.About) {
+                                    AboutScreen.getVersionName(buildTime = null)
+                                } else {
+                                    null
+                                }
                                 SettingsHubRow(
                                     title = stringResource(destination.titleRes),
-                                    subtitle = destination.subtitleText(),
-                                    icon = destination.icon,
+                                    trailingContent = if (versionLabel != null) {
+                                        {
+                                            Text(
+                                                text = versionLabel,
+                                                color = MaterialTheme.colorScheme.subtle,
+                                                style = MaterialTheme.typography.tabular.copy(
+                                                    fontSize = 12.sp,
+                                                    fontFamily = FontFamily.Monospace,
+                                                ),
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
                                     onClick = onClick,
                                 )
                             }
@@ -192,8 +203,6 @@ fun MoreScreen(
                                 }
                                 SettingsHubRow(
                                     title = stringResource(resource.titleRes),
-                                    subtitle = null,
-                                    icon = resource.icon,
                                     onClick = onClick,
                                 )
                             }
@@ -202,7 +211,7 @@ fun MoreScreen(
                 }
                 if (index < sections.lastIndex) {
                     item(key = "spacer_${group.section.name}") {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
             }
@@ -216,33 +225,18 @@ fun MoreScreen(
 
 internal data class DownloadQueueVisualStyle(
     val iconTint: Color,
-    val pillContainerColor: Color,
-    val pillBorderColor: Color?,
 )
 
 internal fun resolveDownloadQueueVisualStyle(
     tone: DownloadQueueTone,
     onSurface: Color,
-    surfaceInset: Color,
     emerald: Color,
     amber: Color,
 ): DownloadQueueVisualStyle {
     return when (tone) {
-        DownloadQueueTone.Emerald -> DownloadQueueVisualStyle(
-            iconTint = emerald,
-            pillContainerColor = emerald.copy(alpha = 0.12f),
-            pillBorderColor = emerald.copy(alpha = 0.18f),
-        )
-        DownloadQueueTone.Amber -> DownloadQueueVisualStyle(
-            iconTint = amber,
-            pillContainerColor = amber.copy(alpha = 0.12f),
-            pillBorderColor = amber.copy(alpha = 0.18f),
-        )
-        DownloadQueueTone.Neutral -> DownloadQueueVisualStyle(
-            iconTint = onSurface,
-            pillContainerColor = surfaceInset,
-            pillBorderColor = null,
-        )
+        DownloadQueueTone.Emerald -> DownloadQueueVisualStyle(iconTint = emerald)
+        DownloadQueueTone.Amber -> DownloadQueueVisualStyle(iconTint = amber)
+        DownloadQueueTone.Neutral -> DownloadQueueVisualStyle(iconTint = onSurface)
     }
 }
 
@@ -254,26 +248,30 @@ private fun DownloadQueueUtilityRow(
     val presentation = resolveDownloadQueuePresentation(downloadQueueState)
     val style = resolveDownloadQueueVisualStyle(
         tone = presentation.tone,
-        onSurface = MaterialTheme.colorScheme.onSurface,
-        surfaceInset = MaterialTheme.colorScheme.surfaceInset,
+        onSurface = MaterialTheme.colorScheme.subtle,
         emerald = MaterialTheme.colorScheme.emerald,
         amber = MaterialTheme.colorScheme.amber,
     )
-    val pillText = presentation.pillText
+    val countText = presentation.pillText
+    val subtitle = if (downloadQueueState is DownloadQueueState.Stopped) {
+        null
+    } else {
+        presentation.subtitle.asString()
+    }
     SettingsHubRow(
         title = stringResource(MoreUtilityItem.DownloadQueue.titleRes),
-        subtitle = presentation.subtitle.asString(),
-        icon = MoreUtilityItem.DownloadQueue.icon,
+        subtitle = subtitle,
         onClick = onClick,
-        iconTint = style.iconTint,
-        trailingContent = if (pillText != null) {
+        trailingContent = if (countText != null) {
             {
-                Pill(
-                    text = pillText,
-                    color = style.pillContainerColor,
-                    contentColor = style.iconTint,
-                    style = MaterialTheme.typography.tabular,
-                    border = style.pillBorderColor?.let { BorderStroke(1.dp, it) },
+                Text(
+                    text = countText,
+                    color = style.iconTint,
+                    style = MaterialTheme.typography.tabular.copy(
+                        fontSize = 12.sp,
+                        fontFamily = FontFamily.Monospace,
+                    ),
+                    maxLines = 1,
                 )
             }
         } else {

@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,10 +78,13 @@ internal fun BasePreferenceWidget(
                 Text(
                     modifier = Modifier.padding(start = textStartPadding, end = PrefsHorizontalPadding),
                     text = title,
+                    color = MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = titleMaxLines,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = TitleFontSize,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = TitleFontSize,
+                        fontWeight = FontWeight.Normal,
+                    ),
                 )
             }
             subcomponent?.invoke(this)
@@ -134,8 +138,8 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier {
 
 internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
-internal val PrefsVerticalPadding = 12.dp
+internal val PrefsVerticalPadding = 14.dp
 internal val PreferenceIconStartPadding = 14.dp
 internal val PreferenceIconTextGap = 12.dp
-internal val TitleFontSize = 16.sp
+internal val TitleFontSize = 14.sp
 internal val DisabledAlpha = 0.38f

@@ -1,16 +1,13 @@
 package eu.kanade.presentation.more.settings
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +27,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsReaderScreen
 import eu.kanade.presentation.more.settings.screen.SettingsSecurityScreen
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen
+import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -326,47 +324,39 @@ internal fun SettingsMainDestination.subtitleText(): String? {
     }
 }
 
-internal val SettingsCardCornerRadius = 20.dp
-
 @Composable
-internal fun <T> MatteGroupedCard(
+internal fun <T> SettingsSectionList(
     items: List<T>,
     modifier: Modifier = Modifier,
     footer: (@Composable () -> Unit)? = null,
     itemContent: @Composable (T) -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(SettingsCardCornerRadius),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Column {
-            items.fastForEachIndexed { index, item ->
-                itemContent(item)
-                if (index < items.lastIndex || footer != null) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.borderHairline,
-                    )
-                }
+    Column(modifier = modifier) {
+        items.fastForEachIndexed { index, item ->
+            itemContent(item)
+            if (index < items.lastIndex || footer != null) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
             }
-            footer?.invoke()
         }
+        footer?.invoke()
     }
 }
 
 @Composable
 internal fun SettingsHubRow(
     title: String,
-    subtitle: String?,
-    icon: ImageVector,
+    subtitle: String? = null,
+    icon: ImageVector? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconTint: Color = MaterialTheme.colorScheme.onSurface,
     titleMaxLines: Int = 2,
     trailingContent: (@Composable () -> Unit)? = null,
-    showChevron: Boolean = true,
+    showChevron: Boolean = false,
 ) {
     val widget: (@Composable () -> Unit)? = if (trailingContent != null || showChevron) {
         {
@@ -380,7 +370,7 @@ internal fun SettingsHubRow(
                         imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.subtle,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -393,7 +383,7 @@ internal fun SettingsHubRow(
         modifier = modifier,
         title = title,
         subtitle = subtitle,
-        icon = icon,
+        icon = null,
         iconTint = iconTint,
         titleMaxLines = titleMaxLines,
         widget = widget,

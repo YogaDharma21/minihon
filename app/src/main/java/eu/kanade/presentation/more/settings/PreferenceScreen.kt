@@ -128,7 +128,7 @@ fun PreferenceScreen(
             }
             if (i < containers.lastIndex) {
                 item {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
                 }
             }
         }
@@ -140,7 +140,7 @@ private fun PreferenceCard(
     items: List<Preference.PreferenceItem<*, *>>,
     highlightKey: String?,
 ) {
-    MatteGroupedCard(items = items) { item ->
+    SettingsSectionList(items = items) { item ->
         PreferenceItem(
             item = item,
             highlightKey = highlightKey,

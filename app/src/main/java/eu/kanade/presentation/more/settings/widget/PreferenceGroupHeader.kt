@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun PreferenceGroupHeader(title: String, highlighted: Boolean = false) {
@@ -19,16 +20,16 @@ fun PreferenceGroupHeader(title: String, highlighted: Boolean = false) {
         modifier = Modifier
             .fillMaxWidth()
             .highlightBackground(highlighted)
-            .padding(bottom = 8.dp, top = 14.dp),
+            .padding(top = 20.dp, bottom = 6.dp),
     ) {
         Text(
-            text = title.uppercase(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = title,
+            color = MaterialTheme.colorScheme.subtle,
             modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.16.sp,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.01.sp,
             ),
         )
     }

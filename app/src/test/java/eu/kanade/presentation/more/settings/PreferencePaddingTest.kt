@@ -50,15 +50,14 @@ class PreferencePaddingTest {
     }
 
     @Test
-    fun `preference spacing constants match variant A spec`() {
+    fun `preference spacing constants match zen spec`() {
         PreferenceIconStartPadding shouldBe 14.dp
         PreferenceIconTextGap shouldBe 12.dp
-        PrefsVerticalPadding shouldBe 12.dp
+        PrefsVerticalPadding shouldBe 14.dp
     }
 
     @Test
-    fun `settings icon and card geometry match spec`() {
+    fun `settings icon geometry matches spec`() {
         SettingsIconSize shouldBe 22.dp
-        SettingsCardCornerRadius shouldBe 20.dp
     }
 }

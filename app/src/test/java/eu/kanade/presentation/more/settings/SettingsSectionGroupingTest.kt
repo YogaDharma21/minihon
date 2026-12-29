@@ -184,46 +184,36 @@ class SettingsSectionGroupingTest {
     }
 
     @Test
-    fun `download queue visual styles resolve icon tint and pill styling`() {
+    fun `download queue visual styles resolve icon tint`() {
         val onSurface = Color(0xFFF4F4F2)
-        val surfaceInset = Color(0x09FFFFFF)
         val emerald = Color(0xFFA9BFA9)
         val amber = Color(0xFFD2BD93)
 
         resolveDownloadQueueVisualStyle(
             tone = DownloadQueueTone.Neutral,
             onSurface = onSurface,
-            surfaceInset = surfaceInset,
             emerald = emerald,
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = onSurface,
-            pillContainerColor = surfaceInset,
-            pillBorderColor = null,
         )
 
         resolveDownloadQueueVisualStyle(
             tone = DownloadQueueTone.Emerald,
             onSurface = onSurface,
-            surfaceInset = surfaceInset,
             emerald = emerald,
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = emerald,
-            pillContainerColor = emerald.copy(alpha = 0.12f),
-            pillBorderColor = emerald.copy(alpha = 0.18f),
         )
 
         resolveDownloadQueueVisualStyle(
             tone = DownloadQueueTone.Amber,
             onSurface = onSurface,
-            surfaceInset = surfaceInset,
             emerald = emerald,
             amber = amber,
         ) shouldBe DownloadQueueVisualStyle(
             iconTint = amber,
-            pillContainerColor = amber.copy(alpha = 0.12f),
-            pillBorderColor = amber.copy(alpha = 0.18f),
         )
     }
 }
