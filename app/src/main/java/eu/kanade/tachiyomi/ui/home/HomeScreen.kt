@@ -161,6 +161,7 @@ object HomeScreen : Screen() {
             val graph = remember { context.appGraph }
             val downloadedOnly by graph.basePreferences.downloadedOnly.collectAsState()
             val incognitoMode by graph.basePreferences.incognitoMode.collectAsState()
+            val showNavLabels by graph.uiPreferences.showNavLabels.collectAsState()
             var showQuickSettings by remember { mutableStateOf(false) }
 
             val updatesBadgeCount by remember(graph) {
@@ -284,9 +285,9 @@ object HomeScreen : Screen() {
                             ) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = Color(0xFF121316),
-                                    border = BorderStroke(1.dp, Color(0x12FFFFFF)),
-                                    shadowElevation = 8.dp,
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                                    shadowElevation = 2.dp,
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
@@ -319,6 +320,7 @@ object HomeScreen : Screen() {
                                                 tab = tab,
                                                 badgeCount = badgeCount,
                                                 selected = selected,
+                                                showLabel = showNavLabels,
                                                 onClick = {
                                                     showQuickSettings = false
                                                     if (!selected) {
@@ -349,7 +351,7 @@ object HomeScreen : Screen() {
                                     shape = CircleShape,
                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                                    shadowElevation = 8.dp,
+                                    shadowElevation = 2.dp,
                                     onClick = { showQuickSettings = !showQuickSettings },
                                 ) {
                                     Box(
@@ -506,7 +508,7 @@ object HomeScreen : Screen() {
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-            shadowElevation = 12.dp,
+            shadowElevation = 4.dp,
             modifier = modifier.width(240.dp),
         ) {
             Column(
@@ -612,6 +614,7 @@ object HomeScreen : Screen() {
         tab: eu.kanade.presentation.util.Tab,
         badgeCount: Int,
         selected: Boolean,
+        showLabel: Boolean,
         onClick: () -> Unit,
     ) {
         val backgroundColor by animateColorAsState(
@@ -661,7 +664,7 @@ object HomeScreen : Screen() {
                 }
 
                 AnimatedVisibility(
-                    visible = selected,
+                    visible = selected && showLabel,
                     enter = fadeIn(animationSpec = tween(280, delayMillis = 60)) + expandHorizontally(
                         animationSpec = tween(380, easing = FastOutSlowInEasing),
                         expandFrom = Alignment.Start,

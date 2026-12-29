@@ -347,7 +347,7 @@ internal fun <T> MatteGroupedCard(
                 if (index < items.lastIndex || footer != null) {
                     HorizontalDivider(
                         thickness = 1.dp,
-                        color = Color(0x0AFFFFFF),
+                        color = MaterialTheme.colorScheme.borderHairline,
                     )
                 }
             }

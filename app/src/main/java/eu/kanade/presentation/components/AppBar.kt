@@ -69,6 +69,7 @@ import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.Search
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -151,8 +152,8 @@ fun AppBar(
     ) {
         Surface(
             shape = if (hasSubtitle) RoundedCornerShape(24.dp) else CircleShape,
-            color = backgroundColor ?: Color(0xFF121316),
-            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+            color = backgroundColor ?: MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
             shadowElevation = 8.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {

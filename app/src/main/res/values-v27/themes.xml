@@ -2,7 +2,7 @@
 <resources>
     <style name="Base.V27.Tachiyomi" parent="Base.Theme.Tachiyomi">
         <item name="android:navigationBarColor">@color/tachiyomi_background</item>
-        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLightNavigationBar">@bool/window_light_system_bars</item>
     </style>
 
     <style name="Theme.Tachiyomi" parent="Base.V27.Tachiyomi" />

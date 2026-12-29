@@ -251,6 +251,15 @@
     <string name="theme_yotsuba">Yotsuba</string>
     <string name="theme_tidalwave">Tidal Wave</string>
     <string name="pref_dark_theme_pure_black">Pure black dark mode</string>
+    <string name="pref_app_palette">Palette</string>
+    <string name="palette_slate">Slate</string>
+    <string name="palette_charcoal">Charcoal</string>
+    <string name="pref_app_accent">Accent</string>
+    <string name="accent_steel">Steel</string>
+    <string name="accent_sage">Sage</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_clay">Clay</string>
+    <string name="pref_show_nav_labels">Show nav labels</string>
     <string name="pref_relative_format">Relative timestamps</string>
     <!-- "Today" instead of "2023-12-31" -->
     <string name="pref_relative_format_summary">\"%1$s\" instead of \"%2$s\"</string>

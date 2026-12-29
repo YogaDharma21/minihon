@@ -11,7 +11,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +28,7 @@ fun ActionButton(
         modifier = modifier,
         onClick = onClick,
         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
-        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFF4F4F2)),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -38,12 +37,12 @@ fun ActionButton(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Color(0xFFF4F4F2),
+                tint = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = title,
                 textAlign = TextAlign.Center,
-                color = Color(0xFF8A8C92),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 minLines = 2,
                 maxLines = 2,

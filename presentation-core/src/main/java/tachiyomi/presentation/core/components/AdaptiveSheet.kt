@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,6 +49,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.theme.borderHairline
 import kotlin.math.roundToInt
 
 @Composable
@@ -99,8 +99,8 @@ fun AdaptiveSheet(
                     .padding(vertical = 16.dp)
                     .then(modifier),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
                 content = {
                     BackHandler(
@@ -186,8 +186,8 @@ fun AdaptiveSheet(
                         flingBehavior = flingBehavior,
                     ),
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
                 content = {
                     BackHandler(

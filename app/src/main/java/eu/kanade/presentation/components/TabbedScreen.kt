@@ -87,6 +87,8 @@ import tachiyomi.presentation.core.components.LocalScrollChromeObserver
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -232,7 +234,7 @@ fun TabbedScreen(
                             Surface(
                                 shape = RoundedCornerShape(24.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer,
-                                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                                 shadowElevation = 8.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -322,8 +324,8 @@ fun TabbedScreen(
 
                                     Surface(
                                         shape = CircleShape,
-                                        color = Color(0x0EFFFFFF),
-                                        border = BorderStroke(1.dp, Color(0x10FFFFFF)),
+                                        color = MaterialTheme.colorScheme.surfaceInset,
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Row(

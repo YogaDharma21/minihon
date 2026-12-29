@@ -35,6 +35,8 @@ import mihon.icons.materialsymbols.rounded.RadioButtonChecked
 import mihon.icons.materialsymbols.rounded.RadioButtonUnchecked
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 import androidx.compose.material3.DropdownMenuItem as ComposeDropdownMenuItem
 
@@ -50,8 +52,8 @@ fun DropdownMenu(
     scrollState: ScrollState = rememberScrollState(),
     properties: PopupProperties = PopupProperties(focusable = true),
     shape: Shape = RoundedCornerShape(16.dp),
-    containerColor: Color = Color(0xFF17181C),
-    border: BorderStroke? = BorderStroke(1.dp, Color(0x12FFFFFF)),
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
     shadowElevation: Dp = 8.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -75,21 +77,26 @@ fun MenuDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         thickness = 1.dp,
-        color = Color(0x12FFFFFF),
+        color = MaterialTheme.colorScheme.borderHairline,
     )
 }
 
 @Composable
 private fun dropdownMenuItemColors(isDestructive: Boolean): MenuItemColors {
-    val textColor = if (isDestructive) Color(0xFFC99A90) else Color(0xFFF4F4F2)
-    val iconColor = if (isDestructive) Color(0xFFC99A90) else Color(0xFF8A8C92)
+    val textColor = if (isDestructive) MaterialTheme.colorScheme.crimson else MaterialTheme.colorScheme.onSurface
+    val iconColor = if (isDestructive) {
+        MaterialTheme.colorScheme.crimson
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val disabledColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
     return MenuDefaults.itemColors(
         textColor = textColor,
         leadingIconColor = iconColor,
         trailingIconColor = iconColor,
-        disabledTextColor = Color(0xFF5F6065),
-        disabledLeadingIconColor = Color(0xFF5F6065),
-        disabledTrailingIconColor = Color(0xFF5F6065),
+        disabledTextColor = disabledColor,
+        disabledLeadingIconColor = disabledColor,
+        disabledTrailingIconColor = disabledColor,
     )
 }
 
@@ -116,7 +123,7 @@ fun DropdownMenuItem(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF8A8C92),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -148,13 +155,13 @@ fun RadioMenuItem(
                 Icon(
                     imageVector = MaterialSymbols.Rounded.RadioButtonChecked,
                     contentDescription = stringResource(MR.strings.selected),
-                    tint = Color(0xFFF2F1EC),
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             } else {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.RadioButtonUnchecked,
                     contentDescription = stringResource(MR.strings.not_selected),
-                    tint = Color(0xFF8A8C92),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
@@ -181,7 +188,7 @@ fun NestedMenuItem(
                 Icon(
                     imageVector = MaterialSymbols.AutoMirroredRounded.ArrowRight,
                     contentDescription = null,
-                    tint = Color(0xFF8A8C92),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
         )

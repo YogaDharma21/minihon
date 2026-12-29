@@ -5,6 +5,8 @@
     <!-- Base Theme -->
     <!--============-->
 
+    <bool name="window_light_system_bars">true</bool>
+
     <!--== Theme Base ==-->
     <style name="Base.Theme.Tachiyomi" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Disallow "Force dark theme" -->
@@ -57,7 +59,7 @@
         <item name="android:textDirection">locale</item>
 
         <!-- Themes -->
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">@bool/window_light_system_bars</item>
         <item name="android:statusBarColor">@color/tachiyomi_background</item>
         <item name="android:navigationBarColor">@color/tachiyomi_background</item>
         <item name="android:navigationBarDividerColor" tools:targetApi="o_mr1">@null</item>

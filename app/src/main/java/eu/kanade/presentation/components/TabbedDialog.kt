@@ -12,6 +12,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 
 object TabbedDialogPaddings {
     val Horizontal = 24.dp
@@ -60,7 +62,7 @@ fun TabbedDialog(
                     selectedTabIndex = pagerState.currentPage,
                     containerColor = Color.Transparent,
                     divider = {
-                        HorizontalDivider(color = Color(0x12FFFFFF))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
                     },
                 ) {
                     tabTitles.fastForEachIndexed { index, tab ->
@@ -68,8 +70,8 @@ fun TabbedDialog(
                             selected = pagerState.currentPage == index,
                             onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                             text = { TabText(text = tab) },
-                            selectedContentColor = Color(0xFFF4F4F2),
-                            unselectedContentColor = Color(0xFF8A8C92),
+                            selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -97,7 +99,7 @@ private fun MoreMenu(
             Icon(
                 imageVector = MaterialSymbols.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.label_more),
-                tint = Color(0xFF8A8C92),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         DropdownMenu(

@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -324,26 +323,15 @@ private data class AboutPalette(
 
 @Composable
 private fun rememberAboutPalette(): AboutPalette {
-    val isLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val colorScheme = MaterialTheme.colorScheme
-    return remember(isLight, colorScheme) {
-        if (isLight) {
-            AboutPalette(
-                emerald = Color(0xFF4F7357),
-                crimson = Color(0xFFA2544A),
-                steelBlue = Color(0xFF5C6B7A),
-                hairline = Color(0xFF151514).copy(alpha = 0.09f),
-                divider = Color(0xFF151514).copy(alpha = 0.06f),
-            )
-        } else {
-            AboutPalette(
-                emerald = colorScheme.emerald,
-                crimson = colorScheme.crimson,
-                steelBlue = colorScheme.steelBlue,
-                hairline = colorScheme.borderHairline,
-                divider = Color(0x0AFFFFFF),
-            )
-        }
+    return remember(colorScheme) {
+        AboutPalette(
+            emerald = colorScheme.emerald,
+            crimson = colorScheme.crimson,
+            steelBlue = colorScheme.steelBlue,
+            hairline = colorScheme.borderHairline,
+            divider = colorScheme.borderHairline,
+        )
     }
 }
 

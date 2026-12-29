@@ -9,8 +9,12 @@ import androidx.compose.ui.platform.LocalLocale
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppAccent
+import eu.kanade.domain.ui.model.AppPalette
 import eu.kanade.domain.ui.model.TabletUiMode
+import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
+import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.util.rememberIs24HourSystem
@@ -36,7 +40,58 @@ object SettingsAppearanceScreen : SearchableSettings {
         val uiPreferences = remember { context.appGraph.uiPreferences }
 
         return listOf(
+            getThemeGroup(uiPreferences = uiPreferences),
             getDisplayGroup(uiPreferences = uiPreferences),
+        )
+    }
+
+    @Composable
+    private fun getThemeGroup(
+        uiPreferences: UiPreferences,
+    ): Preference.PreferenceGroup {
+        val themeEntries = mapOf(
+            ThemeMode.DARK to stringResource(MR.strings.theme_dark),
+            ThemeMode.LIGHT to stringResource(MR.strings.theme_light),
+            ThemeMode.SYSTEM to stringResource(MR.strings.theme_system),
+        )
+        val paletteEntries = mapOf(
+            AppPalette.SLATE to stringResource(MR.strings.palette_slate),
+            AppPalette.CHARCOAL to stringResource(MR.strings.palette_charcoal),
+        )
+        val accentEntries = mapOf(
+            AppAccent.STEEL to stringResource(MR.strings.accent_steel),
+            AppAccent.SAGE to stringResource(MR.strings.accent_sage),
+            AppAccent.AMBER to stringResource(MR.strings.accent_amber),
+            AppAccent.CLAY to stringResource(MR.strings.accent_clay),
+        )
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.pref_category_theme),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.themeMode,
+                    entries = themeEntries,
+                    title = stringResource(MR.strings.pref_category_theme),
+                    onValueChanged = {
+                        setAppCompatDelegateThemeMode(it)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appPalette,
+                    entries = paletteEntries,
+                    title = stringResource(MR.strings.pref_app_palette),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appAccent,
+                    entries = accentEntries,
+                    title = stringResource(MR.strings.pref_app_accent),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showNavLabels,
+                    title = stringResource(MR.strings.pref_show_nav_labels),
+                ),
+            ),
         )
     }
 
