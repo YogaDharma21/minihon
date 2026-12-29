@@ -1,33 +1,74 @@
 package tachiyomi.presentation.core.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+
+private val ColorScheme.isDarkPalette: Boolean
+    get() = background.luminance() < 0.5f
+
+private val ColorScheme.isSlatePalette: Boolean
+    get() = background == Color(0xFF14141B) || background == Color(0xFFF3F4F7)
 
 val ColorScheme.active: Color
     @Composable
-    get() {
-        return if (isSystemInDarkTheme()) Color(255, 235, 59) else Color(255, 193, 7)
-    }
+    get() = secondary
+
+val ColorScheme.pigment: Color
+    get() = primary
+
+val ColorScheme.signal: Color
+    get() = secondary
 
 val ColorScheme.emerald: Color
-    get() = Color(0xFFA9BFA9)
+    get() = when {
+        !isDarkPalette -> Color(0xFF4F7357)
+        isSlatePalette -> Color(0xFF86BF96)
+        else -> Color(0xFFA9BFA9)
+    }
 
 val ColorScheme.crimson: Color
-    get() = Color(0xFFC99A90)
+    get() = when {
+        !isDarkPalette -> Color(0xFFA2544A)
+        isSlatePalette -> Color(0xFFE28D82)
+        else -> Color(0xFFC99A90)
+    }
 
 val ColorScheme.amber: Color
-    get() = Color(0xFFD2BD93)
+    get() = when {
+        !isDarkPalette -> Color(0xFF8A6B34)
+        isSlatePalette -> Color(0xFFDDB978)
+        else -> Color(0xFFD2BD93)
+    }
 
 val ColorScheme.steelBlue: Color
-    get() = Color(0xFFA6B0BD)
+    get() = when {
+        !isDarkPalette && isSlatePalette -> Color(0xFF506384)
+        !isDarkPalette -> Color(0xFF5C6B7A)
+        isSlatePalette -> Color(0xFF93ADD4)
+        else -> Color(0xFFA6B0BD)
+    }
 
 val ColorScheme.subtle: Color
-    get() = Color(0xFF5F6065)
+    get() = when {
+        !isDarkPalette && isSlatePalette -> Color(0xFF656875)
+        !isDarkPalette -> Color(0xFF686660)
+        isSlatePalette -> Color(0xFF8E91A2)
+        else -> Color(0xFF8A8C92)
+    }
 
 val ColorScheme.borderHairline: Color
-    get() = Color(0xFFFFFFFF).copy(alpha = 0.07f)
+    get() = when {
+        isDarkPalette -> Color(0xFFFFFFFF).copy(alpha = 0.07f)
+        isSlatePalette -> Color(0xFF171820).copy(alpha = 0.09f)
+        else -> Color(0xFF151514).copy(alpha = 0.09f)
+    }
 
 val ColorScheme.surfaceInset: Color
-    get() = Color(0x09FFFFFF)
+    get() = when {
+        isDarkPalette && isSlatePalette -> Color(0xFF101016)
+        isDarkPalette -> Color(0x09FFFFFF)
+        isSlatePalette -> Color(0xFF171820).copy(alpha = 0.04f)
+        else -> Color(0xFF151514).copy(alpha = 0.035f)
+    }

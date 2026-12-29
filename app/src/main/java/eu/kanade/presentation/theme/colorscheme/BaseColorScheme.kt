@@ -12,6 +12,6 @@ internal abstract class BaseColorScheme {
         isAmoled: Boolean = false,
         overrideDarkSurfaceContainers: Boolean = false,
     ): ColorScheme {
-        return darkScheme
+        return if (isDark) darkScheme else lightScheme
     }
 }
