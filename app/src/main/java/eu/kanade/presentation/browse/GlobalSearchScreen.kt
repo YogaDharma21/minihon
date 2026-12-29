@@ -190,7 +190,7 @@ internal fun GlobalSearchContent(
     val inlineEmptyEntries = emptyPartition.activeFiltered
 
     LazyColumn(
-        contentPadding = contentPadding + PaddingValues(vertical = 6.dp),
+        contentPadding = contentPadding + PaddingValues(top = 12.dp, bottom = 24.dp),
     ) {
         items(
             items = partitions.active,

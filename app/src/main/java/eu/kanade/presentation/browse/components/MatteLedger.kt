@@ -1,7 +1,5 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,13 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,7 +35,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -59,6 +53,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -205,18 +200,11 @@ fun LedgerSearchPill(
         }
     }
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(40.dp),
-        shape = CircleShape,
-        color = palette.surfaceInset,
-        border = null,
-    ) {
+    Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
+                .fillMaxWidth()
+                .height(42.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -225,7 +213,7 @@ fun LedgerSearchPill(
                 tint = palette.subtle,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterStart,
@@ -235,7 +223,7 @@ fun LedgerSearchPill(
                         text = placeholder,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = palette.subtle,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                         ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -246,7 +234,7 @@ fun LedgerSearchPill(
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                         color = palette.foreground,
-                        fontSize = 13.sp,
+                        fontSize = 14.sp,
                     ),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     cursorBrush = SolidColor(palette.foreground),
@@ -262,18 +250,22 @@ fun LedgerSearchPill(
                             pendingEmits.clear()
                             currentOnQueryChange("")
                         },
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(28.dp),
                     ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_reset),
                             tint = palette.subtle,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
             }
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = palette.hairline,
+        )
     }
 }
 
@@ -299,25 +291,24 @@ fun LedgerSectionHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = title.uppercase(Locale.ROOT),
+                text = title,
                 modifier = Modifier.weight(1f, fill = false),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = palette.muted,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.6.sp,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    color = palette.subtle,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
                 ),
             )
             if (count != null) {
                 Text(
-                    text = "($count)",
+                    text = count.toString(),
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = palette.muted,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        color = palette.subtle,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Normal,
                         fontFeatureSettings = "tnum",
                     ),
                 )
@@ -327,7 +318,7 @@ fun LedgerSectionHeader(
         if (trailingMeta != null || (actionLabel != null && onActionClick != null)) {
             Spacer(modifier = Modifier.width(8.dp))
             Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (trailingMeta != null) {
@@ -335,9 +326,9 @@ fun LedgerSectionHeader(
                         text = trailingMeta,
                         maxLines = 1,
                         style = MaterialTheme.typography.labelSmall.copy(
-                            color = palette.muted,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
+                            color = palette.subtle,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
                             fontFeatureSettings = "tnum",
                         ),
                     )
@@ -347,12 +338,13 @@ fun LedgerSectionHeader(
                         text = actionLabel,
                         maxLines = 1,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
                             .clickable(role = Role.Button, onClick = onActionClick)
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                            .padding(vertical = 2.dp),
                         style = MaterialTheme.typography.labelMedium.copy(
-                            color = if (actionMuted) palette.muted else palette.foreground,
-                            fontWeight = if (actionMuted) FontWeight.Medium else FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            color = if (actionMuted) palette.subtle else palette.foreground,
+                            fontWeight = FontWeight.Normal,
+                            textDecoration = TextDecoration.Underline,
                         ),
                     )
                 }
@@ -368,26 +360,19 @@ fun LedgerBadgePill(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberMatteLedgerPalette()
-    val (containerColor, contentColor, borderColor) = palette.badgeColors(tone)
-    Surface(
+    val (_, contentColor, _) = palette.badgeColors(tone)
+    Text(
+        text = text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier,
-        shape = CircleShape,
-        color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
-    ) {
-        Text(
-            text = text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = contentColor,
-                fontSize = 10.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-            ),
-        )
-    }
+        style = MaterialTheme.typography.labelSmall.copy(
+            color = contentColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Normal,
+            fontFeatureSettings = "tnum",
+        ),
+    )
 }
 
 @Composable
@@ -396,25 +381,17 @@ fun LedgerIsoChip(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberMatteLedgerPalette()
-    Surface(
+    Text(
+        text = code.uppercase(Locale.ROOT),
+        maxLines = 1,
         modifier = modifier,
-        shape = RoundedCornerShape(6.dp),
-        color = palette.surfaceInset,
-        border = BorderStroke(1.dp, palette.hairline),
-    ) {
-        Text(
-            text = code.uppercase(Locale.ROOT),
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = palette.muted,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.4.sp,
-            ),
-        )
-    }
+        style = MaterialTheme.typography.labelSmall.copy(
+            color = palette.subtle,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Normal,
+        ),
+    )
 }
 
 @Composable
@@ -450,44 +427,34 @@ fun LedgerEmptyCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = rememberMatteLedgerPalette()
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = palette.card,
-        border = BorderStroke(1.dp, palette.hairline),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        Text(
+            text = message,
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = palette.subtle,
+                fontSize = 14.sp,
+            ),
+        )
+        if (actionLabel != null && onAction != null) {
             Text(
-                text = message,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = palette.muted,
-                    fontSize = 12.5.sp,
+                text = actionLabel,
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onAction)
+                    .padding(vertical = 4.dp),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = palette.foreground,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    textDecoration = TextDecoration.Underline,
                 ),
             )
-            if (actionLabel != null && onAction != null) {
-                Surface(
-                    onClick = onAction,
-                    shape = CircleShape,
-                    color = palette.surfaceInset,
-                    border = BorderStroke(1.dp, palette.hairline),
-                ) {
-                    Text(
-                        text = actionLabel,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = palette.foreground,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                    )
-                }
-            }
         }
     }
 }
@@ -497,36 +464,18 @@ fun LedgerCardRow(
     index: Int,
     lastIndex: Int,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 18.dp,
+    @Suppress("UNUSED_PARAMETER") cornerRadius: Dp = 18.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val palette = rememberMatteLedgerPalette()
-    val shape = ledgerRowRoundedShape(
-        index = index,
-        lastIndex = lastIndex,
-        cornerRadius = cornerRadius,
-    )
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(palette.card)
-            .ledgerItemBorder(
-                index = index,
-                lastIndex = lastIndex,
-                hairlineColor = palette.hairline,
-                cornerRadius = cornerRadius,
-            ),
-    ) {
-        if (index > 0) {
-            // Inset divider by 1.dp so it does not double-blend under the left/right outer hairlines.
+    Column(modifier = modifier.fillMaxWidth()) {
+        content()
+        if (index < lastIndex) {
             HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 1.dp),
                 thickness = 1.dp,
-                color = palette.divider,
+                color = palette.hairline,
             )
         }
-        content()
     }
 }
 

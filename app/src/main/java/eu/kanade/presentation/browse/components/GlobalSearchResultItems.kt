@@ -1,24 +1,17 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,30 +20,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.SourceSearchEntry
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.roundedfilled.Error
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.crimson
-import tachiyomi.presentation.core.theme.surfaceInset
+import tachiyomi.presentation.core.theme.subtle
 import java.util.Locale
-
-private val BentoSectionShape = RoundedCornerShape(18.dp)
-private val MonogramTileSize = 30.dp
-private val MonogramTileShape = RoundedCornerShape(9.dp)
-private val LangBadgeShape = RoundedCornerShape(4.dp)
 
 data class EmptySourcesSummary(
     val sources: List<Source>,
@@ -144,90 +129,61 @@ fun GlobalSearchResultItem(
         pluralStringResource(MR.plurals.global_search_result_count, itemCount, itemCount)
     }
 
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = BentoSectionShape,
-        color = BentoCardDefaults.SurfaceColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+            .padding(top = 20.dp, bottom = 8.dp),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 12.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SourceHeaderIdentity(
-                    title = title,
-                    langCode = langCode,
-                    countText = countText,
-                    modifier = Modifier.weight(1f),
-                    onClick = onClickSource,
+            SourceHeaderIdentity(
+                title = title,
+                langCode = langCode,
+                countText = countText,
+                modifier = Modifier.weight(1f),
+                onClick = onClickSource,
+            )
+
+            if (actions.showFilterReopen) {
+                Text(
+                    text = stringResource(MR.strings.action_filter),
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = onClickViewAll)
+                        .padding(vertical = 2.dp),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        textDecoration = TextDecoration.Underline,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (actions.showFilterReopen) {
-                        Surface(
-                            onClick = onClickViewAll,
-                            shape = BentoCardDefaults.PillShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = stringResource(MR.strings.action_filter),
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-
-                    BentoCardActionContainer(
-                        onClick = if (actions.showViewAll) onClickViewAll else onClickSource,
-                        color = BentoCardDefaults.IconWellColor,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                    ) {
-                        Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                            contentDescription = if (actions.showViewAll) {
-                                stringResource(MR.strings.global_search_view_all_count, itemCount)
-                            } else {
-                                stringResource(MR.strings.browse)
-                            },
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            content()
+            if (actions.showViewAll) {
+                Text(
+                    text = stringResource(MR.strings.global_search_view_all_count, itemCount),
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = onClickViewAll)
+                        .padding(vertical = 2.dp),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = "tnum",
+                        textDecoration = TextDecoration.Underline,
+                        color = MaterialTheme.colorScheme.subtle,
+                    ),
+                )
+            }
         }
+
+        content()
     }
 }
 
@@ -240,89 +196,48 @@ internal fun SourceHeaderIdentity(
     onClick: (() -> Unit)? = null,
 ) {
     val clickModifier = if (onClick != null) {
-        Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
+        Modifier.clickable(onClick = onClick)
     } else {
         Modifier
     }
     Row(
         modifier = modifier.then(clickModifier),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            modifier = Modifier.size(MonogramTileSize),
-            shape = MonogramTileShape,
-            color = BentoCardDefaults.IconWellColor,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = formatSourceMonogram(title),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = title,
-                    modifier = Modifier.weight(1f, fill = false),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                )
-                if (langCode.isNotBlank()) {
-                    Surface(
-                        shape = LangBadgeShape,
-                        color = MaterialTheme.colorScheme.surfaceInset,
-                    ) {
-                        Text(
-                            text = langCode.uppercase(Locale.ROOT),
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                            maxLines = 1,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
-                }
-            }
-
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.subtle,
+            ),
+        )
+        if (langCode.isNotBlank()) {
             Text(
-                text = countText,
+                text = langCode.uppercase(Locale.ROOT),
                 maxLines = 1,
-                style = MaterialTheme.typography.bodySmall.copy(
+                style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontFeatureSettings = "tnum",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle.copy(alpha = 0.72f),
                 ),
             )
         }
+        Text(
+            text = countText,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.subtle.copy(alpha = 0.72f),
+                fontFeatureSettings = "tnum",
+            ),
+        )
     }
 }
 
@@ -331,13 +246,13 @@ fun GlobalSearchLoadingResultItem() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 20.dp),
+            .padding(vertical = 18.dp),
     ) {
         CircularProgressIndicator(
             modifier = Modifier
-                .size(18.dp)
+                .size(16.dp)
                 .align(Alignment.Center),
-            strokeWidth = 2.dp,
+            strokeWidth = 1.5.dp,
         )
     }
 }
@@ -349,40 +264,30 @@ fun GlobalSearchErrorCard(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val crimson = MaterialTheme.colorScheme.crimson
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = BentoSectionShape,
-        color = crimson.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, crimson.copy(alpha = 0.32f)),
+            .padding(top = 12.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(
-                imageVector = MaterialSymbols.RoundedFilled.Error,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.crimson,
-                modifier = Modifier.size(20.dp),
-            )
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = stringResource(MR.strings.global_search_source_failed, sourceName),
+                    text = sourceName,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.subtle,
                     ),
                 )
                 Text(
@@ -390,29 +295,30 @@ fun GlobalSearchErrorCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.crimson,
                     ),
                 )
             }
-            Surface(
-                onClick = onRetry,
-                shape = BentoCardDefaults.PillShape,
-                color = crimson.copy(alpha = 0.20f),
-                border = BorderStroke(1.dp, crimson.copy(alpha = 0.32f)),
-            ) {
-                Text(
-                    text = stringResource(MR.strings.action_retry),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                )
-            }
+            Text(
+                text = stringResource(MR.strings.action_retry),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onRetry)
+                    .padding(vertical = 4.dp),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    textDecoration = TextDecoration.Underline,
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+            )
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
 
@@ -424,112 +330,102 @@ fun GlobalSearchCollapsedEmptyCard(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = BentoSectionShape,
-        color = BentoCardDefaults.SurfaceColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+            .padding(top = 20.dp),
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = pluralStringResource(
-                        MR.plurals.global_search_empty_sources_summary,
-                        summary.count,
-                        summary.count,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontFeatureSettings = "tnum",
-                    ),
+            Text(
+                text = pluralStringResource(
+                    MR.plurals.global_search_empty_sources_summary,
+                    summary.count,
+                    summary.count,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+
+            Text(
+                text = stringResource(
+                    if (expanded) {
+                        MR.strings.global_search_empty_sources_hide
+                    } else {
+                        MR.strings.global_search_empty_sources_list
+                    },
+                ),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = { expanded = !expanded })
+                    .padding(vertical = 2.dp),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    textDecoration = TextDecoration.Underline,
+                    color = MaterialTheme.colorScheme.subtle,
+                ),
+            )
+        }
+
+        AnimatedVisibility(visible = expanded) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
                 )
-
-                Surface(
-                    onClick = { expanded = !expanded },
-                    shape = BentoCardDefaults.PillShape,
-                    color = BentoCardDefaults.IconWellColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (expanded) {
-                                MR.strings.global_search_empty_sources_hide
-                            } else {
-                                MR.strings.global_search_empty_sources_list
-                            },
-                        ),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    )
-                }
-            }
-
-            AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    summary.sources.forEach { source ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onClickSource(source) }
-                                .padding(horizontal = 4.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
+                summary.sources.forEach { source ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onClickSource(source) }
+                            .padding(horizontal = 20.dp, vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = source.name,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        )
+                        if (source.lang.isNotBlank()) {
                             Text(
-                                text = source.name,
-                                modifier = Modifier.weight(1f),
+                                text = source.lang.uppercase(Locale.ROOT),
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 11.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.subtle,
                                 ),
-                            )
-                            if (source.lang.isNotBlank()) {
-                                Text(
-                                    text = source.lang.uppercase(Locale.ROOT),
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                )
-                            }
-                            Icon(
-                                imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
                             )
                         }
                     }
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
+                    )
                 }
             }
         }

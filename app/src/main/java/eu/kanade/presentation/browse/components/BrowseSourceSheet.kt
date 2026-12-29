@@ -1,36 +1,33 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -43,10 +40,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,10 +58,6 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
 import kotlinx.coroutines.flow.StateFlow
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Refresh
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.StubSource
@@ -71,6 +65,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.source.local.LocalSource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -189,18 +184,18 @@ fun BrowseSourceSheet(
                     )
 
                     if (source.supportsLatest) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         BrowseSourceSegmentedToggle(
                             listing = listing,
                             onSelectListing = onSelectListing,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 20.dp),
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
 
                 Box(
@@ -232,7 +227,6 @@ fun BrowseSourceSheet(
                                 listOf(
                                     SheetEmptyAction(
                                         label = stringResource(MR.strings.local_source_help_guide),
-                                        icon = MaterialSymbols.AutoMirroredRounded.Help,
                                         onClick = onLocalSourceHelpClick,
                                     ),
                                 )
@@ -241,7 +235,6 @@ fun BrowseSourceSheet(
                                     add(
                                         SheetEmptyAction(
                                             label = stringResource(MR.strings.action_retry),
-                                            icon = MaterialSymbols.Rounded.Refresh,
                                             isPrimary = true,
                                             onClick = {
                                                 if (errorState != null) {
@@ -256,7 +249,6 @@ fun BrowseSourceSheet(
                                         add(
                                             SheetEmptyAction(
                                                 label = stringResource(MR.strings.action_open_in_web_view),
-                                                icon = MaterialSymbols.Rounded.Public,
                                                 onClick = onWebViewClick,
                                             ),
                                         )
@@ -264,7 +256,6 @@ fun BrowseSourceSheet(
                                     add(
                                         SheetEmptyAction(
                                             label = stringResource(MR.strings.label_help),
-                                            icon = MaterialSymbols.AutoMirroredRounded.Help,
                                             onClick = onHelpClick,
                                         ),
                                     )
@@ -407,32 +398,21 @@ private fun BrowseSourceSegmentedToggle(
     onSelectListing: (Listing) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    Row(
         modifier = modifier,
-        shape = BentoCardDefaults.PillShape,
-        color = BentoCardDefaults.IconWellColor,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.Bottom,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SegmentedListingButton(
-                label = stringResource(MR.strings.popular),
-                selected = listing == Listing.Popular,
-                onClick = { onSelectListing(Listing.Popular) },
-                modifier = Modifier.weight(1f),
-            )
-            SegmentedListingButton(
-                label = stringResource(MR.strings.latest),
-                selected = listing == Listing.Latest,
-                onClick = { onSelectListing(Listing.Latest) },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        SegmentedListingButton(
+            label = stringResource(MR.strings.popular),
+            selected = listing == Listing.Popular,
+            onClick = { onSelectListing(Listing.Popular) },
+        )
+        SegmentedListingButton(
+            label = stringResource(MR.strings.latest),
+            selected = listing == Listing.Latest,
+            onClick = { onSelectListing(Listing.Latest) },
+        )
     }
 }
 
@@ -443,51 +423,46 @@ private fun SegmentedListingButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "listingBg",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "listingContent",
-    )
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.subtle
+    }
+    val underlineColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        Color.Transparent
+    }
 
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        modifier = modifier,
-        shape = BentoCardDefaults.PillShape,
-        color = backgroundColor,
+    Column(
+        modifier = modifier
+            .width(IntrinsicSize.Max)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.Start,
     ) {
+        Text(
+            text = label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = contentColor,
+            ),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 12.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = contentColor,
-                ),
-            )
-        }
+                .height(1.dp)
+                .background(underlineColor),
+        )
     }
 }
 
 private data class SheetEmptyAction(
     val label: String,
-    val icon: ImageVector,
     val isPrimary: Boolean = false,
     val onClick: () -> Unit,
 )
@@ -508,59 +483,36 @@ private fun BrowseSourceEmptyState(
             text = message,
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.subtle,
             ),
         )
 
         if (actions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 actions.forEach { action ->
-                    val containerColor = if (action.isPrimary) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        BentoCardDefaults.IconWellColor
-                    }
                     val contentColor = if (action.isPrimary) {
-                        MaterialTheme.colorScheme.onPrimary
-                    } else {
                         MaterialTheme.colorScheme.onSurface
-                    }
-                    val border = if (action.isPrimary) {
-                        null
                     } else {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline)
+                        MaterialTheme.colorScheme.subtle
                     }
-                    Surface(
-                        onClick = action.onClick,
-                        shape = BentoCardDefaults.PillShape,
-                        color = containerColor,
-                        border = border,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Text(
-                                text = action.label,
-                                maxLines = 1,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = contentColor,
-                                ),
-                            )
-                        }
-                    }
+                    Text(
+                        text = action.label,
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = action.onClick)
+                            .padding(vertical = 4.dp),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            textDecoration = if (action.isPrimary) TextDecoration.Underline else TextDecoration.None,
+                            color = contentColor,
+                        ),
+                    )
                 }
             }
         }

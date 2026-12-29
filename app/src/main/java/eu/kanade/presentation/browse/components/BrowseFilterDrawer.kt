@@ -1,6 +1,6 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,24 +16,31 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 
-private val FilterDrawerTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val FilterDrawerTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,7 +52,6 @@ fun BrowseFilterDrawer(
     onClickSettings: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -53,8 +59,8 @@ fun BrowseFilterDrawer(
         modifier = modifier,
         sheetState = sheetState,
         shape = FilterDrawerTopShape,
-        containerColor = palette.canvas,
-        contentColor = palette.foreground,
+        containerColor = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.subtle)
         },
@@ -63,9 +69,9 @@ fun BrowseFilterDrawer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = title,
@@ -73,49 +79,59 @@ fun BrowseFilterDrawer(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = palette.foreground,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
 
                 if (!badgeText.isNullOrBlank()) {
-                    LedgerBadgePill(
+                    Text(
                         text = badgeText,
-                        tone = LedgerTone.Emerald,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum",
+                            color = MaterialTheme.colorScheme.subtle,
+                        ),
                     )
                 }
 
-                if (onClickSettings != null) {
-                    BentoCardActionContainer(
-                        onClick = onClickSettings,
-                        color = palette.raised,
-                        border = BorderStroke(1.dp, palette.hairline),
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                    if (onClickSettings != null) {
+                        IconButton(
+                            onClick = onClickSettings,
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Settings,
+                                contentDescription = stringResource(MR.strings.label_settings),
+                                tint = MaterialTheme.colorScheme.subtle,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.size(32.dp),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Settings,
-                            contentDescription = stringResource(MR.strings.label_settings),
-                            tint = palette.muted,
-                            modifier = Modifier.size(16.dp),
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_close),
+                            tint = MaterialTheme.colorScheme.subtle,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
-                }
-
-                BentoCardActionContainer(
-                    onClick = onDismissRequest,
-                    color = palette.raised,
-                    border = BorderStroke(1.dp, palette.hairline),
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
-                        contentDescription = stringResource(MR.strings.action_close),
-                        tint = palette.muted,
-                        modifier = Modifier.size(16.dp),
-                    )
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = palette.hairline)
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
 
             content()
         }
@@ -133,14 +149,38 @@ fun LazyListScope.browseViewFilterSection(
         key = "browse-view-filter-header",
         contentType = "section-header",
     ) {
-        LedgerSectionHeader(
-            title = "Browse view",
-            count = null,
-            actionLabel = if (hasActiveFilter) stringResource(MR.strings.action_reset) else null,
-            actionMuted = false,
-            onActionClick = if (hasActiveFilter) onResetFilter else null,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Browse view",
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle,
+                ),
+            )
+            if (hasActiveFilter) {
+                Text(
+                    text = stringResource(MR.strings.action_reset),
+                    modifier = Modifier
+                        .clickable(role = Role.Button, onClick = onResetFilter)
+                        .padding(vertical = 2.dp),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        textDecoration = TextDecoration.Underline,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                )
+            }
+        }
     }
 
     item(
@@ -159,10 +199,10 @@ fun LazyListScope.browseViewFilterSection(
         key = "browse-view-filter-divider",
         contentType = "divider",
     ) {
-        val palette = rememberMatteLedgerPalette()
         HorizontalDivider(
-            color = palette.hairline,
-            modifier = Modifier.padding(bottom = 12.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+            modifier = Modifier.padding(bottom = 8.dp),
         )
     }
 }

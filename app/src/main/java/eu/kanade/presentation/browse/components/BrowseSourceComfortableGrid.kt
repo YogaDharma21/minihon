@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,7 +29,6 @@ import kotlinx.coroutines.flow.StateFlow
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.asMangaCover
-import tachiyomi.presentation.core.theme.borderHairline
 
 internal data class BrowseSourceGridStyle(
     val contentPadding: PaddingValues,
@@ -78,8 +74,8 @@ fun BrowseSourceComfortableGrid(
     onMangaClick: (Manga) -> Unit,
     onMangaLongClick: (Manga) -> Unit,
     modifier: Modifier = Modifier,
-    cardColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    cardBorder: BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+    @Suppress("UNUSED_PARAMETER") cardColor: Color = Color.Transparent,
+    @Suppress("UNUSED_PARAMETER") cardBorder: BorderStroke = BorderStroke(0.dp, Color.Transparent),
     useBentoCard: Boolean = false,
     itemSpacing: Dp? = null,
 ) {
@@ -128,8 +124,6 @@ fun BrowseSourceComfortableGrid(
                 BrowseSourceComfortableGridItem(
                     index = index,
                     manga = manga,
-                    cardColor = cardColor,
-                    cardBorder = cardBorder,
                     onClick = { onMangaClick(manga) },
                     onLongClick = { onMangaLongClick(manga) },
                 )
@@ -156,33 +150,21 @@ fun BrowseSourceComfortableGrid(
 private fun BrowseSourceComfortableGridItem(
     index: Int,
     manga: Manga,
-    cardColor: Color,
-    cardBorder: BorderStroke,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = onClick,
 ) {
-    Surface(
+    MangaComfortableGridItem(
         modifier = Modifier.cascadeItemMotion(index = index),
-        shape = RoundedCornerShape(16.dp),
-        color = cardColor,
-        border = cardBorder,
-    ) {
-        MangaComfortableGridItem(
-            title = manga.title,
-            coverData = MangaCover(
-                mangaId = manga.id,
-                sourceId = manga.source,
-                isMangaFavorite = manga.favorite,
-                url = manga.thumbnailUrl,
-                lastModified = manga.coverLastModified,
-            ),
-            coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
-            coverBadgeStart = {
-                InLibraryBadge(enabled = manga.favorite)
-            },
-            onLongClick = onLongClick,
-            onClick = onClick,
-            cardColor = cardColor,
-        )
-    }
+        title = manga.title,
+        coverData = MangaCover(
+            mangaId = manga.id,
+            sourceId = manga.source,
+            isMangaFavorite = manga.favorite,
+            url = manga.thumbnailUrl,
+            lastModified = manga.coverLastModified,
+        ),
+        coverAlpha = if (manga.favorite) CommonMangaItemDefaults.BrowseFavoriteCoverAlpha else 1f,
+        onLongClick = onLongClick,
+        onClick = onClick,
+    )
 }

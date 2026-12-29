@@ -1,6 +1,6 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,9 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import kotlinx.coroutines.flow.emptyFlow
 import mihon.app.di.appGraph
@@ -36,9 +38,7 @@ import tachiyomi.domain.source.model.Pin
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.borderHairline
-import tachiyomi.presentation.core.theme.signal
-import tachiyomi.presentation.core.theme.surfaceInset
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun BaseSourceItem(
@@ -75,8 +75,8 @@ private val defaultIcon: @Composable RowScope.(Source) -> Unit = { source ->
     SourceIcon(
         source = source,
         modifier = Modifier
-            .size(40.dp)
-            .clip(RoundedCornerShape(8.dp)),
+            .size(36.dp)
+            .clip(RoundedCornerShape(6.dp)),
     )
 }
 
@@ -87,7 +87,7 @@ private val defaultAction: @Composable RowScope.(Source, (() -> Unit)?, (() -> U
     ->
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (onClickLatest != null && source.supportsLatest) {
             SourceLatestButton(onClick = onClickLatest)
@@ -137,17 +137,19 @@ private val defaultContent: @Composable RowScope.(Source, String?, String?) -> U
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Normal,
             ),
         )
         if (tags.isNotEmpty()) {
             Text(
-                text = tags.joinToString(" • "),
+                text = tags.joinToString(" · "),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.subtle,
                     fontFeatureSettings = "tnum",
                 ),
             )
@@ -160,23 +162,20 @@ fun SourceLatestButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(9999.dp),
-        color = MaterialTheme.colorScheme.surfaceInset,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-    ) {
-        Text(
-            text = stringResource(MR.strings.latest),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Medium,
-                fontFeatureSettings = "tnum",
-            ),
-        )
-    }
+    Text(
+        text = stringResource(MR.strings.latest),
+        modifier = modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        maxLines = 1,
+        style = MaterialTheme.typography.labelMedium.copy(
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.subtle,
+            fontWeight = FontWeight.Normal,
+            textDecoration = TextDecoration.Underline,
+            fontFeatureSettings = "tnum",
+        ),
+    )
 }
 
 @Composable
@@ -187,21 +186,21 @@ fun SourcePinButton(
 ) {
     val icon = if (isPinned) MaterialSymbols.RoundedFilled.Keep else MaterialSymbols.Rounded.Keep
     val tint = if (isPinned) {
-        MaterialTheme.colorScheme.signal
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        MaterialTheme.colorScheme.subtle.copy(alpha = 0.65f)
     }
     val description = if (isPinned) MR.strings.action_unpin else MR.strings.action_pin
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         IconButton(
             onClick = onClick,
-            modifier = modifier.size(32.dp),
+            modifier = modifier.size(28.dp),
         ) {
             Icon(
                 imageVector = icon,
                 tint = tint,
                 contentDescription = stringResource(description),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }

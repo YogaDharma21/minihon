@@ -10,11 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.browse.components.BrowseSourceComfortableGrid
-import eu.kanade.presentation.browse.components.BrowseSourceCompactGrid
-import eu.kanade.presentation.browse.components.BrowseSourceList
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.util.ProvideCascadeScrollDirection
@@ -36,6 +35,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.LocalSource
 
 @Composable
@@ -123,10 +123,12 @@ fun BrowseSourceContent(
         BrowseSourceComfortableGrid(
             mangaList = mangaList,
             columns = columns,
-            contentPadding = contentPadding,
+            // Adds on top of the helper's 8.dp inset to match the 20.dp horizontal zen margin.
+            contentPadding = contentPadding + PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             onMangaClick = onMangaClick,
             onMangaLongClick = onMangaLongClick,
             modifier = cascadeScrollModifier,
+            itemSpacing = 10.dp,
         )
     }
 }

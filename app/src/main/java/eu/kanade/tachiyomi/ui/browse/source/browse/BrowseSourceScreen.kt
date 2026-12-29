@@ -1,15 +1,21 @@
 package eu.kanade.tachiyomi.ui.browse.source.browse
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -23,12 +29,20 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
@@ -58,16 +72,15 @@ import kotlinx.coroutines.launch
 import mihon.feature.migration.dialog.MigrateMangaDialog
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.Verified
-import mihon.icons.materialsymbols.roundedfilled.Favorite
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.source.local.LocalSource
 
 data class BrowseSourceScreen(
@@ -156,68 +169,85 @@ data class BrowseSourceScreen(
 
                         Row(
                             modifier = Modifier
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = MaterialTheme.padding.small),
-                            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            FilterChip(
-                                selected = state.listing == Listing.Popular,
-                                onClick = {
-                                    viewModel.resetFilters()
-                                    viewModel.setListing(Listing.Popular)
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        imageVector = MaterialSymbols.RoundedFilled.Favorite,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(FilterChipDefaults.IconSize),
-                                    )
-                                },
-                                label = {
-                                    Text(text = stringResource(MR.strings.popular))
-                                },
-                            )
-                            if (source.supportsLatest) {
-                                FilterChip(
-                                    selected = state.listing == Listing.Latest,
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ListingTabButton(
+                                    selected = state.listing == Listing.Popular,
                                     onClick = {
                                         viewModel.resetFilters()
-                                        viewModel.setListing(Listing.Latest)
+                                        viewModel.setListing(Listing.Popular)
                                     },
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.Verified,
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .size(FilterChipDefaults.IconSize),
-                                        )
-                                    },
-                                    label = {
-                                        Text(text = stringResource(MR.strings.latest))
-                                    },
+                                    title = stringResource(MR.strings.popular),
                                 )
+                                if (source.supportsLatest) {
+                                    ListingTabButton(
+                                        selected = state.listing == Listing.Latest,
+                                        onClick = {
+                                            viewModel.resetFilters()
+                                            viewModel.setListing(Listing.Latest)
+                                        },
+                                        title = stringResource(MR.strings.latest),
+                                    )
+                                }
                             }
                             if (state.filters.isNotEmpty()) {
-                                FilterChip(
-                                    selected = state.listing is Listing.Search,
-                                    onClick = viewModel::openFilterSheet,
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = MaterialSymbols.Rounded.FilterList,
-                                            contentDescription = null,
-                                            modifier = Modifier
-                                                .size(FilterChipDefaults.IconSize),
+                                val isFiltering = state.listing is Listing.Search
+                                val filterColor = if (isFiltering) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.subtle
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = viewModel::openFilterSheet,
                                         )
-                                    },
-                                    label = {
-                                        Text(text = stringResource(MR.strings.action_filter))
-                                    },
-                                )
+                                        .padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = MaterialSymbols.Rounded.FilterList,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = filterColor,
+                                    )
+                                    Text(
+                                        text = stringResource(MR.strings.action_filter),
+                                        color = filterColor,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 14.sp,
+                                            lineHeight = 20.sp,
+                                            fontWeight = FontWeight.Normal,
+                                            textDecoration = if (isFiltering) {
+                                                TextDecoration.Underline
+                                            } else {
+                                                TextDecoration.None
+                                            },
+                                        ),
+                                        maxLines = 1,
+                                    )
+                                }
                             }
                         }
 
-                        HorizontalDivider()
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.borderHairline,
+                        )
                     }
                 },
                 snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
@@ -324,5 +354,48 @@ data class BrowseSourceScreen(
     sealed class SearchType(val txt: String) {
         class Text(txt: String) : SearchType(txt)
         class Genre(txt: String) : SearchType(txt)
+    }
+}
+
+@Composable
+private fun ListingTabButton(
+    selected: Boolean,
+    onClick: () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.subtle
+    }
+    Column(
+        modifier = modifier
+            .width(IntrinsicSize.Max)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
+            .padding(top = 8.dp),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Text(
+            text = title,
+            color = contentColor,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(if (selected) contentColor else Color.Transparent),
+        )
     }
 }

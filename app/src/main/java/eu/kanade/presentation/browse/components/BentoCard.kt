@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -22,8 +24,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,8 +40,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 
 object BentoCardDefaults {
@@ -238,36 +240,44 @@ fun BentoFilterRail(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         items(
             items = chips,
             key = { it.id },
         ) { chip ->
             val isSelected = chip.id == selectedFilterId
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelectFilter(chip) },
-                leadingIcon = chip.leadingIcon?.let { icon ->
-                    {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(FilterChipDefaults.IconSize),
-                        )
-                    }
-                },
-                label = {
-                    Text(
-                        text = chip.label,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                },
-            )
+            val contentColor = if (isSelected) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.subtle
+            }
+            Column(
+                modifier = Modifier
+                    .width(IntrinsicSize.Max)
+                    .clickable(role = Role.Tab, onClick = { onSelectFilter(chip) })
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.Start,
+            ) {
+                Text(
+                    text = chip.label,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = "tnum",
+                        color = contentColor,
+                    ),
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(if (isSelected) contentColor else Color.Transparent),
+                )
+            }
         }
     }
 }
@@ -275,27 +285,22 @@ fun BentoFilterRail(
 @Composable
 fun BentoSheetBadgePill(
     text: String,
-    containerColor: Color,
+    @Suppress("UNUSED_PARAMETER") containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
-    border: Color? = null,
+    @Suppress("UNUSED_PARAMETER") border: Color? = null,
 ) {
-    Surface(
+    Text(
+        text = text,
         modifier = modifier,
-        shape = BentoCardDefaults.PillShape,
-        color = containerColor,
-        border = border?.let { BorderStroke(1.dp, it) },
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
-                color = contentColor,
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum",
-            ),
-        )
-    }
+        maxLines = 1,
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 12.sp,
+            color = contentColor,
+            fontWeight = FontWeight.Normal,
+            fontFeatureSettings = "tnum",
+        ),
+    )
 }
 
 @Composable

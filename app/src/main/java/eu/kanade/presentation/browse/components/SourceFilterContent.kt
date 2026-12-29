@@ -1,6 +1,7 @@
 package eu.kanade.presentation.browse.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,10 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -26,7 +25,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import tachiyomi.core.common.preference.TriState
@@ -38,10 +41,9 @@ import tachiyomi.presentation.core.components.SelectItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TextItem
 import tachiyomi.presentation.core.components.TriStateItem
-import tachiyomi.presentation.core.components.material.Button
-import tachiyomi.presentation.core.components.material.ButtonDefaults
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 
 @Composable
 fun SourceFilterActionRow(
@@ -53,42 +55,51 @@ fun SourceFilterActionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onReset) {
-            Text(
-                text = stringResource(MR.strings.action_reset),
-                style = LocalTextStyle.current.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                ),
-            )
-        }
+        Text(
+            text = stringResource(MR.strings.action_reset),
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onReset)
+                .padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = MaterialTheme.colorScheme.subtle,
+            ),
+        )
 
         Spacer(modifier = Modifier.weight(1f))
 
         if (onCancel != null) {
-            TextButton(onClick = onCancel) {
-                Text(
-                    text = stringResource(MR.strings.action_cancel),
-                    style = LocalTextStyle.current.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    ),
-                )
-            }
-            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(MR.strings.action_cancel),
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onCancel)
+                    .padding(vertical = 4.dp),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle,
+                ),
+            )
+            Spacer(modifier = Modifier.width(20.dp))
         }
 
-        Button(
-            onClick = onFilter,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+        Text(
+            text = stringResource(MR.strings.action_filter),
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onFilter)
+                .padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                textDecoration = TextDecoration.Underline,
+                color = MaterialTheme.colorScheme.onSurface,
             ),
-        ) {
-            Text(stringResource(MR.strings.action_filter))
-        }
+        )
     }
 }
 

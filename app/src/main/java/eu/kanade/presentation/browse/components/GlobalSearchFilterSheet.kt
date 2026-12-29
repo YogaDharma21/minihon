@@ -1,10 +1,8 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -14,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -21,22 +20,26 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.more.settings.widget.minihonSwitchColors
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Close
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -44,7 +47,7 @@ import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 import java.util.Locale
 
-private val FilterSheetTopShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val FilterSheetTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
 
 fun buildLanguageFilterOptions(availableLanguages: List<String>): List<String?> {
     return listOf<String?>(null) + availableLanguages
@@ -55,7 +58,7 @@ fun buildLanguageFilterOptions(availableLanguages: List<String>): List<String?> 
         .toList()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlobalSearchFilterSheet(
     onlyShowHasResults: Boolean,
@@ -76,7 +79,7 @@ fun GlobalSearchFilterSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = FilterSheetTopShape,
-        containerColor = BentoCardDefaults.SurfaceColor,
+        containerColor = MaterialTheme.colorScheme.background,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.subtle)
@@ -91,52 +94,65 @@ fun GlobalSearchFilterSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(MR.strings.action_filter),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Normal,
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
                 )
 
                 if (activeFilterCount > 0) {
-                    TextButton(onClick = onResetFilters) {
-                        Text(
-                            text = stringResource(MR.strings.action_reset),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                        )
-                    }
+                    Text(
+                        text = stringResource(MR.strings.action_reset),
+                        modifier = Modifier
+                            .clickable(role = Role.Button, onClick = onResetFilters)
+                            .padding(vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            textDecoration = TextDecoration.Underline,
+                            color = MaterialTheme.colorScheme.subtle,
+                        ),
+                    )
                 }
 
-                BentoCardActionContainer(
-                    onClick = onDismissRequest,
-                    color = BentoCardDefaults.IconWellColor,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
-                ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
-                        contentDescription = stringResource(MR.strings.action_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp),
-                    )
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+                    IconButton(
+                        onClick = onDismissRequest,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_close),
+                            tint = MaterialTheme.colorScheme.subtle,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
-            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
 
             FilterSwitchRow(
                 label = stringResource(MR.strings.has_results),
                 checked = onlyShowHasResults,
                 onToggle = onToggleResults,
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
             )
 
             FilterSwitchRow(
@@ -144,39 +160,37 @@ fun GlobalSearchFilterSheet(
                 checked = hideInLibrary,
                 onToggle = onToggleHideInLibrary,
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.borderHairline)
-            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.borderHairline,
+            )
 
             Text(
                 text = stringResource(MR.strings.ext_info_language),
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle,
                 ),
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                languageOptions.forEach { lang ->
-                    val label = when {
-                        lang == null -> stringResource(MR.strings.global_search_lang_any)
-                        lang.equals("all", ignoreCase = true) -> stringResource(MR.strings.multi_lang)
-                        else -> lang.uppercase(Locale.ROOT)
-                    }
-                    LanguageFilterPill(
-                        label = label,
-                        selected = selectedLang == lang,
-                        onClick = { onSelectLanguage(lang) },
+            languageOptions.forEachIndexed { index, lang ->
+                val label = when {
+                    lang == null -> stringResource(MR.strings.global_search_lang_any)
+                    lang.equals("all", ignoreCase = true) -> stringResource(MR.strings.multi_lang)
+                    else -> lang.uppercase(Locale.ROOT)
+                }
+                LanguageFilterRow(
+                    label = label,
+                    selected = selectedLang == lang,
+                    onClick = { onSelectLanguage(lang) },
+                )
+                if (index < languageOptions.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
                     )
                 }
             }
@@ -198,7 +212,7 @@ private fun FilterSwitchRow(
                 role = Role.Switch,
                 onValueChange = { onToggle() },
             )
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -209,37 +223,58 @@ private fun FilterSwitchRow(
                 .padding(end = 12.dp),
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
         )
         Switch(
             checked = checked,
             onCheckedChange = null,
+            colors = minihonSwitchColors(),
         )
     }
 }
 
 @Composable
-private fun LanguageFilterPill(
+private fun LanguageFilterRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    GlobalSearchPillSurface(
-        selected = selected,
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
-    ) { contentColor ->
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onClick,
+            )
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
         Text(
             text = label,
             maxLines = 1,
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = contentColor,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.subtle
+                },
                 fontFeatureSettings = "tnum",
             ),
         )
+        if (selected) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 
@@ -247,31 +282,21 @@ private fun LanguageFilterPill(
 internal fun GlobalSearchPillSurface(
     selected: Boolean,
     onClick: () -> Unit,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
     content: @Composable RowScope.(contentColor: Color) -> Unit,
 ) {
-    val containerColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        BentoCardDefaults.IconWellColor
-    }
     val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
+        MaterialTheme.colorScheme.onSurface
     } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+        MaterialTheme.colorScheme.subtle
     }
-    Surface(
-        onClick = onClick,
-        shape = BentoCardDefaults.PillShape,
-        color = containerColor,
-        border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+    Row(
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(contentPadding),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(contentPadding),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            content(contentColor)
-        }
+        content(contentColor)
     }
 }

@@ -1,27 +1,31 @@
 package eu.kanade.presentation.browse
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,28 +33,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.domain.source.interactor.SetMigrateSorting
-import eu.kanade.presentation.browse.components.BentoCardActionContainer
-import eu.kanade.presentation.browse.components.LedgerBadgePill
-import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
 import eu.kanade.presentation.browse.components.LedgerSearchPill
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
-import eu.kanade.presentation.browse.components.LedgerStatusBar
-import eu.kanade.presentation.browse.components.LedgerTone
-import eu.kanade.presentation.browse.components.SourceIcon
-import eu.kanade.presentation.browse.components.rememberMatteLedgerPalette
 import eu.kanade.tachiyomi.ui.browse.migration.sources.MigrateSourceViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
@@ -58,8 +52,6 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowDownward
 import mihon.icons.materialsymbols.rounded.ArrowUpward
 import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.Numbers
-import mihon.icons.materialsymbols.rounded.SortByAlpha
 import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
@@ -67,6 +59,9 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -136,7 +131,7 @@ private fun MigrateSourceList(
 
     ScrollbarLazyColumn(
         state = listState,
-        contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 24.dp),
+        contentPadding = contentPadding + PaddingValues(top = 8.dp, bottom = 32.dp),
     ) {
         item(
             key = "migrate-search",
@@ -148,7 +143,7 @@ private fun MigrateSourceList(
                 placeholder = stringResource(MR.strings.migrate_search_hint),
                 modifier = Modifier
                     .animateItem()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    .padding(horizontal = 20.dp),
             )
         }
 
@@ -156,14 +151,14 @@ private fun MigrateSourceList(
             key = "migrate-sort-rail",
             contentType = "sort-rail",
         ) {
-            MigrateSortRail(
+            MigrateSortBar(
                 sortingMode = sortingMode,
                 sortingDirection = sortingDirection,
                 onToggleSortingMode = onToggleSortingMode,
                 onToggleSortingDirection = onToggleSortingDirection,
                 modifier = Modifier
                     .animateItem()
-                    .padding(bottom = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
             )
         }
 
@@ -181,7 +176,7 @@ private fun MigrateSourceList(
                 ),
                 modifier = Modifier
                     .animateItem()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
             )
         }
 
@@ -196,7 +191,7 @@ private fun MigrateSourceList(
                     onAction = { searchQuery = "" },
                     modifier = Modifier
                         .animateItem()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 20.dp),
                 )
             }
             return@ScrollbarLazyColumn
@@ -206,13 +201,11 @@ private fun MigrateSourceList(
             items = filteredItems,
             key = { _, (source, _) -> "migrate-${source.id}" },
             contentType = { _, _ -> "migrate-source-row" },
-        ) { index, (source, count) ->
-            LedgerCardRow(
-                index = index,
-                lastIndex = filteredItems.lastIndex,
+        ) { _, (source, count) ->
+            Column(
                 modifier = Modifier
-                    .animateItem()
-                    .padding(horizontal = 16.dp),
+                    .fillMaxWidth()
+                    .animateItem(),
             ) {
                 MigrateSourceRow(
                     source = source,
@@ -221,28 +214,36 @@ private fun MigrateSourceList(
                     onClickItem = { onClickItem(source) },
                     onLongClickItem = { onLongClickItem(source) },
                 )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.borderHairline,
+                )
             }
         }
     }
 }
 
 @Composable
-private fun MigrateSortRail(
+private fun MigrateSortBar(
     sortingMode: SetMigrateSorting.Mode,
     sortingDirection: SetMigrateSorting.Direction,
     onToggleSortingMode: () -> Unit,
     onToggleSortingDirection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
+    val isAscending = sortingDirection == SetMigrateSorting.Direction.ASCENDING
+    Row(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        item(key = "sort-name") {
-            MigrateSortChip(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            MigrateSortTab(
                 label = stringResource(MR.strings.migrate_sort_name),
-                icon = MaterialSymbols.Rounded.SortByAlpha,
                 selected = sortingMode == SetMigrateSorting.Mode.ALPHABETICAL,
                 onClick = {
                     if (sortingMode != SetMigrateSorting.Mode.ALPHABETICAL) {
@@ -250,11 +251,8 @@ private fun MigrateSortRail(
                     }
                 },
             )
-        }
-        item(key = "sort-count") {
-            MigrateSortChip(
+            MigrateSortTab(
                 label = stringResource(MR.strings.migrate_sort_count),
-                icon = MaterialSymbols.Rounded.Numbers,
                 selected = sortingMode == SetMigrateSorting.Mode.TOTAL,
                 onClick = {
                     if (sortingMode != SetMigrateSorting.Mode.TOTAL) {
@@ -263,57 +261,71 @@ private fun MigrateSortRail(
                 },
             )
         }
-        item(key = "sort-direction") {
-            val isAscending = sortingDirection == SetMigrateSorting.Direction.ASCENDING
-            MigrateSortChip(
-                label = stringResource(if (isAscending) MR.strings.action_asc else MR.strings.action_desc),
-                icon = if (isAscending) {
+
+        Row(
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = onToggleSortingDirection)
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (isAscending) {
                     MaterialSymbols.Rounded.ArrowUpward
                 } else {
                     MaterialSymbols.Rounded.ArrowDownward
                 },
-                selected = false,
-                onClick = onToggleSortingDirection,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = MaterialTheme.colorScheme.subtle,
+            )
+            Text(
+                text = stringResource(if (isAscending) MR.strings.action_asc else MR.strings.action_desc),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = MaterialTheme.colorScheme.subtle,
+                ),
             )
         }
     }
 }
 
 @Composable
-private fun MigrateSortChip(
+private fun MigrateSortTab(
     label: String,
-    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
-    val contentColor = if (selected) palette.onPrimary else palette.muted
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) palette.primary else palette.surfaceInset,
-        border = if (selected) null else BorderStroke(1.dp, palette.hairline),
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        MaterialTheme.colorScheme.subtle
+    }
+    Column(
+        modifier = Modifier
+            .width(IntrinsicSize.Max)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.Start,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = contentColor,
-            )
-            Text(
-                text = label,
-                maxLines = 1,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = contentColor,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                ),
-            )
-        }
+        Text(
+            text = label,
+            maxLines = 1,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Normal,
+                color = contentColor,
+            ),
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(if (selected) contentColor else Color.Transparent),
+        )
     }
 }
 
@@ -325,33 +337,25 @@ private fun MigrateSourceRow(
     onClickItem: () -> Unit,
     onLongClickItem: () -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
     val copyDescription = stringResource(MR.strings.action_copy_to_clipboard)
-    val shortId = remember(source.id) { formatMigrateSourceShortId(source.id) }
+    val countText = pluralStringResource(
+        MR.plurals.migrate_titles_count,
+        count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        count,
+    )
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .combinedClickable(
                 onClick = onClickItem,
                 onLongClick = onLongClickItem,
             )
-            .padding(start = 13.dp, end = 7.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LedgerStatusBar(
-            tone = if (source.isStub) LedgerTone.Crimson else LedgerTone.Emerald,
-        )
-
-        SourceIcon(
-            source = source,
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(7.dp)),
-        )
-
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -361,76 +365,60 @@ private fun MigrateSourceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = palette.foreground,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
                 ),
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!languageDisplayName.isNullOrBlank()) {
-                    Text(
-                        text = languageDisplayName,
-                        modifier = Modifier.weight(1f, fill = false),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = palette.muted,
-                            fontSize = 11.5.sp,
-                        ),
-                    )
-                }
-                if (source.isStub) {
-                    LedgerBadgePill(
-                        text = stringResource(MR.strings.not_installed),
-                        tone = LedgerTone.Crimson,
-                    )
-                } else {
-                    val idText = if (!languageDisplayName.isNullOrBlank()) "· $shortId" else shortId
-                    Text(
-                        text = idText,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = palette.muted,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontFeatureSettings = "tnum",
-                        ),
-                    )
-                }
+            val metaText = if (source.isStub) {
+                stringResource(MR.strings.not_installed)
+            } else {
+                languageDisplayName.orEmpty()
+            }
+            if (metaText.isNotBlank()) {
+                Text(
+                    text = metaText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = if (source.isStub) {
+                            MaterialTheme.colorScheme.crimson
+                        } else {
+                            MaterialTheme.colorScheme.subtle
+                        },
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                    ),
+                )
             }
         }
 
-        LedgerBadgePill(
-            text = count.toString(),
-            tone = if (source.isStub) LedgerTone.Crimson else LedgerTone.Neutral,
+        Text(
+            text = countText,
+            maxLines = 1,
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = if (source.isStub) {
+                    MaterialTheme.colorScheme.crimson
+                } else {
+                    MaterialTheme.colorScheme.subtle
+                },
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Normal,
+                fontFeatureSettings = "tnum",
+            ),
         )
 
-        // Expand the 28.dp visual button to a 40.dp touch target while exposing one button node to TalkBack.
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(
-                    role = Role.Button,
-                    onClick = onLongClickItem,
-                )
-                .semantics {
-                    contentDescription = copyDescription
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            BentoCardActionContainer(
-                color = palette.surfaceInset,
-                border = BorderStroke(1.dp, palette.hairline),
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            IconButton(
+                onClick = onLongClickItem,
+                modifier = Modifier.size(28.dp),
             ) {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.ContentCopy,
-                    contentDescription = null,
+                    contentDescription = copyDescription,
                     modifier = Modifier.size(15.dp),
-                    tint = palette.foreground,
+                    tint = MaterialTheme.colorScheme.subtle,
                 )
             }
         }

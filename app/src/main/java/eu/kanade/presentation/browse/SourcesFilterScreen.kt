@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,23 +33,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.browse.components.BentoFilterChip
 import eu.kanade.presentation.browse.components.BentoFilterRail
 import eu.kanade.presentation.browse.components.BrowseFilterDrawer
-import eu.kanade.presentation.browse.components.LedgerBadgePill
-import eu.kanade.presentation.browse.components.LedgerCardRow
 import eu.kanade.presentation.browse.components.LedgerEmptyCard
-import eu.kanade.presentation.browse.components.LedgerIsoChip
 import eu.kanade.presentation.browse.components.LedgerSearchPill
 import eu.kanade.presentation.browse.components.LedgerSectionHeader
-import eu.kanade.presentation.browse.components.LedgerStatusBar
-import eu.kanade.presentation.browse.components.LedgerTone
 import eu.kanade.presentation.browse.components.SourceIcon
 import eu.kanade.presentation.browse.components.browseViewFilterSection
-import eu.kanade.presentation.browse.components.rememberMatteLedgerPalette
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.widget.minihonSwitchColors
@@ -63,6 +59,8 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -74,7 +72,6 @@ fun SourcesFilterScreen(
     onToggleLanguageSources: (List<Source>, Boolean) -> Unit,
     onClickSettings: (() -> Unit)? = null,
 ) {
-    val palette = rememberMatteLedgerPalette()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(SourcesFilterChip.All) }
 
@@ -85,16 +82,22 @@ fun SourcesFilterScreen(
     )
 
     Scaffold(
-        containerColor = palette.canvas,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.sources_filter_title),
                 navigateUp = navigateUp,
                 actions = {
-                    LedgerBadgePill(
+                    Text(
                         text = stringResource(MR.strings.sources_visible_count, filterResult.visibleSourcesCount),
-                        tone = LedgerTone.Emerald,
-                        modifier = Modifier.padding(end = if (onClickSettings != null) 4.dp else 8.dp),
+                        modifier = Modifier.padding(end = if (onClickSettings != null) 4.dp else 12.dp),
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Normal,
+                            fontFeatureSettings = "tnum",
+                            color = MaterialTheme.colorScheme.subtle,
+                        ),
                     )
                     if (onClickSettings != null) {
                         AppBarActions(
@@ -326,7 +329,7 @@ internal fun SourcesFilterContent(
     FastScrollLazyColumn(
         modifier = modifier,
         state = listState,
-        contentPadding = contentPadding + PaddingValues(top = 4.dp, bottom = 24.dp),
+        contentPadding = contentPadding + PaddingValues(top = 8.dp, bottom = 32.dp),
         observeScrollChrome = observeScrollChrome,
     ) {
         topContent?.invoke(this)
@@ -339,7 +342,7 @@ internal fun SourcesFilterContent(
                 query = searchQuery,
                 onQueryChange = onSearchQueryChange,
                 placeholder = stringResource(MR.strings.sources_filter_search_hint, filterResult.totalLanguagesCount),
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
 
@@ -351,7 +354,7 @@ internal fun SourcesFilterContent(
                 chips = filterChips,
                 selectedFilterId = selectedFilter.id,
                 onSelectFilter = { onSelectFilter(SourcesFilterChip.fromId(it.id)) },
-                modifier = Modifier.padding(bottom = 12.dp),
+                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
             )
         }
 
@@ -366,33 +369,32 @@ internal fun SourcesFilterContent(
                     onAction = onClearFilters,
                     modifier = Modifier
                         .animateItem()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 20.dp),
                 )
             }
             return@FastScrollLazyColumn
         }
 
         filterResult.activeGroups.forEach { group ->
-            val lastRowIndex = group.visibleSources.size
             item(
                 key = "active-lang-header-${group.language}",
                 contentType = "active-lang-header",
             ) {
-                LedgerCardRow(
-                    index = 0,
-                    lastIndex = lastRowIndex,
+                Column(
                     modifier = Modifier
+                        .fillMaxWidth()
                         .animateItem()
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = if (lastRowIndex == 0) 12.dp else 0.dp,
-                        ),
+                        .padding(top = 10.dp),
                 ) {
                     ActiveLanguageHeaderRow(
                         group = group,
                         onClickLanguage = { onClickLanguage(group.language) },
                         onToggleLanguageSources = onToggleLanguageSources,
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
                     )
                 }
             }
@@ -401,24 +403,22 @@ internal fun SourcesFilterContent(
                 items = group.visibleSources,
                 key = { _, source -> "active-source-${group.language}-${source.id}" },
                 contentType = { _, _ -> "active-source-row" },
-            ) { sourceIndex, source ->
-                val rowIndex = sourceIndex + 1
-                LedgerCardRow(
-                    index = rowIndex,
-                    lastIndex = lastRowIndex,
+            ) { _, source ->
+                Column(
                     modifier = Modifier
-                        .animateItem()
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            bottom = if (rowIndex == lastRowIndex) 12.dp else 0.dp,
-                        ),
+                        .fillMaxWidth()
+                        .animateItem(),
                 ) {
                     ActiveSourceRow(
                         source = source,
                         version = state.sourceVersions[source.id],
                         enabled = source.id.toString() !in state.disabledSources,
                         onClick = { onClickSource(source) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
                     )
                 }
             }
@@ -435,10 +435,10 @@ internal fun SourcesFilterContent(
                     modifier = Modifier
                         .animateItem()
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = if (filterResult.activeGroups.isNotEmpty()) 4.dp else 0.dp,
-                            bottom = 8.dp,
+                            start = 20.dp,
+                            end = 20.dp,
+                            top = if (filterResult.activeGroups.isNotEmpty()) 22.dp else 10.dp,
+                            bottom = 4.dp,
                         ),
                 )
             }
@@ -447,19 +447,22 @@ internal fun SourcesFilterContent(
                 items = filterResult.inactiveGroups,
                 key = { _, group -> "inactive-lang-${group.language}" },
                 contentType = { _, _ -> "inactive-lang-row" },
-            ) { index, group ->
-                LedgerCardRow(
-                    index = index,
-                    lastIndex = filterResult.inactiveGroups.lastIndex,
+            ) { _, group ->
+                Column(
                     modifier = Modifier
-                        .animateItem()
-                        .padding(horizontal = 16.dp),
+                        .fillMaxWidth()
+                        .animateItem(),
                 ) {
                     InactiveLanguageRow(
                         language = group.language,
                         displayName = group.displayName,
                         sourceCount = group.totalSourceCount,
                         onClick = { onClickLanguage(group.language) },
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
                     )
                 }
             }
@@ -473,19 +476,18 @@ private fun ActiveLanguageHeaderRow(
     onClickLanguage: () -> Unit,
     onToggleLanguageSources: (List<Source>, Boolean) -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(onClick = onClickLanguage)
-            .padding(horizontal = 13.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -494,40 +496,47 @@ private fun ActiveLanguageHeaderRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = palette.foreground,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
                 ),
             )
-            LedgerBadgePill(
+            Text(
                 text = "${group.enabledSourceCount}/${group.totalSourceCount}",
-                tone = LedgerTone.Emerald,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.subtle,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Normal,
+                    fontFeatureSettings = "tnum",
+                ),
             )
         }
 
         if (group.totalSourceCount > 0) {
             val enableAll = group.enabledSourceCount < group.totalSourceCount
-            Box(
+            Text(
+                text = stringResource(
+                    if (enableAll) MR.strings.action_enable_all else MR.strings.action_disable_all,
+                ),
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 40.dp, minHeight = 40.dp)
-                    .clip(RoundedCornerShape(8.dp))
                     .clickable(role = Role.Button) {
                         onToggleLanguageSources(group.allSources, enableAll)
                     }
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (enableAll) MR.strings.action_enable_all else MR.strings.action_disable_all,
-                    ),
-                    maxLines = 1,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = if (enableAll) palette.foreground else palette.muted,
-                        fontWeight = if (enableAll) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
-                )
-            }
+                    .padding(vertical = 4.dp),
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    color = if (enableAll) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.subtle
+                    },
+                    fontWeight = FontWeight.Normal,
+                    textDecoration = TextDecoration.Underline,
+                ),
+            )
         }
 
         Switch(
@@ -545,7 +554,6 @@ private fun ActiveSourceRow(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
     val formattedVersion = remember(version) { formatSourceVersionLabel(version) }
 
     Row(
@@ -553,18 +561,15 @@ private fun ActiveSourceRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LedgerStatusBar(
-            tone = if (enabled) LedgerTone.Emerald else LedgerTone.Neutral,
-        )
         SourceIcon(
             source = source,
             modifier = Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(7.dp)),
+                .size(28.dp)
+                .clip(RoundedCornerShape(6.dp)),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -575,9 +580,13 @@ private fun ActiveSourceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = palette.foreground,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Medium,
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Normal,
                 ),
             )
             if (!formattedVersion.isNullOrBlank()) {
@@ -586,9 +595,9 @@ private fun ActiveSourceRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = palette.muted,
+                        color = MaterialTheme.colorScheme.subtle,
                         fontFamily = FontFamily.Monospace,
-                        fontSize = 11.5.sp,
+                        fontSize = 11.sp,
                         fontFeatureSettings = "tnum",
                     ),
                 )
@@ -609,7 +618,6 @@ private fun InactiveLanguageRow(
     sourceCount: Int,
     onClick: () -> Unit,
 ) {
-    val palette = rememberMatteLedgerPalette()
     val isoCode = remember(language) { formatLanguageIsoCode(language) }
 
     Row(
@@ -617,8 +625,8 @@ private fun InactiveLanguageRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
             .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -626,7 +634,7 @@ private fun InactiveLanguageRow(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -635,13 +643,22 @@ private fun InactiveLanguageRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = palette.foreground,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal,
                     ),
                 )
                 if (isoCode.isNotBlank()) {
-                    LedgerIsoChip(code = isoCode)
+                    Text(
+                        text = isoCode,
+                        maxLines = 1,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = MaterialTheme.colorScheme.subtle,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
+                    )
                 }
             }
             Text(
@@ -649,8 +666,8 @@ private fun InactiveLanguageRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    color = palette.muted,
-                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.subtle,
+                    fontSize = 12.sp,
                     fontFeatureSettings = "tnum",
                 ),
             )
