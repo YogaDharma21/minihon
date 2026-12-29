@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -55,6 +54,7 @@ import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.theme.crimson
 
 object DownloadQueueScreen : Screen() {
 
@@ -228,7 +228,7 @@ object DownloadQueueScreen : Screen() {
                                     AppBar.Action(
                                         title = stringResource(MR.strings.action_cancel_all),
                                         icon = MaterialSymbols.Rounded.DeleteSweep,
-                                        iconTint = Color(0xFFC99A90),
+                                        iconTint = MaterialTheme.colorScheme.crimson,
                                         onClick = { viewModel.clearQueue() },
                                     ),
                                 ),

@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -39,6 +38,7 @@ import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Share
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun ReaderBottomBar(
@@ -80,8 +80,8 @@ fun ReaderBottomBar(
                     .fillMaxWidth()
                     .pointerInput(Unit) {},
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
             ) {
                 Column(
@@ -105,7 +105,7 @@ fun ReaderBottomBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(Color(0x0EFFFFFF)),
+                            .background(MaterialTheme.colorScheme.borderHairline),
                     )
 
                     Row(
@@ -136,8 +136,8 @@ fun ReaderBottomBar(
             Surface(
                 modifier = Modifier.pointerInput(Unit) {},
                 shape = CircleShape,
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
             ) {
                 Row(

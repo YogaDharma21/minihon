@@ -72,6 +72,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun DownloadQueueList(
@@ -328,7 +329,7 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
         color = listItemContainerColor(isDragging),
         shadowElevation = listItemElevation(isDragging),
     ) {

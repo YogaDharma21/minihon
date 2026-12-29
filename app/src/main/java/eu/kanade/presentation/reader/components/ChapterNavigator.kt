@@ -54,6 +54,7 @@ import mihon.icons.materialsymbols.rounded.SkipNext
 import mihon.icons.materialsymbols.rounded.SkipPrevious
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
 import kotlin.math.roundToInt
 
 enum class ChapterNavigatorType {
@@ -107,10 +108,12 @@ fun ChapterNavigator(
     val isTabletUi = isTabletUi()
     val mainAxisPadding = if (isTabletUi) 24.dp else 8.dp
 
-    val backgroundColor = Color(0xFF121316)
+    val backgroundColor = MaterialTheme.colorScheme.surfaceContainer
     val buttonColor = IconButtonDefaults.filledIconButtonColors(
         containerColor = backgroundColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         disabledContainerColor = backgroundColor,
+        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
     )
 
     val onPageChange: (Int) -> Unit = { onPageIndexChange(it - 1) }
@@ -223,9 +226,9 @@ fun HorizontalChapterNavigator(
                             onValueChangeFinished = onPageChangeFinished,
                             interactionSource = interactionSource,
                             colors = SliderDefaults.colors(
-                                thumbColor = Color(0xFFF2F1EC),
-                                activeTrackColor = Color(0xFFF2F1EC),
-                                inactiveTrackColor = Color(0x20FFFFFF),
+                                thumbColor = MaterialTheme.colorScheme.primary,
+                                activeTrackColor = MaterialTheme.colorScheme.primary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             ),
                         )
 
@@ -284,7 +287,7 @@ fun VerticalChapterNavigator(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         FilledIconButton(
-            modifier = Modifier.border(1.dp, Color(0x12FFFFFF), CircleShape),
+            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, CircleShape),
             enabled = enabledPrevious,
             onClick = onPreviousChapter,
             colors = buttonColor,
@@ -302,7 +305,10 @@ fun VerticalChapterNavigator(
                     .weight(1f)
                     .clip(RoundedCornerShape(24.dp))
                     .background(backgroundColor)
-                    .border(BorderStroke(1.dp, Color(0x12FFFFFF)), RoundedCornerShape(24.dp))
+                    .border(
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
+                        RoundedCornerShape(24.dp),
+                    )
                     .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -320,9 +326,9 @@ fun VerticalChapterNavigator(
                     onValueChangeFinished = onPageChangeFinished,
                     interactionSource = interactionSource,
                     colors = SliderDefaults.colors(
-                        thumbColor = Color(0xFFF2F1EC),
-                        activeTrackColor = Color(0xFFF2F1EC),
-                        inactiveTrackColor = Color(0x20FFFFFF),
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                     ),
                 )
 
@@ -336,7 +342,7 @@ fun VerticalChapterNavigator(
         }
 
         FilledIconButton(
-            modifier = Modifier.border(1.dp, Color(0x12FFFFFF), CircleShape),
+            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, CircleShape),
             enabled = enabledNext,
             onClick = onNextChapter,
             colors = buttonColor,

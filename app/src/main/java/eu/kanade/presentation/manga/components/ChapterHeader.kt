@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +37,7 @@ import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.subtle
 import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
@@ -116,7 +116,7 @@ fun ChapterSearchPill(
             Icon(
                 imageVector = MaterialSymbols.Rounded.Search,
                 contentDescription = null,
-                tint = Color(0xFF5F6065),
+                tint = MaterialTheme.colorScheme.subtle,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -128,7 +128,7 @@ fun ChapterSearchPill(
                     Text(
                         text = "Search chapters...",
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            color = Color(0xFF5F6065),
+                            color = MaterialTheme.colorScheme.subtle,
                         ),
                         maxLines = 1,
                     )
@@ -154,7 +154,7 @@ fun ChapterSearchPill(
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Close,
                             contentDescription = stringResource(MR.strings.action_cancel),
-                            tint = Color(0xFF5F6065),
+                            tint = MaterialTheme.colorScheme.subtle,
                             modifier = Modifier.size(18.dp),
                         )
                     }

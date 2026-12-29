@@ -35,7 +35,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -67,6 +66,8 @@ import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.amber
+import tachiyomi.presentation.core.theme.borderHairline
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -130,8 +131,8 @@ fun MangaBottomActionMenu(
         ) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
             ) {
                 val haptic = LocalHapticFeedback.current
@@ -264,7 +265,10 @@ private fun RowScope.Button(
             .combinedClickable(
                 enabled = enabled,
                 interactionSource = null,
-                indication = ripple(bounded = false, color = Color(0x20FFFFFF)),
+                indication = ripple(
+                    bounded = false,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                ),
                 onLongClick = onLongClick,
                 onClick = onClick,
             ),
@@ -277,7 +281,7 @@ private fun RowScope.Button(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = if (toConfirm) Color(0xFFD2BD93) else Color(0xFFF4F4F2),
+                tint = if (toConfirm) MaterialTheme.colorScheme.amber else MaterialTheme.colorScheme.onSurface,
             )
             AnimatedVisibility(
                 visible = toConfirm,
@@ -286,7 +290,7 @@ private fun RowScope.Button(
             ) {
                 Text(
                     text = title,
-                    color = Color(0xFFD2BD93),
+                    color = MaterialTheme.colorScheme.amber,
                     overflow = TextOverflow.Visible,
                     maxLines = 1,
                     style = MaterialTheme.typography.labelSmall,
@@ -323,8 +327,8 @@ fun LibraryBottomActionMenu(
         ) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
-                color = Color(0xFF121316),
-                border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                 shadowElevation = 8.dp,
             ) {
                 val haptic = LocalHapticFeedback.current

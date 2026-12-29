@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,6 +49,7 @@ import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
+import tachiyomi.presentation.core.theme.borderHairline
 
 @Composable
 fun MangaToolbar(
@@ -91,8 +91,8 @@ fun MangaToolbar(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = Color(0xFF121316),
-        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
         shadowElevation = 8.dp,
         modifier = modifier
             .fillMaxWidth()

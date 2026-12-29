@@ -350,8 +350,8 @@ fun ReaderChapterListSheet(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = Color(0xFF121316),
-            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
         ) {
             Column(
                 modifier = Modifier
@@ -365,7 +365,7 @@ fun ReaderChapterListSheet(
                         .width(36.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(Color(0x33FFFFFF)),
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f)),
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -380,8 +380,8 @@ fun ReaderChapterListSheet(
                     // Segmented Tab Selector
                     Surface(
                         shape = CircleShape,
-                        color = Color(0x14FFFFFF),
-                        border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                        color = MaterialTheme.colorScheme.surfaceInset,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                     ) {
                         Row(
                             modifier = Modifier.padding(3.dp),
@@ -646,8 +646,8 @@ fun ReaderChapterListSheet(
                                     Box {
                                         Surface(
                                             shape = CircleShape,
-                                            color = Color(0x14FFFFFF),
-                                            border = BorderStroke(1.dp, Color(0x12FFFFFF)),
+                                            color = MaterialTheme.colorScheme.surfaceInset,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
                                             onClick = { chapterPickerOpen = true },
                                         ) {
                                             Row(
@@ -767,7 +767,7 @@ private fun SegmentedTabButton(
     onClick: () -> Unit,
 ) {
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) Color(0x28FFFFFF) else Color.Transparent,
+        targetValue = if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f) else Color.Transparent,
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "tabBackground",
     )
@@ -1192,12 +1192,12 @@ private fun PageThumbnailItem(
         modifier = Modifier
             .aspectRatio(3f / 4.2f)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF18191D))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .then(
                 if (isCurrent) {
                     Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
                 } else {
-                    Modifier.border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(8.dp))
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.borderHairline, RoundedCornerShape(8.dp))
                 },
             )
             .clickable(onClick = onClick),
@@ -1230,7 +1230,7 @@ private fun PageThumbnailItem(
                 .align(Alignment.BottomEnd)
                 .padding(4.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xCC000000))
+                .background(Color.Black.copy(alpha = 0.8f))
                 .padding(horizontal = 5.dp, vertical = 2.dp),
         ) {
             Text(
@@ -1481,8 +1481,8 @@ private fun ChapterPickerDialog(
     Dialog(onDismissRequest = onDismissRequest) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF16171A),
-            border = BorderStroke(1.dp, Color(0x18FFFFFF)),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.borderHairline),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
@@ -1544,7 +1544,7 @@ private fun ChapterPickerDialog(
                                 color = if (isPrimarySelected) {
                                     MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
                                 } else {
-                                    Color(0x0AFFFFFF)
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.04f)
                                 },
                                 onClick = {
                                     onDismissRequest()

@@ -32,23 +32,13 @@ data class StatusLineColors(
 
 fun resolveStatusLineColors(colorScheme: ColorScheme): StatusLineColors {
     val isLight = colorScheme.surface.luminance() > 0.5f
-    return if (isLight) {
-        StatusLineColors(
-            inactiveBar = Color(0xFF151514).copy(alpha = 0.12f),
-            emerald = Color(0xFF4F7357),
-            amber = Color(0xFF8A6B34),
-            crimson = Color(0xFFA2544A),
-            steelBlue = Color(0xFF5C6B7A),
-        )
-    } else {
-        StatusLineColors(
-            inactiveBar = Color.White.copy(alpha = 0.10f),
-            emerald = colorScheme.emerald,
-            amber = colorScheme.amber,
-            crimson = colorScheme.crimson,
-            steelBlue = colorScheme.steelBlue,
-        )
-    }
+    return StatusLineColors(
+        inactiveBar = colorScheme.onSurface.copy(alpha = if (isLight) 0.12f else 0.10f),
+        emerald = colorScheme.emerald,
+        amber = colorScheme.amber,
+        crimson = colorScheme.crimson,
+        steelBlue = colorScheme.steelBlue,
+    )
 }
 
 @Composable
