@@ -183,6 +183,7 @@ class BrowseSourceViewModel(
                     query = query ?: input.query,
                     filters = filters ?: input.filters,
                 ),
+                filters = filters ?: it.filters,
                 toolbarQuery = query ?: input.query,
             )
         }

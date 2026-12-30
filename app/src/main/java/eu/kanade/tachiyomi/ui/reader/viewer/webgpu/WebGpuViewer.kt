@@ -1813,10 +1813,23 @@ open class WebGpuViewer(
         val pages = chapters.currChapter.pages
         if (pages.isNullOrEmpty()) return
 
+        val previousChapters = this.viewerChapters
         this.viewerChapters = chapters
 
-        // Only when nothing shows yet - re-setting chapters must not move the page.
-        val page = currentPage ?: getPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+        // Keep current page when re-setting chapters for the same chapter or after seamless cross-chapter scroll;
+        // jump to requestedPage when switching to a different chapter whose pages are not yet shown.
+        val existingPage = currentPage
+        val keepExistingPage = shouldKeepExistingViewerPage(
+            existingPageExists = existingPage != null,
+            previousCurrChapter = previousChapters?.currChapter,
+            newCurrChapter = chapters.currChapter,
+            existingPageChapter = (existingPage as? ViewerReaderPage)?.page?.chapter,
+        )
+        val page = if (keepExistingPage) {
+            existingPage!!
+        } else {
+            getPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+        }
         val anchor = getSpreadAnchor(page)
         currentPage = anchor
         progressPage(anchor)?.let { activity.onPageSelected(it.page) }
@@ -2004,4 +2017,16 @@ open class WebGpuViewer(
         val target = currentPage?.let { nextPage(it, direction) } ?: return
         moveToPage(target)
     }
+}
+
+internal fun shouldKeepExistingViewerPage(
+    existingPageExists: Boolean,
+    previousCurrChapter: ReaderChapter?,
+    newCurrChapter: ReaderChapter,
+    existingPageChapter: ReaderChapter?,
+): Boolean {
+    if (!existingPageExists) return false
+    val currChapterChanged = previousCurrChapter != newCurrChapter
+    val currentPageInCurrChapter = existingPageChapter == newCurrChapter
+    return currentPageInCurrChapter || !currChapterChanged
 }

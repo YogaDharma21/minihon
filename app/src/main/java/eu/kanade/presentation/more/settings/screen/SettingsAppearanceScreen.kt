@@ -1,25 +1,18 @@
 package eu.kanade.presentation.more.settings.screen
 
-import android.app.Activity
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
-import androidx.core.app.ActivityCompat
-import cafe.adriel.voyager.navigator.LocalNavigator
-import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppAccent
+import eu.kanade.domain.ui.model.AppPalette
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.TimeFormat
-import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
-import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
-import eu.kanade.presentation.more.settings.widget.AppThemePreferenceWidget
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.datetime.TimeZone
@@ -52,47 +45,43 @@ object SettingsAppearanceScreen : SearchableSettings {
     private fun getThemeGroup(
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
-        val context = LocalContext.current
-
-        val themeModePref = uiPreferences.themeMode
-        val themeMode by themeModePref.collectAsState()
-
-        val appThemePref = uiPreferences.appTheme
-        val appTheme by appThemePref.collectAsState()
-
-        val amoledPref = uiPreferences.themeDarkAmoled
-        val amoled by amoledPref.collectAsState()
+        val themeEntries = mapOf(
+            ThemeMode.DARK to stringResource(MR.strings.theme_dark),
+            ThemeMode.LIGHT to stringResource(MR.strings.theme_light),
+            ThemeMode.SYSTEM to stringResource(MR.strings.theme_system),
+        )
+        val paletteEntries = mapOf(
+            AppPalette.SLATE to stringResource(MR.strings.palette_slate),
+            AppPalette.CHARCOAL to stringResource(MR.strings.palette_charcoal),
+        )
+        val accentEntries = mapOf(
+            AppAccent.STEEL to stringResource(MR.strings.accent_steel),
+            AppAccent.SAGE to stringResource(MR.strings.accent_sage),
+            AppAccent.AMBER to stringResource(MR.strings.accent_amber),
+            AppAccent.CLAY to stringResource(MR.strings.accent_clay),
+        )
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = listOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(MR.strings.pref_app_theme),
-                ) {
-                    Column {
-                        AppThemeModePreferenceWidget(
-                            value = themeMode,
-                            onItemClick = {
-                                themeModePref.set(it)
-                                setAppCompatDelegateThemeMode(it)
-                            },
-                        )
-
-                        AppThemePreferenceWidget(
-                            value = appTheme,
-                            amoled = amoled,
-                            onItemClick = { appThemePref.set(it) },
-                        )
-                    }
-                },
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.themeMode,
+                    entries = themeEntries,
+                    title = stringResource(MR.strings.pref_category_theme),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appPalette,
+                    entries = paletteEntries,
+                    title = stringResource(MR.strings.pref_app_palette),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.appAccent,
+                    entries = accentEntries,
+                    title = stringResource(MR.strings.pref_app_accent),
+                ),
                 Preference.PreferenceItem.SwitchPreference(
-                    preference = amoledPref,
-                    title = stringResource(MR.strings.pref_dark_theme_pure_black),
-                    visible = themeMode != ThemeMode.LIGHT,
-                    onValueChanged = {
-                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
-                        true
-                    },
+                    preference = uiPreferences.showNavLabels,
+                    title = stringResource(MR.strings.pref_show_nav_labels),
                 ),
             ),
         )
@@ -103,7 +92,6 @@ object SettingsAppearanceScreen : SearchableSettings {
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
-        val navigator = LocalNavigator.currentOrThrow
         val locale = LocalLocale.current
         val is24HourSystem = rememberIs24HourSystem()
 
@@ -117,10 +105,6 @@ object SettingsAppearanceScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_category_display),
             preferenceItems = listOf(
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_app_language),
-                    onClick = { navigator.push(AppLanguageScreen()) },
-                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.tabletUiMode,
                     entries = TabletUiMode.entries

@@ -207,14 +207,26 @@ class WebtoonViewer(val activity: ReaderActivity, val isContinuous: Boolean = tr
      * Tells this viewer to set the given [chapters] as active.
      */
     override fun setChapters(chapters: ViewerChapters) {
+        val previousChapter = webtoonItems.currentChapter
         val forceTransition = general.alwaysShowChapterTransition || tracker.currentPage is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
+
+        val currChapterChanged = previousChapter != null && previousChapter != chapters.currChapter
+        val currentPageMatchesCurrChapter = (tracker.currentPage as? ReaderPage)?.chapter == chapters.currChapter
 
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
             val pages = chapters.currChapter.pages ?: return
             moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
             recycler.isVisible = true
+        } else if (currChapterChanged && !currentPageMatchesCurrChapter) {
+            val pages = chapters.currChapter.pages ?: return
+            val targetPage = pages[min(chapters.currChapter.requestedPage, pages.lastIndex)]
+            moveToPage(targetPage)
+            val position = adapter.items.indexOf(targetPage)
+            if (position != -1) {
+                onScrolled(pos = position)
+            }
         }
     }
 

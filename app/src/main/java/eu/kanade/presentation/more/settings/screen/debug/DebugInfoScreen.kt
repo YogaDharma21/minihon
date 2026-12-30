@@ -91,7 +91,7 @@ class DebugInfoScreen : Screen() {
                         ) {
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Autorenew,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 contentDescription = null,
                             )
                         }

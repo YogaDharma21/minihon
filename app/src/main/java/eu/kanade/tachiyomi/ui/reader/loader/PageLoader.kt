@@ -30,6 +30,11 @@ abstract class PageLoader {
     open suspend fun loadPage(page: ReaderPage) {}
 
     /**
+     * Loads [page] without preloading or cancelling surrounding pages.
+     */
+    open suspend fun ensurePageLoaded(page: ReaderPage) = loadPage(page)
+
+    /**
      * Retries the given [page] in case it failed to load. This method only makes sense when an
      * online source is used.
      */

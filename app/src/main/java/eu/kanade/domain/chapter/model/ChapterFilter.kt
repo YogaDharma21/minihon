@@ -5,6 +5,8 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
+import tachiyomi.domain.chapter.service.isStoryRead
+import tachiyomi.domain.chapter.service.storyReadChapterNumbers
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.source.local.isLocal
@@ -22,8 +24,11 @@ fun List<Chapter>.applyFilters(
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val storyReadChapterNumbers = storyReadChapterNumbers()
 
-    return filter { chapter -> applyFilter(unreadFilter) { !chapter.read } }
+    return filter { chapter ->
+        applyFilter(unreadFilter) { !chapter.isStoryRead(storyReadChapterNumbers) }
+    }
         .filter { chapter -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { chapter ->
             applyFilter(downloadedFilter) {
@@ -49,8 +54,15 @@ fun List<ChapterList.Item>.applyFilters(manga: Manga, downloadedOnly: Boolean): 
     val unreadFilter = manga.unreadFilter
     val downloadedFilter = manga.downloadedFilter(downloadedOnly)
     val bookmarkedFilter = manga.bookmarkedFilter
+    val storyReadChapterNumbers = filter { (it.isStoryRead || it.chapter.read) && it.chapter.chapterNumber > 0.0 }
+        .mapTo(HashSet()) { it.chapter.chapterNumber }
+
     return asSequence()
-        .filter { (chapter) -> applyFilter(unreadFilter) { !chapter.read } }
+        .map { item ->
+            val storyRead = item.isStoryRead || item.chapter.isStoryRead(storyReadChapterNumbers)
+            if (item.isStoryRead == storyRead) item else item.copy(isStoryRead = storyRead)
+        }
+        .filter { item -> applyFilter(unreadFilter) { !item.isStoryRead } }
         .filter { (chapter) -> applyFilter(bookmarkedFilter) { chapter.bookmark } }
         .filter { applyFilter(downloadedFilter) { it.isDownloaded || isLocalManga } }
         .sortedWith { (chapter1), (chapter2) -> getChapterSort(manga).invoke(chapter1, chapter2) }

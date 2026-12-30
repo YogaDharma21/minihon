@@ -79,7 +79,7 @@ fun ScanlatorFilterDialog(
                                         MaterialSymbols.Rounded.CheckBoxOutlineBlank
                                     },
                                     tint = if (isExcluded) {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.secondary
                                     } else {
                                         LocalContentColor.current
                                     },

@@ -22,7 +22,7 @@ internal val ContentWarning.label: ContentWarningLabel?
         ContentWarning.MIXED -> ContentWarningLabel(
             title = MR.strings.ext_content_warning_mixed,
             description = MR.strings.ext_content_warning_mixed_description,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.secondary,
         )
         ContentWarning.NSFW -> ContentWarningLabel(
             title = MR.strings.ext_content_warning_nsfw,

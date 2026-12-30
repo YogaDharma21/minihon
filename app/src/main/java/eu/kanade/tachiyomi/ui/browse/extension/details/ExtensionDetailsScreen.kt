@@ -44,6 +44,8 @@ data class ExtensionDetailsScreen(
                     onClickUninstall = viewModel::uninstallExtension,
                     onClickSource = viewModel::toggleSource,
                     onClickIncognito = viewModel::toggleIncognito,
+                    onClickUpdate = viewModel::updateExtension,
+                    onClickCancelUpdate = viewModel::cancelUpdate,
                 )
             }
         }

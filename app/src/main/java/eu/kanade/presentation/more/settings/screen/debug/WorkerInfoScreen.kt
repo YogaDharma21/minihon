@@ -2,22 +2,32 @@ package eu.kanade.presentation.more.settings.screen.debug
 
 import android.content.Context
 import android.text.format.DateFormat
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.util.fastForEachIndexed
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -32,6 +42,11 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.ScrollChromeScaffold
+import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
+import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
+import eu.kanade.presentation.more.settings.widget.PrefsVerticalPadding
+import eu.kanade.presentation.more.settings.withSettingsBottomPadding
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.rememberIs24HourSystem
 import eu.kanade.tachiyomi.util.lang.toDateTimestampString
@@ -47,9 +62,11 @@ import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ContentCopy
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.ObserveScrollChromeBoundary
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.plus
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.tabular
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Instant
@@ -76,7 +93,7 @@ class WorkerInfoScreen : Screen() {
         val finished by viewModel.finished.collectAsState()
         val running by viewModel.running.collectAsState()
 
-        Scaffold(
+        ScrollChromeScaffold(
             topBar = {
                 AppBar(
                     title = TITLE,
@@ -94,42 +111,100 @@ class WorkerInfoScreen : Screen() {
                             ),
                         )
                     },
-                    scrollBehavior = it,
                 )
             },
         ) { contentPadding ->
+            val listState = rememberLazyListState()
+            ObserveScrollChromeBoundary(state = listState)
             LazyColumn(
-                contentPadding = contentPadding + PaddingValues(horizontal = 16.dp),
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                state = listState,
+                contentPadding = remember(contentPadding) { contentPadding.withSettingsBottomPadding() },
             ) {
-                item { SectionTitle(title = "Enqueued") }
-                item { SectionText(text = enqueued) }
+                item { PreferenceGroupHeader(title = "Enqueued") }
+                item { WorkerSection(text = enqueued) }
 
-                item { SectionTitle(title = "Finished") }
-                item { SectionText(text = finished) }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+                item { PreferenceGroupHeader(title = "Finished") }
+                item { WorkerSection(text = finished) }
 
-                item { SectionTitle(title = "Running") }
-                item { SectionText(text = running) }
+                item { Spacer(modifier = Modifier.height(12.dp)) }
+                item { PreferenceGroupHeader(title = "Running") }
+                item { WorkerSection(text = running) }
             }
         }
     }
 
     @Composable
-    private fun SectionTitle(title: String) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-    }
-
-    @Composable
-    private fun SectionText(text: String) {
-        Text(
-            text = text,
-            softWrap = false,
-            fontFamily = FontFamily.Monospace,
-        )
+    private fun WorkerSection(text: String) {
+        val entries = remember(text) {
+            text.split(Regex("""\r?\n\s*\r?\n"""))
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+        }
+        if (entries.isEmpty()) return
+        Column(modifier = Modifier.fillMaxWidth()) {
+            entries.fastForEachIndexed { index, block ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PrefsHorizontalPadding, vertical = PrefsVerticalPadding),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    block.lineSequence().forEach { line ->
+                        val trimmed = line.trim()
+                        val separator = trimmed.indexOf(':')
+                        if (separator > 0 && separator < trimmed.lastIndex) {
+                            val key = trimmed.substring(0, separator)
+                            val value = trimmed.substring(separator + 1).trim()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Text(
+                                    text = key,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.subtle,
+                                )
+                                Text(
+                                    text = value,
+                                    modifier = Modifier.weight(1f),
+                                    textAlign = TextAlign.End,
+                                    style = MaterialTheme.typography.tabular.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp,
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = trimmed,
+                                style = MaterialTheme.typography.tabular.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 12.sp,
+                                ),
+                                color = if (trimmed == "-") {
+                                    MaterialTheme.colorScheme.subtle
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        }
+                    }
+                }
+                if (index < entries.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.borderHairline,
+                    )
+                }
+            }
+        }
     }
 
     @Inject

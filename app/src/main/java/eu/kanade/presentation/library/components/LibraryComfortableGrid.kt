@@ -2,9 +2,12 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import eu.kanade.presentation.util.cascadeItemMotion
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
@@ -20,21 +23,33 @@ internal fun LibraryComfortableGrid(
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    state: LazyGridState = rememberLazyGridState(),
 ) {
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
         columns = columns,
         contentPadding = contentPadding,
+        state = state,
     ) {
         globalSearchItem(searchQuery, onGlobalSearchClicked)
 
-        items(
+        itemsIndexed(
             items = items,
-            contentType = { "library_comfortable_grid_item" },
-        ) { libraryItem ->
+            key = { _, libraryItem -> libraryItem.libraryManga.manga.id },
+            contentType = { _, _ -> "library_comfortable_grid_item" },
+        ) { index, libraryItem ->
             val manga = libraryItem.libraryManga.manga
+            val isSelected = manga.id in selection
+            val total = libraryItem.libraryManga.totalChapters
+            val read = libraryItem.libraryManga.readCount
+            val progress = if (total > 0 && read < total) {
+                read.toFloat() / total.toFloat()
+            } else {
+                null
+            }
             MangaComfortableGridItem(
-                isSelected = manga.id in selection,
+                modifier = Modifier.cascadeItemMotion(index = index),
+                isSelected = isSelected,
                 title = manga.title,
                 coverData = MangaCover(
                     mangaId = manga.id,
@@ -43,9 +58,10 @@ internal fun LibraryComfortableGrid(
                     url = manga.thumbnailUrl,
                     lastModified = manga.coverLastModified,
                 ),
+                unreadCount = libraryItem.badges.unreadCount,
+                readProgress = progress,
                 coverBadgeStart = {
                     DownloadsBadge(count = libraryItem.badges.downloadCount)
-                    UnreadBadge(count = libraryItem.badges.unreadCount)
                 },
                 coverBadgeEnd = {
                     LanguageBadge(

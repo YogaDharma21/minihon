@@ -10,12 +10,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import eu.kanade.presentation.browse.components.BrowseSourceComfortableGrid
-import eu.kanade.presentation.browse.components.BrowseSourceCompactGrid
-import eu.kanade.presentation.browse.components.BrowseSourceList
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.util.ProvideCascadeScrollDirection
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.Source
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,7 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
 import mihon.icons.materialsymbols.rounded.Public
 import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.manga.model.Manga
@@ -33,6 +35,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.LocalSource
 
 @Composable
@@ -116,33 +119,17 @@ fun BrowseSourceContent(
         return
     }
 
-    when (displayMode) {
-        LibraryDisplayMode.ComfortableGrid -> {
-            BrowseSourceComfortableGrid(
-                mangaList = mangaList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onMangaClick = onMangaClick,
-                onMangaLongClick = onMangaLongClick,
-            )
-        }
-        LibraryDisplayMode.List -> {
-            BrowseSourceList(
-                mangaList = mangaList,
-                contentPadding = contentPadding,
-                onMangaClick = onMangaClick,
-                onMangaLongClick = onMangaLongClick,
-            )
-        }
-        LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
-            BrowseSourceCompactGrid(
-                mangaList = mangaList,
-                columns = columns,
-                contentPadding = contentPadding,
-                onMangaClick = onMangaClick,
-                onMangaLongClick = onMangaLongClick,
-            )
-        }
+    ProvideCascadeScrollDirection { cascadeScrollModifier ->
+        BrowseSourceComfortableGrid(
+            mangaList = mangaList,
+            columns = columns,
+            // Adds on top of the helper's 8.dp inset to match the 20.dp horizontal zen margin.
+            contentPadding = contentPadding + PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            onMangaClick = onMangaClick,
+            onMangaLongClick = onMangaLongClick,
+            modifier = cascadeScrollModifier,
+            itemSpacing = 10.dp,
+        )
     }
 }
 
@@ -150,12 +137,26 @@ fun BrowseSourceContent(
 internal fun MissingSourceScreen(
     source: StubSource,
     navigateUp: () -> Unit,
+    onClickSettings: (() -> Unit)? = null,
 ) {
     Scaffold(
         topBar = { scrollBehavior ->
             AppBar(
                 title = source.name,
                 navigateUp = navigateUp,
+                actions = {
+                    if (onClickSettings != null) {
+                        AppBarActions(
+                            listOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.label_settings),
+                                    icon = MaterialSymbols.Rounded.Settings,
+                                    onClick = onClickSettings,
+                                ),
+                            ),
+                        )
+                    }
+                },
                 scrollBehavior = scrollBehavior,
             )
         },

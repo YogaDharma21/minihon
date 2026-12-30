@@ -2,6 +2,7 @@ package eu.kanade.presentation.download
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
@@ -9,19 +10,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.DropdownMenuItem
+import eu.kanade.presentation.components.MenuDivider
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
@@ -51,16 +57,25 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.DeleteSweep
 import mihon.icons.materialsymbols.rounded.DragHandle
+import mihon.icons.materialsymbols.rounded.KeyboardArrowDown
+import mihon.icons.materialsymbols.rounded.KeyboardArrowUp
 import mihon.icons.materialsymbols.rounded.MoreVert
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.ListGroupHeader
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.crimson
+import tachiyomi.presentation.core.theme.emerald
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 
 @Composable
 fun DownloadQueueList(
@@ -277,21 +292,45 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
     onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.padding(top = MaterialTheme.padding.small),
-        color = listItemContainerColor(isDragging),
-        shadowElevation = listItemElevation(isDragging),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(listItemContainerColor(isDragging))
+            .padding(top = 18.dp),
     ) {
         Row(
-            modifier = Modifier.padding(end = MaterialTheme.padding.small),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ListGroupHeader(
-                text = "${section.name} (${section.downloads.size})",
+            Text(
+                text = section.name,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = section.downloads.size.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.subtle,
+                modifier = Modifier.padding(end = 8.dp),
             )
             DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
 
@@ -310,65 +349,120 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     modifier: Modifier = Modifier,
 ) {
     val progress by remember(download) { download.pagesProgressFlow() }.collectAsState(null)
+    val status by download.statusFlow.collectAsState()
     val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
+    val barColor = if (status == Download.State.ERROR) {
+        MaterialTheme.colorScheme.crimson
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
+    val stateLabel = when (status) {
+        Download.State.DOWNLOADING -> stringResource(MR.strings.ext_downloading)
+        Download.State.ERROR -> "Failed"
+        Download.State.DOWNLOADED -> stringResource(MR.strings.label_downloaded)
+        Download.State.QUEUE, Download.State.NOT_DOWNLOADED -> "Queued"
+    }
+    val stateColor = when (status) {
+        Download.State.ERROR -> MaterialTheme.colorScheme.crimson
+        Download.State.DOWNLOADED -> MaterialTheme.colorScheme.emerald
+        else -> MaterialTheme.colorScheme.subtle
+    }
 
-    Surface(
-        modifier = modifier,
-        color = listItemContainerColor(isDragging),
-        shadowElevation = listItemElevation(isDragging),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(listItemContainerColor(isDragging)),
     ) {
-        Row(
-            modifier = Modifier.padding(
-                start = MaterialTheme.padding.small,
-                end = MaterialTheme.padding.extraSmall,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = MaterialTheme.padding.small),
-                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+                DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = download.manga.title,
-                        modifier = Modifier.weight(1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Normal,
+                        ),
                     )
+                    Text(
+                        text = download.chapter.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.subtle,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                        ),
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     progress?.let {
                         Text(
                             text = "${it.downloadedPages}/${it.pageCount}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.subtle,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
                         )
                     }
+                    DownloadQueueItemMenu(
+                        canMoveToTop = canMoveToTop,
+                        canMoveToBottom = canMoveToBottom,
+                        onMove = onMove,
+                        onMoveSeries = onMoveSeries,
+                        onCancel = onCancel,
+                        onCancelSeries = onCancelSeries,
+                    )
                 }
-                Text(
-                    text = download.chapter.name,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                LinearProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = MaterialTheme.padding.extraSmall),
-                )
             }
-            DownloadQueueItemMenu(
-                canMoveToTop = canMoveToTop,
-                canMoveToBottom = canMoveToBottom,
-                onMove = onMove,
-                onMoveSeries = onMoveSeries,
-                onCancel = onCancel,
-                onCancelSeries = onCancelSeries,
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(MaterialTheme.colorScheme.surfaceInset),
+            ) {
+                val fraction = animatedProgress.coerceIn(0f, 1f)
+                if (fraction > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction)
+                            .fillMaxHeight()
+                            .background(barColor),
+                    )
+                }
+            }
+            Text(
+                text = stateLabel,
+                color = stateColor,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 11.sp,
+                    fontFeatureSettings = "tnum",
+                ),
             )
         }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.borderHairline,
+        )
     }
 }
 
@@ -377,12 +471,14 @@ private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit,
     Icon(
         imageVector = MaterialSymbols.Rounded.DragHandle,
         contentDescription = null,
+        tint = MaterialTheme.colorScheme.subtle.copy(alpha = 0.45f),
         modifier = Modifier
             .draggableHandle(
                 onDragStarted = { onDragStarted() },
                 onDragStopped = onDragStopped,
             )
-            .padding(MaterialTheme.padding.small),
+            .padding(vertical = 4.dp)
+            .size(18.dp),
     )
 }
 
@@ -398,16 +494,36 @@ private fun DownloadQueueItemMenu(
     var expanded by remember { mutableStateOf(false) }
     val closeMenu = { expanded = false }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(32.dp),
+        ) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.MoreVert,
                 contentDescription = stringResource(MR.strings.action_menu),
+                tint = MaterialTheme.colorScheme.subtle,
+                modifier = Modifier.size(18.dp),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = closeMenu) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = closeMenu,
+            offset = DpOffset(0.dp, 4.dp),
+            shape = RoundedCornerShape(8.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            border = null,
+            shadowElevation = 0.dp,
+        ) {
             if (canMoveToTop) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_top)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.ArrowUpward,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     onClick = {
                         closeMenu()
                         onMove(true)
@@ -416,6 +532,13 @@ private fun DownloadQueueItemMenu(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_move_to_top_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.KeyboardArrowUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onMoveSeries(true)
@@ -424,6 +547,13 @@ private fun DownloadQueueItemMenu(
             if (canMoveToBottom) {
                 DropdownMenuItem(
                     text = { Text(stringResource(MR.strings.action_move_to_bottom)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
                     onClick = {
                         closeMenu()
                         onMove(false)
@@ -432,39 +562,56 @@ private fun DownloadQueueItemMenu(
             }
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_move_to_bottom_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onMoveSeries(false)
                 },
             )
+            MenuDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.action_cancel)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onCancel()
                 },
+                isDestructive = true,
             )
             DropdownMenuItem(
                 text = { Text(stringResource(MR.strings.cancel_all_for_series)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.DeleteSweep,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                },
                 onClick = {
                     closeMenu()
                     onCancelSeries()
                 },
+                isDestructive = true,
             )
         }
     }
 }
 
-// A neutral lifted surface while dragged, rather than Material's tertiaryContainer list tint
 @Composable
 private fun listItemContainerColor(isDragging: Boolean): Color {
-    return if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background
-}
-
-@Composable
-private fun listItemElevation(isDragging: Boolean): Dp {
-    val elevation = ListItemDefaults.elevation()
-    return if (isDragging) elevation.draggedElevation else elevation.elevation
+    return if (isDragging) MaterialTheme.colorScheme.surfaceInset else MaterialTheme.colorScheme.background
 }
 
 private class PagesProgress(

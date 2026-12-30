@@ -1,9 +1,9 @@
 package tachiyomi.presentation.core.components.material
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.offset
@@ -12,7 +12,7 @@ import tachiyomi.presentation.core.components.Pill
 
 @Composable
 fun TabText(text: String, badgeCount: Int? = null) {
-    val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    val pillAlpha = if (MaterialTheme.colorScheme.surface.luminance() <= 0.5f) 0.12f else 0.08f
 
     Layout(
         content = {

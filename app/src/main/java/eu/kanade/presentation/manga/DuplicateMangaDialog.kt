@@ -161,7 +161,7 @@ fun DuplicateMangaDialog(
                 Text(
                     modifier = Modifier.padding(vertical = MaterialTheme.padding.extraSmall),
                     text = stringResource(MR.strings.action_cancel),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.secondary,
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

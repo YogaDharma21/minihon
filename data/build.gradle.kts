@@ -43,4 +43,9 @@ dependencies {
 
     implementation(libs.androidx.sqlite.bundled)
     implementation(libs.bundles.sqldelight)
+
+    testImplementation(libs.bundles.test)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation("app.cash.sqldelight:sqlite-driver:${libs.sqldelight.async.get().version}")
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

@@ -1,9 +1,6 @@
 package eu.kanade.presentation.reader.settings
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.core.graphics.alpha
@@ -15,8 +12,6 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderSettingsViewModel
 import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
-import tachiyomi.presentation.core.components.SettingsChipRow
-import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -28,21 +23,14 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
         pref = viewModel.preferences.customBrightness,
     )
 
-    /*
-     * Sets the brightness of the screen. Range is [-75, 100].
-     * From -75 to -1 a semi-transparent black view is shown at the top with the minimum brightness.
-     * From 1 to 100 it sets that value as brightness.
-     * 0 sets system brightness and hides the overlay.
-     */
     if (customBrightness) {
         val customBrightnessValue by viewModel.preferences.customBrightnessValue.collectAsState()
-        SliderItem(
+        ReaderSliderRow(
             value = customBrightnessValue,
             valueRange = -75..100,
             steps = 0,
             label = stringResource(MR.strings.pref_custom_brightness),
             onChange = { viewModel.preferences.customBrightnessValue.set(it) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
     }
 
@@ -53,7 +41,7 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
     )
     if (colorFilter) {
         val colorFilterValue by viewModel.preferences.colorFilterValue.collectAsState()
-        SliderItem(
+        ReaderSliderRow(
             value = colorFilterValue.red,
             valueRange = 0..255,
             steps = 0,
@@ -63,9 +51,8 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                     getColorValue(it, newRValue, RED_MASK, 16)
                 }
             },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-        SliderItem(
+        ReaderSliderRow(
             value = colorFilterValue.green,
             valueRange = 0..255,
             steps = 0,
@@ -75,9 +62,8 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                     getColorValue(it, newGValue, GREEN_MASK, 8)
                 }
             },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-        SliderItem(
+        ReaderSliderRow(
             value = colorFilterValue.blue,
             valueRange = 0..255,
             steps = 0,
@@ -87,9 +73,8 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                     getColorValue(it, newBValue, BLUE_MASK, 0)
                 }
             },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-        SliderItem(
+        ReaderSliderRow(
             value = colorFilterValue.alpha,
             valueRange = 0..255,
             steps = 0,
@@ -99,19 +84,16 @@ internal fun ColumnScope.ColorFilterPage(viewModel: ReaderSettingsViewModel) {
                     getColorValue(it, newAValue, ALPHA_MASK, 24)
                 }
             },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
 
         val colorFilterMode by viewModel.preferences.colorFilterMode.collectAsState()
-        SettingsChipRow(MR.strings.pref_color_filter_mode) {
-            ColorFilterMode.mapIndexed { index, it ->
-                FilterChip(
-                    selected = colorFilterMode == index,
-                    onClick = { viewModel.preferences.colorFilterMode.set(index) },
-                    label = { Text(stringResource(it.first)) },
-                )
-            }
-        }
+        ReaderTextOptionRow(
+            labelRes = MR.strings.pref_color_filter_mode,
+            items = ColorFilterMode.indices.toList(),
+            isSelected = { colorFilterMode == it },
+            label = { stringResource(ColorFilterMode[it].first) },
+            onSelect = { viewModel.preferences.colorFilterMode.set(it) },
+        )
     }
 
     CheckboxItem(

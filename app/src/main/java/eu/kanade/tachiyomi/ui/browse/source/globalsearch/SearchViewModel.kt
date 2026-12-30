@@ -6,8 +6,13 @@ import androidx.compose.runtime.produceState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.components.snapshotFilterStates
 import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.FilterList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -22,11 +27,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.domain.manga.model.toDomainManga
 import tachiyomi.core.common.preference.toggle
+import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
+import java.util.concurrent.ConcurrentHashMap
 
 abstract class SearchViewModel(
     initialState: State = State(),
@@ -36,6 +43,8 @@ abstract class SearchViewModel(
     private val networkToLocalManga: NetworkToLocalManga,
     private val getManga: GetManga,
     private val preferences: SourcePreferences,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val getLibraryManga: GetLibraryManga? = null,
 ) : ViewModel() {
 
     val state: StateFlow<State>
@@ -47,8 +56,15 @@ abstract class SearchViewModel(
         state.update(function)
     }
 
-    private val coroutineDispatcher = Dispatchers.IO.limitedParallelism(5)
+    private val coroutineDispatcher = if (ioDispatcher === Dispatchers.IO) {
+        ioDispatcher.limitedParallelism(5)
+    } else {
+        ioDispatcher
+    }
     private var searchJob: Job? = null
+    private val retryJobs = ConcurrentHashMap<Long, Job>()
+    private val defaultFilterSnapshots = ConcurrentHashMap<Long, List<Any?>>()
+    private val sourceRequestTokens = ConcurrentHashMap<Long, Any>()
 
     private val enabledLanguages = sourcePreferences.enabledLanguages.get()
     private val disabledSources = sourcePreferences.disabledSources.get()
@@ -70,14 +86,28 @@ abstract class SearchViewModel(
     init {
         viewModelScope.launch {
             preferences.globalSearchFilterState.changes().collectLatest { onlyShowHasResults ->
-                state.update { it.copy(onlyShowHasResults = onlyShowHasResults) }
+                state.update {
+                    it.copy(onlyShowHasResults = onlyShowHasResults).clearExcludedSelection()
+                }
+            }
+        }
+        getLibraryManga?.let { libraryMangaInteractor ->
+            viewModelScope.launch {
+                libraryMangaInteractor.subscribe().collectLatest { libraryManga ->
+                    val keys = libraryManga.mapTo(HashSet(libraryManga.size)) {
+                        it.manga.source to it.manga.url
+                    }
+                    state.update {
+                        it.copy(libraryMangaKeys = keys).clearExcludedSelection()
+                    }
+                }
             }
         }
     }
 
     @Composable
     fun getManga(initialManga: Manga): androidx.compose.runtime.State<Manga> {
-        return produceState(initialValue = initialManga) {
+        return produceState(initialValue = initialManga, initialManga.url, initialManga.source) {
             getManga.subscribe(initialManga.url, initialManga.source)
                 .filterNotNull()
                 .collectLatest { manga ->
@@ -112,7 +142,12 @@ abstract class SearchViewModel(
     }
 
     fun updateSearchQuery(query: String?) {
-        state.update { it.copy(searchQuery = query) }
+        state.update { current ->
+            current.copy(
+                searchQuery = query,
+                sheetSourceId = if (query.isNullOrBlank()) null else current.sheetSourceId,
+            )
+        }
     }
 
     fun setSourceFilter(filter: SourceFilter) {
@@ -122,6 +157,152 @@ abstract class SearchViewModel(
 
     fun toggleFilterResults() {
         preferences.globalSearchFilterState.toggle()
+    }
+
+    fun selectLanguageFilter(lang: String?) {
+        state.update { it.withLanguageFilter(lang) }
+    }
+
+    fun toggleHideInLibrary() {
+        state.update {
+            it.copy(hideInLibrary = !it.hideInLibrary).clearExcludedSelection()
+        }
+    }
+
+    fun resetFilters() {
+        preferences.globalSearchFilterState.set(false)
+        state.update {
+            it.copy(
+                selectedLang = null,
+                hideInLibrary = false,
+            )
+        }
+    }
+
+    private fun State.withLanguageFilter(lang: String?): State {
+        return copy(selectedLang = lang).clearExcludedSelection()
+    }
+
+    private fun State.clearExcludedSelection(): State {
+        val nextSheet = sheetSourceId?.takeIf { id ->
+            visibleSourceResults.keys.any { it.id == id }
+        }
+        return if (nextSheet == sheetSourceId) {
+            this
+        } else {
+            copy(sheetSourceId = nextSheet)
+        }
+    }
+
+    fun openSourceSheet(sourceId: Long) {
+        state.update { it.copy(sheetSourceId = sourceId) }
+        if (sourceId !in state.value.sourceFilters) {
+            val source = state.value.items.keys.firstOrNull { it.id == sourceId } ?: return
+            viewModelScope.launch(ioDispatcher) {
+                val filters = source.getFilterList()
+                defaultFilterSnapshots.putIfAbsent(sourceId, snapshotFilterStates(filters))
+                state.update { current ->
+                    if (sourceId in current.sourceFilters) {
+                        current
+                    } else {
+                        current.copy(sourceFilters = current.sourceFilters + (sourceId to filters))
+                    }
+                }
+            }
+        }
+    }
+
+    fun closeSourceSheet() {
+        state.update { it.copy(sheetSourceId = null) }
+    }
+
+    fun updateSourceFilters(sourceId: Long, filters: FilterList) {
+        state.update { current ->
+            current.copy(sourceFilters = current.sourceFilters + (sourceId to filters))
+        }
+    }
+
+    fun resetSourceFilters(source: Source) {
+        viewModelScope.launch(ioDispatcher) {
+            val freshFilters = source.getFilterList()
+            defaultFilterSnapshots[source.id] = snapshotFilterStates(freshFilters)
+            state.update { current ->
+                current.copy(sourceFilters = current.sourceFilters + (source.id to freshFilters))
+            }
+        }
+    }
+
+    fun applySourceFilters(source: Source, filters: FilterList) {
+        val query = lastQuery?.takeIf { it.isNotBlank() } ?: state.value.searchQuery.orEmpty()
+        retryJobs.remove(source.id)?.cancel()
+
+        val currentSnapshot = snapshotFilterStates(filters)
+        val existingDefault = defaultFilterSnapshots[source.id]
+        state.update { current ->
+            val newItems = current.items + (source to SearchItemResult.Loading)
+            val newActiveIds = if (existingDefault != null) {
+                if (currentSnapshot != existingDefault) {
+                    current.activeFilterSourceIds + source.id
+                } else {
+                    current.activeFilterSourceIds - source.id
+                }
+            } else {
+                current.activeFilterSourceIds
+            }
+            current.copy(
+                items = newItems.toSortedMap(sortComparator(newItems)),
+                sourceFilters = current.sourceFilters + (source.id to filters),
+                activeFilterSourceIds = newActiveIds,
+            )
+        }
+
+        val token = Any()
+        sourceRequestTokens[source.id] = token
+        val job = viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+            if (existingDefault == null) {
+                val defaultSnapshot = defaultFilterSnapshots.getOrPut(source.id) {
+                    snapshotFilterStates(source.getFilterList())
+                }
+                val isActiveFilter = currentSnapshot != defaultSnapshot
+                state.update { current ->
+                    val newActiveIds = if (isActiveFilter) {
+                        current.activeFilterSourceIds + source.id
+                    } else {
+                        current.activeFilterSourceIds - source.id
+                    }
+                    current.copy(activeFilterSourceIds = newActiveIds)
+                }
+            }
+
+            val result = fetchSourceResult(source, query, filters)
+            if (isActive && sourceRequestTokens[source.id] === token) {
+                updateItem(source, result)
+            }
+        }
+        retryJobs[source.id] = job
+        job.invokeOnCompletion { retryJobs.remove(source.id, job) }
+        job.start()
+    }
+
+    fun retrySource(source: Source) {
+        val query = lastQuery?.takeIf { it.isNotBlank() } ?: state.value.searchQuery
+        if (query.isNullOrBlank()) return
+
+        retryJobs.remove(source.id)?.cancel()
+        updateItem(source, SearchItemResult.Loading)
+
+        val filters = state.value.sourceFilters[source.id]
+        val token = Any()
+        sourceRequestTokens[source.id] = token
+        val job = viewModelScope.launch(ioDispatcher, start = CoroutineStart.LAZY) {
+            val result = fetchSourceResult(source, query, filters ?: source.getFilterList())
+            if (isActive && sourceRequestTokens[source.id] === token) {
+                updateItem(source, result)
+            }
+        }
+        retryJobs[source.id] = job
+        job.invokeOnCompletion { retryJobs.remove(source.id, job) }
+        job.start()
     }
 
     fun search() {
@@ -137,8 +318,21 @@ abstract class SearchViewModel(
         this.lastSourceFilter = sourceFilter
 
         searchJob?.cancel()
+        retryJobs.values.forEach { it.cancel() }
+        retryJobs.clear()
+        if (!sameQuery) {
+            defaultFilterSnapshots.clear()
+            sourceRequestTokens.clear()
+        }
+        state.update { current ->
+            current.copy(
+                sheetSourceId = null,
+                sourceFilters = if (sameQuery) current.sourceFilters else emptyMap(),
+                activeFilterSourceIds = if (sameQuery) current.activeFilterSourceIds else emptySet(),
+            )
+        }
 
-        searchJob = viewModelScope.launch(Dispatchers.IO) {
+        searchJob = viewModelScope.launch(ioDispatcher) {
             val sources = getSelectedSources()
 
             // Reuse previous results if possible
@@ -161,27 +355,39 @@ abstract class SearchViewModel(
                         return@async
                     }
 
-                    try {
-                        val page = withContext(coroutineDispatcher) {
-                            source.getSearchManga(1, query, source.getFilterList())
-                        }
-
-                        val titles = page.mangas
-                            .map { it.toDomainManga(source.id) }
-                            .distinctBy { it.url }
-                            .let { networkToLocalManga(it) }
-
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Success(titles))
-                        }
-                    } catch (e: Exception) {
-                        if (isActive) {
-                            updateItem(source, SearchItemResult.Error(e))
-                        }
+                    val token = Any()
+                    sourceRequestTokens[source.id] = token
+                    val filters = state.value.sourceFilters[source.id] ?: source.getFilterList()
+                    val result = fetchSourceResult(source, query, filters)
+                    if (isActive && sourceRequestTokens[source.id] === token) {
+                        updateItem(source, result)
                     }
                 }
             }
                 .awaitAll()
+        }
+    }
+
+    private suspend fun fetchSourceResult(
+        source: Source,
+        query: String,
+        filters: FilterList,
+    ): SearchItemResult {
+        return try {
+            val page = withContext(coroutineDispatcher) {
+                source.getSearchManga(1, query, filters)
+            }
+
+            val titles = page.mangas
+                .map { it.toDomainManga(source.id) }
+                .distinctBy { it.url }
+                .let { networkToLocalManga(it) }
+
+            SearchItemResult.Success(titles)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SearchItemResult.Error(e)
         }
     }
 
@@ -190,7 +396,7 @@ abstract class SearchViewModel(
             it.copy(
                 items = items
                     .toSortedMap(sortComparator(items)),
-            )
+            ).clearExcludedSelection()
         }
     }
 
@@ -199,12 +405,12 @@ abstract class SearchViewModel(
             val newItems = currentState.items + (source to result)
             currentState.copy(
                 items = newItems.toSortedMap(sortComparator(newItems)),
-            )
+            ).clearExcludedSelection()
         }
     }
 
     fun setMigrateDialog(currentId: Long, target: Manga) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             val current = getManga.await(currentId) ?: return@launch
             state.update { it.copy(dialog = Dialog.Migrate(target, current)) }
         }
@@ -220,12 +426,69 @@ abstract class SearchViewModel(
         val searchQuery: String? = null,
         val sourceFilter: SourceFilter = SourceFilter.PinnedOnly,
         val onlyShowHasResults: Boolean = false,
+        val selectedLang: String? = null,
+        val hideInLibrary: Boolean = false,
+        val sheetSourceId: Long? = null,
+        val libraryMangaKeys: Set<Pair<Long, String>>? = null,
         val items: Map<Source, SearchItemResult> = mapOf(),
+        val sourceFilters: Map<Long, FilterList> = emptyMap(),
+        val activeFilterSourceIds: Set<Long> = emptySet(),
         val dialog: Dialog? = null,
     ) {
         val progress: Int = items.count { it.value !is SearchItemResult.Loading }
         val total: Int = items.size
-        val filteredItems = items.filter { (_, result) -> result.isVisible(onlyShowHasResults) }
+        val activeFilterCount: Int =
+            (if (onlyShowHasResults) 1 else 0) +
+                (if (selectedLang != null) 1 else 0) +
+                (if (hideInLibrary) 1 else 0)
+
+        fun isInLibrary(manga: Manga): Boolean {
+            return libraryMangaKeys?.contains(manga.source to manga.url) ?: manga.favorite
+        }
+
+        val availableLanguages: List<String> = items.keys
+            .asSequence()
+            .map { it.lang }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+            .toList()
+
+        val visibleSourceResults: Map<Source, SearchItemResult> =
+            projectVisibleResults()
+
+        val resultPartitions: SearchResultPartitions =
+            partitionSearchResults(visibleSourceResults)
+
+        val sheetSourceEntry: SourceSearchEntry? = sheetSourceId?.let { id ->
+            items.entries
+                .firstOrNull { (source, _) ->
+                    source.id == id && (selectedLang == null || source.lang == selectedLang)
+                }
+                ?.let { (source, result) -> SourceSearchEntry(source, projectResult(result)) }
+        }
+
+        private fun projectResult(result: SearchItemResult): SearchItemResult {
+            return if (hideInLibrary && result is SearchItemResult.Success) {
+                SearchItemResult.Success(result.result.filterNot(::isInLibrary))
+            } else {
+                result
+            }
+        }
+
+        private fun projectVisibleResults(): Map<Source, SearchItemResult> {
+            return buildMap {
+                for ((source, result) in items) {
+                    if (selectedLang != null && source.lang != selectedLang) continue
+
+                    val projectedResult = projectResult(result)
+
+                    if (source.id in activeFilterSourceIds || projectedResult.isVisible(onlyShowHasResults)) {
+                        put(source, projectedResult)
+                    }
+                }
+            }
+        }
     }
 
     sealed interface Dialog {
@@ -255,4 +518,50 @@ sealed interface SearchItemResult {
     fun isVisible(onlyShowHasResults: Boolean): Boolean {
         return !onlyShowHasResults || (this is Success && !this.isEmpty)
     }
+}
+
+@Immutable
+data class SourceSearchEntry(
+    val source: Source,
+    val result: SearchItemResult,
+)
+
+@Immutable
+data class SearchResultPartitions(
+    val populated: List<SourceSearchEntry> = emptyList(),
+    val loading: List<SourceSearchEntry> = emptyList(),
+    val errored: List<SourceSearchEntry> = emptyList(),
+    val empty: List<SourceSearchEntry> = emptyList(),
+) {
+    val active: List<SourceSearchEntry>
+        get() = populated + loading
+}
+
+fun partitionSearchResults(results: Map<Source, SearchItemResult>): SearchResultPartitions {
+    val populated = mutableListOf<SourceSearchEntry>()
+    val loading = mutableListOf<SourceSearchEntry>()
+    val errored = mutableListOf<SourceSearchEntry>()
+    val empty = mutableListOf<SourceSearchEntry>()
+
+    for ((source, result) in results) {
+        val entry = SourceSearchEntry(source, result)
+        when (result) {
+            SearchItemResult.Loading -> loading.add(entry)
+            is SearchItemResult.Error -> errored.add(entry)
+            is SearchItemResult.Success -> {
+                if (result.isEmpty) {
+                    empty.add(entry)
+                } else {
+                    populated.add(entry)
+                }
+            }
+        }
+    }
+
+    return SearchResultPartitions(
+        populated = populated,
+        loading = loading,
+        errored = errored,
+        empty = empty,
+    )
 }

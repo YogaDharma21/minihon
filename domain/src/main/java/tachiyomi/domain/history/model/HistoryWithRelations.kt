@@ -12,4 +12,6 @@ data class HistoryWithRelations(
     val readAt: Instant?,
     val readDuration: Long,
     val coverData: MangaCover,
+    val chapterName: String = "",
+    val lastPageRead: Int = 0,
 )

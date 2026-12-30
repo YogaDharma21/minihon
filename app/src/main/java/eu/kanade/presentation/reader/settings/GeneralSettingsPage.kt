@@ -2,9 +2,6 @@ package eu.kanade.presentation.reader.settings
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -13,8 +10,6 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import eu.kanade.tachiyomi.util.system.hasDisplayCutout
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.CheckboxItem
-import tachiyomi.presentation.core.components.SettingsChipRow
-import tachiyomi.presentation.core.components.SliderItem
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -47,15 +42,13 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
     val flashColorPref = viewModel.preferences.flashColor
     val flashColor by flashColorPref.collectAsState()
 
-    SettingsChipRow(MR.strings.pref_reader_theme) {
-        themes.map { (labelRes, value) ->
-            FilterChip(
-                selected = readerTheme == value,
-                onClick = { viewModel.preferences.readerTheme.set(value) },
-                label = { Text(stringResource(labelRes)) },
-            )
-        }
-    }
+    ReaderTextOptionRow(
+        labelRes = MR.strings.pref_reader_theme,
+        items = themes,
+        isSelected = { readerTheme == it.second },
+        label = { stringResource(it.first) },
+        onSelect = { viewModel.preferences.readerTheme.set(it.second) },
+    )
 
     CheckboxItem(
         label = stringResource(MR.strings.pref_show_page_number),
@@ -64,22 +57,20 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
 
     val verticalNavigatorModes by viewModel.preferences.verticalNavigator.collectAsState()
 
-    SettingsChipRow(MR.strings.pref_vertical_navigator) {
-        ReadingMode.entries.filter { it != ReadingMode.DEFAULT }.forEach { mode ->
-            FilterChip(
-                selected = verticalNavigatorModes.contains(mode),
-                onClick = {
-                    val newModes = if (verticalNavigatorModes.contains(mode)) {
-                        verticalNavigatorModes - mode
-                    } else {
-                        verticalNavigatorModes + mode
-                    }
-                    viewModel.preferences.verticalNavigator.set(newModes)
-                },
-                label = { Text(stringResource(mode.stringRes)) },
-            )
-        }
-    }
+    ReaderTextOptionRow(
+        labelRes = MR.strings.pref_vertical_navigator,
+        items = ReadingMode.entries.filter { it != ReadingMode.DEFAULT },
+        isSelected = { verticalNavigatorModes.contains(it) },
+        label = { stringResource(it.stringRes) },
+        onSelect = { mode ->
+            val newModes = if (verticalNavigatorModes.contains(mode)) {
+                verticalNavigatorModes - mode
+            } else {
+                verticalNavigatorModes + mode
+            }
+            viewModel.preferences.verticalNavigator.set(newModes)
+        },
+    )
 
     if (verticalNavigatorModes.isNotEmpty()) {
         val verticalNavigatorHeightPref = viewModel.preferences.verticalNavigatorHeight
@@ -90,7 +81,7 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
             pref = viewModel.preferences.verticalNavigatorOnLeft,
         )
 
-        SliderItem(
+        ReaderSliderRow(
             label = stringResource(MR.strings.pref_vertical_navigator_height),
             value = verticalNavigatorHeight,
             valueRange = 65..100,
@@ -137,32 +128,26 @@ internal fun ColumnScope.GeneralPage(viewModel: ReaderSettingsViewModel) {
         pref = viewModel.preferences.flashOnPageChange,
     )
     if (flashPageState) {
-        SliderItem(
+        ReaderSliderRow(
             value = flashMillis / ReaderPreferences.MILLI_CONVERSION,
             valueRange = 1..15,
             label = stringResource(MR.strings.pref_flash_duration),
             valueString = stringResource(MR.strings.pref_flash_duration_summary, flashMillis),
             onChange = { flashMillisPref.set(it * ReaderPreferences.MILLI_CONVERSION) },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
-        SliderItem(
+        ReaderSliderRow(
             value = flashInterval,
             valueRange = 1..10,
             label = stringResource(MR.strings.pref_flash_page_interval),
             valueString = pluralStringResource(MR.plurals.pref_pages, flashInterval, flashInterval),
-            onChange = {
-                flashIntervalPref.set(it)
-            },
-            pillColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            onChange = { flashIntervalPref.set(it) },
         )
-        SettingsChipRow(MR.strings.pref_flash_with) {
-            flashColors.map { (labelRes, value) ->
-                FilterChip(
-                    selected = flashColor == value,
-                    onClick = { flashColorPref.set(value) },
-                    label = { Text(stringResource(labelRes)) },
-                )
-            }
-        }
+        ReaderTextOptionRow(
+            labelRes = MR.strings.pref_flash_with,
+            items = flashColors,
+            isSelected = { flashColor == it.second },
+            label = { stringResource(it.first) },
+            onSelect = { flashColorPref.set(it.second) },
+        )
     }
 }

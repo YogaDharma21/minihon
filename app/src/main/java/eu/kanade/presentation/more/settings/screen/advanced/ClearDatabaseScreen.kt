@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,7 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastMap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +44,8 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.browse.components.SourceIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.components.ScrollChromeScaffold
+import eu.kanade.presentation.more.settings.widget.PrefsHorizontalPadding
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CoroutineScope
@@ -60,11 +66,13 @@ import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.model.SourceWithCount
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.LazyColumnWithAction
-import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
+import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.tabular
 import tachiyomi.presentation.core.util.selectedBackground
 
 class ClearDatabaseScreen : Screen() {
@@ -137,8 +145,8 @@ class ClearDatabaseScreen : Screen() {
                     )
                 }
 
-                Scaffold(
-                    topBar = { scrollBehavior ->
+                ScrollChromeScaffold(
+                    topBar = {
                         AppBar(
                             title = stringResource(MR.strings.pref_clear_database),
                             navigateUp = navigator::pop,
@@ -160,7 +168,6 @@ class ClearDatabaseScreen : Screen() {
                                     )
                                 }
                             },
-                            scrollBehavior = scrollBehavior,
                         )
                     },
                 ) { contentPadding ->
@@ -176,13 +183,20 @@ class ClearDatabaseScreen : Screen() {
                             actionEnabled = s.selection.isNotEmpty(),
                             onClickAction = viewModel::showConfirmation,
                         ) {
-                            items(s.items) { sourceWithCount ->
+                            itemsIndexed(s.items) { index, sourceWithCount ->
                                 ClearDatabaseItem(
                                     source = sourceWithCount.source,
                                     count = sourceWithCount.count,
                                     isSelected = s.selection.contains(sourceWithCount.id),
                                     onClickSelect = { viewModel.toggleSelection(sourceWithCount.source) },
                                 )
+                                if (index < s.items.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.borderHairline,
+                                    )
+                                }
                             }
                         }
                     }
@@ -200,23 +214,34 @@ class ClearDatabaseScreen : Screen() {
     ) {
         Row(
             modifier = Modifier
+                .fillMaxWidth()
                 .selectedBackground(isSelected)
                 .clickable(onClick = onClickSelect)
-                .padding(horizontal = 8.dp)
-                .height(56.dp),
+                .padding(horizontal = PrefsHorizontalPadding, vertical = 10.dp)
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SourceIcon(source = source)
             Column(
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .weight(1f),
+                modifier = Modifier.weight(1f),
             ) {
                 Text(
                     text = source.visualName,
-                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Normal,
+                    ),
                 )
-                Text(text = stringResource(MR.strings.clear_database_source_item_count, count))
+                Text(
+                    text = stringResource(MR.strings.clear_database_source_item_count, count),
+                    color = MaterialTheme.colorScheme.subtle,
+                    style = MaterialTheme.typography.tabular.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                    ),
+                )
             }
             Checkbox(
                 checked = isSelected,

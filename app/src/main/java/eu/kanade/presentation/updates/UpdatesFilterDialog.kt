@@ -35,6 +35,7 @@ import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
@@ -94,7 +95,10 @@ private fun ColumnScope.FilterSheet(
         onClick = { viewModel.toggleFilter(UpdatesPreferences::filterBookmarked) },
     )
 
-    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.small))
+    HorizontalDivider(
+        modifier = Modifier.padding(MaterialTheme.padding.small),
+        color = MaterialTheme.colorScheme.borderHairline,
+    )
 
     val filterExcludedScanlators by viewModel.updatesPreferences.filterExcludedScanlators.collectAsState()
 
@@ -135,7 +139,10 @@ private fun ColumnScope.CategoryFilterSheet(
             ),
     )
 
-    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
+    HorizontalDivider(
+        modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
+        color = MaterialTheme.colorScheme.borderHairline,
+    )
 
     val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())
 

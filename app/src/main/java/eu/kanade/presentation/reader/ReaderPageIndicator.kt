@@ -1,7 +1,6 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,14 +25,15 @@ fun ReaderPageIndicator(
     val text = "$currentPage / $totalPages"
 
     val style = TextStyle(
-        color = Color(235, 235, 235),
-        fontSize = MaterialTheme.typography.bodySmall.fontSize,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
+        color = Color(210, 212, 222),
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Normal,
+        letterSpacing = 0.5.sp,
+        fontFeatureSettings = "tnum",
     )
     val strokeStyle = style.copy(
-        color = Color(45, 45, 45),
-        drawStyle = Stroke(width = 4f),
+        color = Color(20, 20, 27),
+        drawStyle = Stroke(width = 3f),
     )
 
     Box(

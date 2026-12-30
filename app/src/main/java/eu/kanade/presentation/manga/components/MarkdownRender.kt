@@ -113,7 +113,7 @@ private fun getMarkdownColors(): MarkdownColors {
 @Composable
 @ReadOnlyComposable
 fun getMarkdownLinkStyle() = MaterialTheme.typography.bodyMedium.copy(
-    color = MaterialTheme.colorScheme.primary,
+    color = MaterialTheme.colorScheme.secondary,
     fontWeight = FontWeight.Bold,
 )
 
@@ -246,7 +246,7 @@ private fun getMarkdownInlineContent() = DefaultMarkdownInlineContent(
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Image,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                 )
             },
         ),
