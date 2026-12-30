@@ -40,7 +40,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 
-private val FilterDrawerTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val FilterDrawerTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

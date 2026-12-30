@@ -144,7 +144,7 @@ fun MangaChapterListItem(
                             imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                             contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                             modifier = Modifier.size(13.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.secondary,
                         )
                     }
                     Text(
@@ -290,7 +290,7 @@ private fun ChapterVersionRow(
                     imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                     contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                     modifier = Modifier.size(12.dp),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                 )
             }
             Text(

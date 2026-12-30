@@ -281,7 +281,7 @@ private fun SearchResultItem(
                 imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
                 contentDescription = null,
                 modifier = Modifier.align(Alignment.TopEnd),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
             )
         }
         Column {

@@ -152,16 +152,6 @@ fun rememberMatteLedgerPalette(): MatteLedgerPalette {
     return remember(colorScheme) { resolveMatteLedgerPalette(colorScheme) }
 }
 
-private fun MatteLedgerPalette.badgeColors(tone: LedgerTone): Triple<Color, Color, Color> {
-    return when (tone) {
-        LedgerTone.Neutral -> Triple(surfaceInset, muted, hairline)
-        LedgerTone.Emerald -> Triple(emeraldBg, emerald, emeraldBorder)
-        LedgerTone.Amber -> Triple(amberBg, amber, amberBorder)
-        LedgerTone.Crimson -> Triple(crimsonBg, crimson, crimsonBorder)
-        LedgerTone.Blue -> Triple(steelBlueBg, steelBlue, steelBlueBorder)
-    }
-}
-
 @Composable
 fun LedgerSearchPill(
     query: String,
@@ -351,28 +341,6 @@ fun LedgerSectionHeader(
             }
         }
     }
-}
-
-@Composable
-fun LedgerBadgePill(
-    text: String,
-    tone: LedgerTone = LedgerTone.Neutral,
-    modifier: Modifier = Modifier,
-) {
-    val palette = rememberMatteLedgerPalette()
-    val (_, contentColor, _) = palette.badgeColors(tone)
-    Text(
-        text = text,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
-        style = MaterialTheme.typography.labelSmall.copy(
-            color = contentColor,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Normal,
-            fontFeatureSettings = "tnum",
-        ),
-    )
 }
 
 @Composable

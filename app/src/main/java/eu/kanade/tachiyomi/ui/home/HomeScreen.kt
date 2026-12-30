@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
@@ -430,38 +429,40 @@ object HomeScreen : Screen() {
     private fun tabBadge(tab: eu.kanade.presentation.util.Tab, count: Int): (@Composable () -> Unit)? {
         val badgeText = formatDockBadgeCount(count) ?: return null
         return {
-            Badge {
-                val desc = when (tab) {
-                    is ActivityTab -> pluralStringResource(
-                        MR.plurals.notification_chapters_generic,
-                        count = count,
-                        count,
-                    )
-
-                    is UpdatesTab -> pluralStringResource(
-                        MR.plurals.notification_chapters_generic,
-                        count = count,
-                        count,
-                    )
-
-                    is BrowseTab -> pluralStringResource(
-                        MR.plurals.update_check_notification_ext_updates,
-                        count = count,
-                        count,
-                    )
-
-                    else -> null
-                }
-                Text(
-                    text = badgeText,
-                    maxLines = 1,
-                    softWrap = false,
-                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.semantics {
-                        if (desc != null) contentDescription = desc
-                    },
+            val desc = when (tab) {
+                is ActivityTab -> pluralStringResource(
+                    MR.plurals.notification_chapters_generic,
+                    count = count,
+                    count,
                 )
+
+                is UpdatesTab -> pluralStringResource(
+                    MR.plurals.notification_chapters_generic,
+                    count = count,
+                    count,
+                )
+
+                is BrowseTab -> pluralStringResource(
+                    MR.plurals.update_check_notification_ext_updates,
+                    count = count,
+                    count,
+                )
+
+                else -> null
             }
+            Text(
+                text = badgeText,
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 10.sp,
+                lineHeight = 10.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.semantics {
+                    if (desc != null) contentDescription = desc
+                },
+            )
         }
     }
 

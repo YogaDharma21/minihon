@@ -224,7 +224,7 @@ internal fun SourceHeaderIdentity(
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.subtle.copy(alpha = 0.72f),
+                    color = MaterialTheme.colorScheme.subtle,
                 ),
             )
         }
@@ -234,7 +234,7 @@ internal fun SourceHeaderIdentity(
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Normal,
-                color = MaterialTheme.colorScheme.subtle.copy(alpha = 0.72f),
+                color = MaterialTheme.colorScheme.subtle,
                 fontFeatureSettings = "tnum",
             ),
         )

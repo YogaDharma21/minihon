@@ -45,10 +45,10 @@ import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 
 internal object PreferenceDialogDefaults {
-    val shape: Shape = RoundedCornerShape(20.dp)
+    val shape: Shape = RoundedCornerShape(12.dp)
 
     val containerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+        @Composable get() = MaterialTheme.colorScheme.surface
 
     val titleContentColor: Color
         @Composable get() = MaterialTheme.colorScheme.onSurface
@@ -58,7 +58,7 @@ internal object PreferenceDialogDefaults {
 
     @Composable
     fun confirmButtonColors() = ButtonDefaults.textButtonColors(
-        contentColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.secondary,
         disabledContentColor = MaterialTheme.colorScheme.subtle,
     )
 
@@ -224,7 +224,7 @@ private fun DialogRow(
             selected = isSelected,
             onClick = null,
             colors = RadioButtonDefaults.colors(
-                selectedColor = MaterialTheme.colorScheme.primary,
+                selectedColor = MaterialTheme.colorScheme.secondary,
                 unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
         )

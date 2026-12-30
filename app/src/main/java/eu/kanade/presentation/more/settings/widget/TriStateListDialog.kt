@@ -101,7 +101,7 @@ fun <T> TriStateListDialog(
                                     tint = if (state == State.UNCHECKED) {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     } else {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.secondary
                                     },
                                     contentDescription = stringResource(
                                         when (state) {

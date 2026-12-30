@@ -157,49 +157,6 @@ fun MangaInfoBox(
 }
 
 @Composable
-fun MangaActionRow(
-    favorite: Boolean,
-    trackingCount: Int,
-    onAddToLibraryClicked: () -> Unit,
-    onWebViewClicked: (() -> Unit)?,
-    onWebViewLongClicked: (() -> Unit)?,
-    onTrackingClicked: () -> Unit,
-    onEditCategory: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HeroTextAction(
-            text = stringResource(if (favorite) MR.strings.in_library else MR.strings.add_to_library),
-            highlighted = favorite,
-            onClick = onAddToLibraryClicked,
-            onLongClick = onEditCategory,
-        )
-        HeroTextAction(
-            text = if (trackingCount == 0) {
-                stringResource(MR.strings.manga_tracking_tab)
-            } else {
-                pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
-            },
-            highlighted = trackingCount > 0,
-            onClick = onTrackingClicked,
-        )
-        if (onWebViewClicked != null) {
-            HeroTextAction(
-                text = stringResource(MR.strings.action_web_view),
-                onClick = onWebViewClicked,
-                onLongClick = onWebViewLongClicked,
-            )
-        }
-    }
-}
-
-@Composable
 fun ExpandableMangaDescription(
     defaultExpandState: Boolean,
     description: String?,

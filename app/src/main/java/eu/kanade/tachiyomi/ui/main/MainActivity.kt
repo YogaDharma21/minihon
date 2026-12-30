@@ -447,7 +447,7 @@ class MainActivity : BaseActivity() {
                     ) {
                         Text(
                             text = stringResource(MR.strings.donationCampaign_title),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.secondary,
                             style = MaterialTheme.typography.headlineSmall,
                         )
                         Text(

@@ -23,11 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -61,6 +61,7 @@ import tachiyomi.presentation.core.theme.amber
 import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.emerald
 import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
 
 private val UpdateCoverShape = RoundedCornerShape(6.dp)
@@ -620,9 +621,11 @@ private fun UpdatesRowCover(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val placeholderColor = MaterialTheme.colorScheme.surfaceInset
+    val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
     AsyncImage(
         model = coverData,
-        placeholder = ColorPainter(Color(0x1F888888)),
+        placeholder = placeholderPainter,
         error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
         contentDescription = null,
         contentScale = ContentScale.Crop,

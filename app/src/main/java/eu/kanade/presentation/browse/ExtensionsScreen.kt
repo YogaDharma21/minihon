@@ -1178,14 +1178,14 @@ private fun ExtensionDetailsSheet(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     SheetTextAction(
-                        text = "Close",
+                        text = stringResource(MR.strings.action_close),
                         color = subtle,
                         onClick = onDismiss,
                     )
                 }
                 installStep == InstallStep.Error -> {
                     SheetTextAction(
-                        text = "Close",
+                        text = stringResource(MR.strings.action_close),
                         color = subtle,
                         onClick = onDismiss,
                     )
@@ -1204,7 +1204,7 @@ private fun ExtensionDetailsSheet(
                 }
                 extension is Extension.Available -> {
                     SheetTextAction(
-                        text = "Close",
+                        text = stringResource(MR.strings.action_close),
                         color = subtle,
                         onClick = onDismiss,
                     )
@@ -1263,7 +1263,7 @@ private fun ExtensionDetailsSheet(
                         }
                         else -> {
                             SheetTextAction(
-                                text = "Close",
+                                text = stringResource(MR.strings.action_close),
                                 color = subtle,
                                 onClick = onDismiss,
                             )

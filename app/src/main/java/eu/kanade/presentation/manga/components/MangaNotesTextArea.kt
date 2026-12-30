@@ -63,7 +63,7 @@ fun MangaNotesTextArea(
 ) {
     val scope = rememberCoroutineScope()
     val richTextState = rememberRichTextState()
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val linkColor = MaterialTheme.colorScheme.secondary
 
     DisposableEffect(scope, richTextState) {
         snapshotFlow { richTextState.annotatedString }
@@ -82,8 +82,8 @@ fun MangaNotesTextArea(
         richTextState.config.unorderedListIndent = 4
         richTextState.config.orderedListIndent = 20
     }
-    LaunchedEffect(primaryColor) {
-        richTextState.config.linkColor = primaryColor
+    LaunchedEffect(linkColor) {
+        richTextState.config.linkColor = linkColor
     }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) {
@@ -206,7 +206,7 @@ fun MangaNotesTextAreaButton(
         Icon(
             imageVector = icon,
             contentDescription = icon.name,
-            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.secondary,
             modifier = Modifier
                 .background(color = if (isSelected) MaterialTheme.colorScheme.onBackground else Color.Transparent)
                 .padding(MaterialTheme.padding.extraSmall),

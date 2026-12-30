@@ -57,7 +57,7 @@ fun AlertDialogContent(
                         .align(Alignment.End),
                 ) {
                     CompositionLocalProvider(
-                        LocalContentColor provides MaterialTheme.colorScheme.primary,
+                        LocalContentColor provides MaterialTheme.colorScheme.secondary,
                     ) {
                         val textStyle = MaterialTheme.typography.labelLarge
                         ProvideTextStyle(value = textStyle, content = buttons)

@@ -113,7 +113,7 @@ fun BaseSortItem(label: String, icon: ImageVector?, onClick: () -> Unit) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.secondary,
                 )
             } else {
                 Spacer(modifier = Modifier.size(24.dp))
@@ -369,7 +369,7 @@ fun TriStateItem(
             } else {
                 when (onClick) {
                     null -> MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
-                    else -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.secondary
                 }
             },
         )

@@ -3,9 +3,7 @@ package eu.kanade.presentation.browse.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -31,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -47,7 +44,7 @@ import tachiyomi.presentation.core.theme.borderHairline
 import tachiyomi.presentation.core.theme.subtle
 import java.util.Locale
 
-private val FilterSheetTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val FilterSheetTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
 fun buildLanguageFilterOptions(availableLanguages: List<String>): List<String?> {
     return listOf<String?>(null) + availableLanguages
@@ -275,28 +272,5 @@ private fun LanguageFilterRow(
                 modifier = Modifier.size(16.dp),
             )
         }
-    }
-}
-
-@Composable
-internal fun GlobalSearchPillSurface(
-    selected: Boolean,
-    onClick: () -> Unit,
-    contentPadding: PaddingValues = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
-    content: @Composable RowScope.(contentColor: Color) -> Unit,
-) {
-    val contentColor = if (selected) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.subtle
-    }
-    Row(
-        modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        content(contentColor)
     }
 }

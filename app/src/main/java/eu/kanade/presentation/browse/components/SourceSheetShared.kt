@@ -70,7 +70,7 @@ import tachiyomi.source.local.LocalSource
 import java.util.Locale
 import tachiyomi.domain.source.model.Source as DomainSource
 
-private val SheetTopShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+private val SheetTopShape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
 internal val SourceDrawerGridContentPadding = PaddingValues(
     start = 16.dp,

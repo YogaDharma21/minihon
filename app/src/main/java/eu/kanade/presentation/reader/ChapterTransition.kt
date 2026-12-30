@@ -156,7 +156,7 @@ private fun NoChapterNotification(
         ) {
             Icon(
                 imageVector = MaterialSymbols.Rounded.Info,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
                 contentDescription = null,
             )
 

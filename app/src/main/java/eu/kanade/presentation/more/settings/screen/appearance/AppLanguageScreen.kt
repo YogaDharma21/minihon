@@ -96,7 +96,7 @@ class AppLanguageScreen : Screen() {
                             text = lang.displayName,
                             modifier = Modifier.weight(1f),
                             color = if (selected) {
-                                MaterialTheme.colorScheme.primary
+                                MaterialTheme.colorScheme.secondary
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
@@ -116,7 +116,7 @@ class AppLanguageScreen : Screen() {
                             Icon(
                                 imageVector = MaterialSymbols.Rounded.Check,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

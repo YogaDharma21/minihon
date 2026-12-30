@@ -114,7 +114,7 @@ fun InfoScreen(
                 modifier = Modifier
                     .padding(bottom = MaterialTheme.padding.small)
                     .size(48.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.secondary,
             )
             Text(
                 text = headingText,

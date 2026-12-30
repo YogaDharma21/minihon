@@ -27,7 +27,7 @@ fun MangaNotesDisplay(
     var contentUpdatedOnce by remember { mutableStateOf(false) }
 
     val richTextState = rememberRichTextState()
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val linkColor = MaterialTheme.colorScheme.secondary
     LaunchedEffect(content) {
         richTextState.setMarkdown(content)
 
@@ -43,8 +43,8 @@ fun MangaNotesDisplay(
         richTextState.config.unorderedListIndent = 4
         richTextState.config.orderedListIndent = 20
     }
-    LaunchedEffect(primaryColor) {
-        richTextState.config.linkColor = primaryColor
+    LaunchedEffect(linkColor) {
+        richTextState.config.linkColor = linkColor
     }
 
     SelectionContainer {

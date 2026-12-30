@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -175,6 +176,11 @@ internal fun ReadingPulseCard(
                         ) {
                             weekDays.forEach { day ->
                                 val isSelected = activeDay?.date == day.date
+                                val dayDescription = heatmapDayDescription(
+                                    day = day,
+                                    dateFormatter = dateFormatter,
+                                    none = none,
+                                )
                                 val cellColor = heatmapCellColor(
                                     intensityLevel = day.intensityLevel,
                                     accent = tileAccent,
@@ -197,7 +203,10 @@ internal fun ReadingPulseCard(
                                                 Modifier
                                             },
                                         )
-                                        .semantics { selected = isSelected }
+                                        .semantics {
+                                            selected = isSelected
+                                            contentDescription = dayDescription
+                                        }
                                         .clickable(role = Role.Button) {
                                             selectedDate = day.date
                                         },
@@ -225,28 +234,14 @@ private fun HeatmapDaySummaryLine(
     dateFormatter: DateTimeFormatter,
     none: String,
 ) {
-    val context = LocalContext.current
     val summaryText = if (day == null) {
         stringResource(MR.strings.stats_heatmap_tap_hint)
     } else {
-        val dateText = remember(day.date, dateFormatter) {
-            day.date.format(dateFormatter)
-        }
-        if (day.durationMs > 0L || day.chaptersRead > 0) {
-            val durationText = remember(day.durationMs, none) {
-                day.durationMs
-                    .toDuration(DurationUnit.MILLISECONDS)
-                    .toDurationString(context, fallback = none)
-            }
-            val chaptersText = pluralStringResource(
-                MR.plurals.stats_chapters_read_count,
-                day.chaptersRead,
-                day.chaptersRead,
-            )
-            stringResource(MR.strings.stats_heatmap_day_readout, dateText, durationText, chaptersText)
-        } else {
-            stringResource(MR.strings.stats_heatmap_day_empty, dateText)
-        }
+        heatmapDayDescription(
+            day = day,
+            dateFormatter = dateFormatter,
+            none = none,
+        )
     }
 
     Text(
@@ -258,6 +253,33 @@ private fun HeatmapDaySummaryLine(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+@Composable
+private fun heatmapDayDescription(
+    day: StatsData.HeatmapDay,
+    dateFormatter: DateTimeFormatter,
+    none: String,
+): String {
+    val context = LocalContext.current
+    val dateText = remember(day.date, dateFormatter) {
+        day.date.format(dateFormatter)
+    }
+    return if (day.durationMs > 0L || day.chaptersRead > 0) {
+        val durationText = remember(day.durationMs, none) {
+            day.durationMs
+                .toDuration(DurationUnit.MILLISECONDS)
+                .toDurationString(context, fallback = none)
+        }
+        val chaptersText = pluralStringResource(
+            MR.plurals.stats_chapters_read_count,
+            day.chaptersRead,
+            day.chaptersRead,
+        )
+        stringResource(MR.strings.stats_heatmap_day_readout, dateText, durationText, chaptersText)
+    } else {
+        stringResource(MR.strings.stats_heatmap_day_empty, dateText)
+    }
 }
 
 private fun heatmapCellColor(

@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -51,6 +50,7 @@ import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.subtle
+import tachiyomi.presentation.core.theme.surfaceInset
 import tachiyomi.presentation.core.util.selectedBackground
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -117,9 +117,11 @@ fun HistoryItem(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        val placeholderColor = MaterialTheme.colorScheme.surfaceInset
+        val placeholderPainter = remember(placeholderColor) { ColorPainter(placeholderColor) }
         AsyncImage(
             model = history.coverData,
-            placeholder = ColorPainter(Color(0x1F888888)),
+            placeholder = placeholderPainter,
             error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
             contentDescription = null,
             contentScale = ContentScale.Crop,
